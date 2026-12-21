@@ -1,17 +1,17 @@
 # Trạng thái triển khai
 
-Cập nhật theo trạng thái mã nguồn tại commit `c7b1488` trên nhánh `main`.
-Commit `60ffa74` chỉ cập nhật tài liệu/README; CI `#9` trên commit đó cũng thành công.
+Cập nhật theo trạng thái mã nguồn tại commit `04f2301` trên nhánh `main`.
+CI `#12` thành công trên commit đó (29 test trước đó ở CI `#11`, 33 test sau khi thêm test thời tiết).
 
 ## Kết quả đã xác minh
 
 | Hạng mục | Trạng thái | Bằng chứng |
 | --- | --- | --- |
-| Repository, nhánh, quyền truy cập | DONE | Repo công khai `BotCoffeeTea/vietnamese-calendar-premium`; nhánh `main`; commit `c7b1488`. |
+| Repository, nhánh, quyền truy cập | DONE | Repo công khai `BotCoffeeTea/vietnamese-calendar-premium`; nhánh `main`; mã nguồn kiểm chứng ở commit `04f2301`. |
 | Kiến trúc, tài liệu kỹ thuật | DONE | `docs/architecture/ARCHITECTURE.md`, `docs/calendar/*`, `docs/security/SECURITY.md`, `docs/database/DATABASE.md`. |
-| Flutter analyze | DONE | CI `#8` và `#9` thành công; chỉ còn info/warning không chặn. |
-| Unit + widget tests | DONE | 27 test pass trong CI `#8`/`#9`: Calendar Engine, Can Chi, tiết khí, lịch vạn niên, ngày lễ, lặp sự kiện năm nhuận, SQLite, sao lưu thường/mã hóa, smoke test giao diện. |
-| Backend syntax + validation tests | DONE | CI `#8` job `backend-test` thành công; `node --check` và `node --test` pass. |
+| Flutter analyze | DONE | CI `#12` thành công; chỉ còn info/warning không chặn. |
+| Unit + widget tests | DONE | 33 test pass trong CI `#12`: Calendar Engine, Can Chi, tiết khí, lịch vạn niên, ngày lễ, lặp sự kiện năm nhuần, SQLite, sao lưu thường/mã hóa, 100 bài văn khấn, thời tiết với MockClient/cache, smoke test giao diện. |
+| Backend syntax + validation tests | DONE | CI `#12` job `backend-test` thành công; `node --check` và `node --test` pass. |
 | Android APK + AAB | DONE | Android Build `#4` thành công, đã upload artifact `lich-viet-apk` và `lich-viet-aab`: <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/50786490550> |
 | iOS build (không mã hóa ký) | DONE | iOS Build `#1` thành công, artifact `lich-viet-ios-app` 23.7 MB: <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/50785296662> |
 | Calendar Engine 1800–2199 | DONE (mức lõi) | Test các mốc Tết 2023–2026, 1968, 1800, 2199, tháng nhuận 2020/2023/2025, round-trip, tiết khí 2024. Chưa có golden test đầy đủ 400 năm. |
@@ -22,7 +22,7 @@ Commit `60ffa74` chỉ cập nhật tài liệu/README; CI `#9` trên commit đ�
 | Thư viện văn khấn | DONE (100/100) | 100 bài, ID duy nhất, metadata đầy đủ; test tải/tìm kiếm/danh mục pass; chưa có hiệu đính văn hóa/ngôn ngữ độc lập hoặc đối chiếu ấn phẩm cụ thể. |
 | Lịch vạn niên | PARTIAL | Đã có Trực, 6 giờ hoàng đạo, Hỷ/Tài thần; chưa có sao tốt/xấu chi tiết và Hạc thần. |
 | Nhắc lịch | PARTIAL | Notification scheduler + plugin biên dịch thành công trong APK/AAB/iOS; chưa kiểm thử giao thông báo thực tế trên thiết bị. |
-| Thời tiết Open-Meteo | PARTIAL | Module độc lập, cache SQLite, UI hoàn chỉnh; chưa gọi API thật trong CI (CI không có mạng/test HTTP). |
+| Thời tiết Open-Meteo | PARTIAL | Service/repository test bằng MockClient và cache SQLite pass trong CI `#12`; chưa gọi API thật trên thiết bị. |
 | TTS tiếng Việt | PARTIAL | Plugin `flutter_tts` biên dịch trong Android/iOS build; chưa kiểm thử phát âm trên thiết bị. |
 | Vị trí tự động | PARTIAL | `geolocator` + quyền manifest/Info.plist đã cấu hình; chưa kiểm thử permission flow trên thiết bị. |
 | Đồng bộ E2EE | PARTIAL | Client X25519/Ed25519/HKDF/AES-GCM và Worker API đã viết; backend unit test pass; chưa chạy end-to-end giữa hai thiết bị. |
