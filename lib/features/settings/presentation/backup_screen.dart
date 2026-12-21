@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers.dart';
 import '../../../core/widgets/surface_card.dart';
 import '../../settings/data/backup_service.dart';
+import '../domain/app_settings.dart';
 import 'settings_controller.dart';
 
 class BackupScreen extends ConsumerStatefulWidget {
@@ -233,8 +234,9 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       ref.invalidate(prayerFavoritesProvider);
       ref.invalidate(prayerRecentProvider);
 
-      final settings =
-          ref.read(settingsProvider).valueOrNull ?? await ref.read(settingsProvider.future);
+      final AppSettings settings =
+          ref.read(settingsProvider).valueOrNull ??
+              await ref.read(settingsProvider.future);
       await ref.read(reminderSchedulerProvider).syncAll(
             enabled: settings.notificationsEnabled,
           );
