@@ -1,0 +1,70 @@
+# Kiến trúc
+
+## Mục tiêu
+
+- Offline-first: lịch, sự kiện, văn khấn, ghi chú, tiện ích chạy không cần mạng.
+- Không yêu cầu tài khoản, email hay số điện thoại.
+- Dữ liệu cá nhân tách khỏi dữ liệu tĩnh đi kèm ứng dụng.
+- Có thể mở rộng đồng bộ E2EE tùy chọn mà không biến ứng dụng thành ứng dụng
+  phụ thuộc backend.
+
+## Phân lớp
+
+```
+lib/
+  app/                    # MaterialApp, theme mode, shell 5 tab
+  core/
+    database/             # SQLite, schema, migration
+    theme/                # Material 3, bảng màu xanh ngọc – trắng ngà – champagne
+    widgets/              # Thẻ, trạng thái rỗng, lỗi, picker
+    providers.dart        # Riverpod providers
+  features/
+    calendar/             # Calendar Engine + giao diện lịch âm dương/vạn niên
+    events/               # Sự kiện, lặp lịch, nhắc lịch, notification
+    prayer_library/       # Thư viện văn khấn (asset JSON + yêu thích/lịch sử)
+    notes/                # Sổ tay, ghi chú
+    weather/              # Open-Meteo, cache, vị trí thủ công/tự động
+    utilities/            # Đổi âm dương, Can Chi, tiết khí, tuổi
+    settings/             # Cài đặt, sao lưu/khôi phục
+    sync/                 # E2EE client (X25519, Ed25519, HKDF, AES-GCM)
+  features/.../domain     # Mô hình thuần Dart, không phụ thuộc Flutter UI
+  features/.../data       # Repository, SQLite, HTTP, secure storage
+  features/.../presentation
+backend/
+  worker/                 # Cloudflare Worker API
+  migrations/             # D1 schema
+```
+
+## Nguyên tắc
+
+- `calendar/domain` là lõi thuần Dart, có thể kiểm thử không cần thiết bị.
+- Mọi tính toán lịch âm, Can Chi, tiết khí, Trực, giờ hoàng đạo và hướng xuất
+  hành nằm trong domain, không nằm trong widget.
+- Repository là nơi duy nhất đọc/ghi SQLite. Widget không gọi SQL trực tiếp.
+- Lỗi mạng/thời tiết/đồng bộ không được chặn lịch, sự kiện hoặc văn khấn.
+- Dữ liệu tín ngưỡng luôn có chú thích “tham khảo”.
+
+## Luồng dữ liệu chính
+
+1. Người dùng chọn ngày trong `CalendarScreen`.
+2. `selectedDateProvider` cập nhật.
+3. `MonthView`/`WeekView`/`YearView` tính lịch âm và hiển thị.
+4. `DayDetailContent` gọi `VietnamCalendarEngine.almanacFor` và đọc sự kiện từ
+   `occurrencesOnDateProvider`.
+5. `EventEditorScreen` ghi vào `EventRepository`, sau đó:
+   - invalidate provider sự kiện,
+   - `ReminderScheduler.syncAll` đặt lại thông báo cho lần tới.
+6. `BackupService` tạo ảnh chụp JSON có checksum SHA-256 hoặc ảnh chụp mã hóa
+   AES-256-GCM bằng PBKDF2.
+7. `SyncService` mã hóa payload bằng khóa vault trước khi gửi Worker.
+
+## Giới hạn đã biết
+
+- Calendar Engine dùng thuật toán thiên văn gần đúng của Hồ Ngọc Đức; tiết khí
+  hiển thị theo ngày địa phương, có thể lệch trong trường hợp sát nửa đêm.
+- Quy tắc múi giờ lịch sử theo đặc tả sản phẩm (UTC+8 trước 1968, UTC+7 từ
+  1968), không phải một mô hình lịch sử chi tiết theo từng giai đoạn chính trị.
+- Đồng bộ dùng mô hình snapshot có phiên bản; xung đột được hỏi người dùng, chưa
+  có merge từng bản ghi.
+- Backend cần tài khoản Cloudflare/D1 để triển khai thật; repo không chứa
+  credentials.

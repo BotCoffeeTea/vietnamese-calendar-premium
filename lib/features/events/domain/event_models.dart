@@ -58,7 +58,7 @@ class AppEvent {
     this.lunarLeap = false,
     this.repeatYearly = false,
     this.leapPolicy = LeapPolicy.regular,
-    this.category,
+    required this.category,
     this.reminderMinutesBefore = 0,
     this.timeMinutes = 480,
     required this.createdAt,

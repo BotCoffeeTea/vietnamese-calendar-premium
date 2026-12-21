@@ -10,7 +10,7 @@ import '../../weather/presentation/location_search_screen.dart';
 import '../domain/app_settings.dart';
 import 'backup_screen.dart';
 import 'settings_controller.dart';
-import 'sync_screen.dart';
+import '../../sync/presentation/sync_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -280,7 +280,7 @@ class SettingsScreen extends ConsumerWidget {
   }
 
   Future<void> _update(WidgetRef ref, AppSettings next) {
-    return ref.read(settingsProvider.notifier).update(next);
+    return ref.read(settingsProvider.notifier).saveSettings(next);
   }
 
   Future<void> _toggleNotifications(

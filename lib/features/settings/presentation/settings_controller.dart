@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../data/settings_store.dart';
+import '../data/settings_store.dart';
 import '../domain/app_settings.dart';
 
 final settingsProvider =
@@ -14,13 +14,13 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   @override
   Future<AppSettings> build() => _store.load();
 
-  Future<void> update(AppSettings next) async {
+  Future<void> saveSettings(AppSettings next) async {
     state = AsyncData(next);
     await _store.save(next);
   }
 
   Future<void> updateWith(AppSettings Function(AppSettings) updater) async {
     final current = state.valueOrNull ?? AppSettings.defaults;
-    await update(updater(current));
+    await saveSettings(updater(current));
   }
 }

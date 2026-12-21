@@ -469,7 +469,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
     ref.invalidate(notesProvider);
     ref.invalidate(prayerFavoritesProvider);
     ref.invalidate(prayerRecentProvider);
-    final settings = ref.read(settingsProvider).valueOrNull ??
+    final AppSettings settings = ref.read(settingsProvider).valueOrNull ??
         await ref.read(settingsProvider.future);
     await ref.read(reminderSchedulerProvider).syncAll(
           enabled: settings.notificationsEnabled,

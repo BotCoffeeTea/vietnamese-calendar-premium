@@ -576,7 +576,9 @@ class _EventEditorScreenState extends ConsumerState<EventEditorScreen> {
                   value: entry.key,
                   groupValue: _reminderMinutesBefore,
                   title: Text(entry.value),
-                  onTap: () => Navigator.pop(context, entry.key),
+                  onChanged: (value) {
+                    if (value != null) Navigator.pop(context, value);
+                  },
                 ),
             ],
           ),

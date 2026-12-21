@@ -53,7 +53,7 @@ void main() {
     final raw = await env.backup.exportPlainJson();
     final parsed = await env.backup.parseBackup(raw);
     expect(parsed.formatVersion, BackupService.formatVersion);
-    expect(parsed.payload['events'], isA<List<Object?>>());
+    expect(parsed.payload['events'], isA<List>());
 
     await env.backup.restorePayload(parsed.payload);
     final restored = await env.events.getAll();
@@ -63,7 +63,7 @@ void main() {
 
     final decoded = jsonDecode(raw) as Map<String, Object?>;
     final payload = Map<String, Object?>.from(decoded['payload']! as Map);
-    (payload['events']! as List<Object?>).clear();
+    (payload['events']! as List).clear();
     decoded['payload'] = payload;
     final tampered = jsonEncode(decoded);
     await expectLater(
@@ -106,8 +106,8 @@ void main() {
       raw,
       passphrase: 'matkhau123',
     );
-    expect(parsed.payload['events'], isA<List<Object?>>());
-    expect(parsed.payload['notes'], isA<List<Object?>>());
+    expect(parsed.payload['events'], isA<List>());
+    expect(parsed.payload['notes'], isA<List>());
     await env.db.close();
   });
 }
