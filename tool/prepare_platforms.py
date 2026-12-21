@@ -21,6 +21,40 @@ def write(path: Path, content: str) -> None:
     path.write_text(content, encoding="utf-8")
 
 
+def patch_kotlin_version() -> None:
+    targets = [
+        ROOT / "android/settings.gradle.kts",
+        ROOT / "android/settings.gradle",
+    ]
+    for path in targets:
+        if not path.exists():
+            continue
+        content = read(path)
+        content = re.sub(
+            r'id\((["\'])org\.jetbrains\.kotlin\.android\1\)\s+version\s+(["\'])[^"\']+\2',
+            r'id(\1org.jetbrains.kotlin.android\1) version "1.9.10"',
+            content,
+        )
+        content = re.sub(
+            r'id\s+(["\'])org\.jetbrains\.kotlin\.android\1\s+version\s+(["\'])[^"\']+\2',
+            r'id \1org.jetbrains.kotlin.android\1 version "1.9.10"',
+            content,
+        )
+        write(path, content)
+
+    for name in ("android/build.gradle", "android/build.gradle.kts"):
+        path = ROOT / name
+        if not path.exists():
+            continue
+        content = read(path)
+        content = re.sub(
+            r"(?m)^(\s*)(?:ext\.kotlin_version|kotlinVersion)\s*=\s*.*$",
+            r'\1ext.kotlin_version = "1.9.10"',
+            content,
+        )
+        write(path, content)
+
+
 def patch_android_manifest() -> None:
     manifest = ROOT / "android/app/src/main/AndroidManifest.xml"
     if not manifest.exists():
@@ -255,6 +289,7 @@ def patch_ios_app_delegate() -> None:
 def main() -> None:
     patch_android_manifest()
     patch_android_gradle()
+    patch_kotlin_version()
     patch_ios_info_plist()
     patch_ios_app_delegate()
     print("Đã vá cấu hình Android/iOS.")
