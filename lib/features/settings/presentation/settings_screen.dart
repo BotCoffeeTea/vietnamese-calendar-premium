@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers.dart';
 import '../../../core/widgets/surface_card.dart';
 import '../../events/data/notification_service.dart';
-import '../../events/data/reminder_scheduler.dart';
 import '../../weather/data/location_service.dart';
 import '../../weather/domain/weather_models.dart';
 import '../../weather/presentation/location_search_screen.dart';

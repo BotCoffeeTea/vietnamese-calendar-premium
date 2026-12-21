@@ -242,7 +242,7 @@ class _DateConverterScreenState extends State<DateConverterScreen> {
           decoration: const InputDecoration(
             labelText: 'Năm âm',
             hintText: 'Ví dụ: 2026',
-            prefixIcon: Icon(Icons.year_outlined),
+            prefixIcon: Icon(Icons.calendar_today_outlined),
           ),
           onChanged: (value) {
             final parsed = int.tryParse(value);

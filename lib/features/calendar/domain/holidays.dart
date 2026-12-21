@@ -270,8 +270,6 @@ class VietnamHolidays {
       return VietnamCalendarEngine.lunarToSolar(lunar);
     } on ArgumentError {
       return null;
-    } on RangeError {
-      return null;
     }
   }
 }

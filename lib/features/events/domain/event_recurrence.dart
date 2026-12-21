@@ -200,8 +200,6 @@ class EventRecurrence {
       // Ngày 30 không tồn tại trong tháng chỉ có 29 ngày, hoặc tháng nhuận
       // không tồn tại trong năm đó.
       return null;
-    } on RangeError {
-      return null;
     }
   }
 }

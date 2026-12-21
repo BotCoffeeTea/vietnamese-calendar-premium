@@ -5,11 +5,9 @@ import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/surface_card.dart';
 import '../domain/almanac.dart';
-import '../domain/can_chi.dart';
 import '../domain/holidays.dart';
 import '../domain/lunar_date.dart';
 import '../domain/solar_date.dart';
-import '../domain/solar_terms.dart';
 import '../domain/vietnam_calendar_engine.dart';
 import '../../events/domain/event_models.dart';
 import '../../events/domain/event_occurrence.dart';
@@ -504,7 +502,7 @@ class _CanChiCard extends StatelessWidget {
                 child: _InfoTile(
                   label: 'Năm',
                   value: almanac.yearCanChi.name,
-                  icon: Icons.year_outlined,
+                  icon: Icons.calendar_today_outlined,
                 ),
               ),
             ],
