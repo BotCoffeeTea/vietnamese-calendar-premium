@@ -7,33 +7,62 @@ import '../domain/prayer_article.dart';
 class PrayerLibrary {
   PrayerLibrary._();
 
+  static const List<String> _assetPaths = <String>[
+    'assets/data/prayers.json',
+    'assets/data/prayers_extra_1.json',
+    'assets/data/prayers_extra_2.json',
+  ];
+
   static List<PrayerArticle>? _cache;
 
   static Future<List<PrayerArticle>> load() async {
     final cached = _cache;
     if (cached != null) return cached;
 
-    final raw = await rootBundle.loadString('assets/data/prayers.json');
-    final decoded = jsonDecode(raw);
-    if (decoded is! Map<String, Object?>) {
-      throw const FormatException('Định dạng thư viện văn khấn không hợp lệ.');
-    }
-    final items = decoded['articles'];
-    if (items is! List<Object?>) {
-      throw const FormatException('Thiếu danh sách articles.');
-    }
-    final articles = items
-        .whereType<Map<Object?, Object?>>()
-        .map(
-          (item) => PrayerArticle.fromJson(
-            item.map(
-              (key, value) => MapEntry(key.toString(), value),
-            ),
+    final articles = <PrayerArticle>[];
+    for (final assetPath in _assetPaths) {
+      final raw = await rootBundle.loadString(assetPath);
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, Object?>) {
+        throw FormatException(
+          'Định dạng thư viện văn khấn không hợp lệ: $assetPath',
+        );
+      }
+      final items = decoded['articles'];
+      if (items is! List<Object?>) {
+        throw FormatException('Thiếu danh sách articles: $assetPath');
+      }
+      for (final item in items.whereType<Map<Object?, Object?>>()) {
+        articles.add(
+          PrayerArticle.fromJson(
+            item.map((key, value) => MapEntry(key.toString(), value)),
           ),
-        )
-        .toList(growable: false);
-    _cache = articles;
-    return articles;
+        );
+      }
+    }
+
+    if (articles.isEmpty) {
+      throw const FormatException('Thư viện văn khấn đang trống.');
+    }
+    final ids = <String>{};
+    for (final article in articles) {
+      if (!ids.add(article.id)) {
+        throw FormatException('Trùng ID bài văn khấn: ${article.id}');
+      }
+      if (article.id.isEmpty ||
+          article.title.isEmpty ||
+          article.content.isEmpty ||
+          article.category.isEmpty ||
+          article.source.isEmpty ||
+          article.license.isEmpty) {
+        throw FormatException(
+          'Bài văn khấn thiếu metadata bắt buộc: ${article.id}',
+        );
+      }
+    }
+
+    _cache = List<PrayerArticle>.unmodifiable(articles);
+    return _cache!;
   }
 
   static Future<List<PrayerArticle>> search(String query) async {

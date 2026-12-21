@@ -19,7 +19,7 @@ Commit `60ffa74` chỉ cập nhật tài liệu/README; CI `#9` trên commit đ�
 | Sự kiện, lặp năm nhuận, tombstone | DONE (mức lõi) | Test chính sách tháng thường/chỉ nhuận/cả hai; lưu/xóa mềm SQLite. |
 | Sổ tay ghi chú | DONE (mức lõi) | Repository + màn hình + test lưu/xóa mềm; chưa có interaction test UI. |
 | Sao lưu JSON/mã hóa | DONE (mức lõi) | Test xuất/nhập, kiểm tra toàn vẹn, sai mật khẩu, định dạng mới hơn. |
-| Thư viện văn khấn | PARTIAL | 36/100 bài đã biên tập; UI build và test asset; chưa có hiệu đính văn hóa/ngôn ngữ độc lập. |
+| Thư viện văn khấn | DONE (100/100) | 100 bài, ID duy nhất, metadata đầy đủ; test tải/tìm kiếm/danh mục pass; chưa có hiệu đính văn hóa/ngôn ngữ độc lập hoặc đối chiếu ấn phẩm cụ thể. |
 | Lịch vạn niên | PARTIAL | Đã có Trực, 6 giờ hoàng đạo, Hỷ/Tài thần; chưa có sao tốt/xấu chi tiết và Hạc thần. |
 | Nhắc lịch | PARTIAL | Notification scheduler + plugin biên dịch thành công trong APK/AAB/iOS; chưa kiểm thử giao thông báo thực tế trên thiết bị. |
 | Thời tiết Open-Meteo | PARTIAL | Module độc lập, cache SQLite, UI hoàn chỉnh; chưa gọi API thật trong CI (CI không có mạng/test HTTP). |
@@ -42,7 +42,7 @@ Commit `60ffa74` chỉ cập nhật tài liệu/README; CI `#9` trên commit đ�
 
 ## Việc còn lại
 
-1. Biên tập tiếp 64 bài văn khấn và hiệu đính toàn bộ 100 bài.
+1. Hiệu đính văn hóa/ngôn ngữ 100 bài văn khấn và đối chiếu nguồn cụ thể.
 2. Bổ sung sao tốt/xấu và Hạc thần nếu có nguồn đã kiểm chứng.
 3. Triển khai Worker + D1 thật, cấu hình `database_id`, chạy end-to-end sync hai thiết bị.
 4. Kiểm thử trên thiết bị: thông báo, TTS, quyền vị trí, thời tiết thật, sao lưu/khôi phục.

@@ -18,7 +18,7 @@ nhắc lịch, văn khấn, thời tiết miễn phí và đồng bộ mã hóa 
 - Canonical lunar core, astronomy helpers, Can Chi, 24 tiết khí và lịch vạn niên.
 - Offline-first: SQLite + SharedPreferences; mọi tính năng cốt lõi chạy không cần Internet.
 - Giao diện Material 3 tùy biến, sáng/tối, tiếng Việt rõ ràng.
-- Thư viện văn khấn có metadata nguồn/quyền sử dụng rõ ràng.
+- Thư viện văn khấn 100 bài có metadata nguồn/quyền sử dụng rõ ràng.
 - Backend Cloudflare Workers + D1 (Free tier) cho đồng bộ E2EE tùy chọn.
 
 ## Cấu trúc

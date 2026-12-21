@@ -39,3 +39,5 @@ flutter:
   uses-material-design: true
   assets:
     - assets/data/prayers.json
+    - assets/data/prayers_extra_1.json
+    - assets/data/prayers_extra_2.json

@@ -2,10 +2,11 @@
 
 ## Trạng thái
 
-- Tệp dữ liệu: `assets/data/prayers.json`.
-- Số bài hiện có: **36**.
-- Mục tiêu đặc tả: 100 bài. 64 bài còn lại chưa được biên tập trong phiên bản
-  này; ứng dụng hiển thị số lượng thực tế và không tạo bài giả để đủ chỉ tiêu.
+- Tệp dữ liệu: `assets/data/prayers.json`,
+  `assets/data/prayers_extra_1.json`, `assets/data/prayers_extra_2.json`.
+- Số bài hiện có: **100**.
+- Mục tiêu đặc tả: 100 bài. Ứng dụng kiểm tra ID duy nhất, metadata bắt buộc
+  và hiển thị đúng số lượng thực tế khi tải.
 
 ## Metadata
 
@@ -22,8 +23,9 @@ dân gian, không sao chép nguyên văn từ một ấn phẩm có bản quyề
 truyền thống biên tập mới, dùng cá nhân, phi thương mại, có thể có dị bản vùng
 miền.
 
-Trước khi phát hành thương mại hoặc bổ sung 64 bài còn lại, nên có người hiệu
-đính văn hóa/ngôn ngữ và đối chiếu nguồn cho từng bài.
+Trước khi phát hành thương mại, nên có người hiệu đính văn hóa/ngôn ngữ và đối
+chiếu nguồn cụ thể cho từng bài; hiện metadata ghi nguồn biên tập theo lưu
+truyền dân gian, chưa viện dẫn một ấn phẩm cụ thể.
 
 ## Danh mục hiện có
 
