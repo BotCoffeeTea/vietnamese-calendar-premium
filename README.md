@@ -7,9 +7,10 @@ nhắc lịch, văn khấn, thời tiết miễn phí và đồng bộ mã hóa 
 > Trạng thái triển khai, kết quả kiểm thử và các phần còn dang dở được ghi
 > trung thực trong [docs/release/STATUS.md](docs/release/STATUS.md).
 >
-> Đã xác minh trên GitHub Actions: CI xanh (36 test), Android APK/AAB build
-> thành công, iOS build không mã hóa ký thành công. Xem
-> [Trạng thái](docs/release/STATUS.md) để biết phần nào còn PARTIAL/BLOCKED.
+> Đã xác minh trên GitHub Actions: CI `#18` xanh (36 test Flutter và 13 test
+> backend), Android APK/AAB build thành công, iOS build không mã hóa ký thành
+> công. Xem [Trạng thái](docs/release/STATUS.md) để biết phần nào còn
+> PARTIAL/BLOCKED.
 
 ## Đặc điểm chính
 
