@@ -115,6 +115,16 @@ def patch_android_gradle() -> None:
 
 def _patch_groovy(path: Path) -> None:
     content = read(path)
+    content = re.sub(
+        r"(?m)^(\s*)compileSdk(?:Version)?\s+.*$",
+        r"\1compileSdkVersion 36",
+        content,
+    )
+    content = re.sub(
+        r"(?m)^(\s*)minSdk(?:Version)?\s+.*$",
+        r"\1minSdkVersion 24",
+        content,
+    )
 
     if "coreLibraryDesugaringEnabled" not in content:
         if re.search(r"compileOptions\s*\{", content):
@@ -152,6 +162,16 @@ def _patch_groovy(path: Path) -> None:
 
 def _patch_kts(path: Path) -> None:
     content = read(path)
+    content = re.sub(
+        r"(?m)^(\s*)compileSdk\s*=?.*$",
+        r"\1compileSdk = 36",
+        content,
+    )
+    content = re.sub(
+        r"(?m)^(\s*)minSdk\s*=?.*$",
+        r"\1minSdk = 24",
+        content,
+    )
 
     if "isCoreLibraryDesugaringEnabled" not in content:
         if re.search(r"compileOptions\s*\{", content):
