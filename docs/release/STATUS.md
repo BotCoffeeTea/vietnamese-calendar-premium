@@ -1,6 +1,7 @@
 # Trạng thái triển khai
 
-Cập nhật theo commit `c7b1488` trên nhánh `main`.
+Cập nhật theo trạng thái mã nguồn tại commit `c7b1488` trên nhánh `main`.
+Commit `60ffa74` chỉ cập nhật tài liệu/README; CI `#9` trên commit đó cũng thành công.
 
 ## Kết quả đã xác minh
 
@@ -8,8 +9,8 @@ Cập nhật theo commit `c7b1488` trên nhánh `main`.
 | --- | --- | --- |
 | Repository, nhánh, quyền truy cập | DONE | Repo công khai `BotCoffeeTea/vietnamese-calendar-premium`; nhánh `main`; commit `c7b1488`. |
 | Kiến trúc, tài liệu kỹ thuật | DONE | `docs/architecture/ARCHITECTURE.md`, `docs/calendar/*`, `docs/security/SECURITY.md`, `docs/database/DATABASE.md`. |
-| Flutter analyze | DONE | CI `#8` thành công; chỉ còn info/warning không chặn. |
-| Unit + widget tests | DONE | 27 test pass trong CI `#8`: Calendar Engine, Can Chi, tiết khí, lịch vạn niên, ngày lễ, lặp sự kiện năm nhuận, SQLite, sao lưu thường/mã hóa, smoke test giao diện. |
+| Flutter analyze | DONE | CI `#8` và `#9` thành công; chỉ còn info/warning không chặn. |
+| Unit + widget tests | DONE | 27 test pass trong CI `#8`/`#9`: Calendar Engine, Can Chi, tiết khí, lịch vạn niên, ngày lễ, lặp sự kiện năm nhuận, SQLite, sao lưu thường/mã hóa, smoke test giao diện. |
 | Backend syntax + validation tests | DONE | CI `#8` job `backend-test` thành công; `node --check` và `node --test` pass. |
 | Android APK + AAB | DONE | Android Build `#4` thành công, đã upload artifact `lich-viet-apk` và `lich-viet-aab`: <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/50786490550> |
 | iOS build (không mã hóa ký) | DONE | iOS Build `#1` thành công, artifact `lich-viet-ios-app` 23.7 MB: <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/50785296662> |
