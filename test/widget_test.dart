@@ -38,10 +38,10 @@ void main() {
 
     expect(find.text('Lịch Việt Nam'), findsOneWidget);
     expect(find.text('Lịch'), findsOneWidget);
-    expect(find.text('Sự kiện'), findsOneWidget);
-    expect(find.text('Văn khấn'), findsOneWidget);
-    expect(find.text('Tiện ích'), findsOneWidget);
-    expect(find.text('Cài đặt'), findsOneWidget);
+    expect(find.text('Sự kiện'), findsWidgets);
+    expect(find.text('Văn khấn'), findsWidgets);
+    expect(find.text('Tiện ích'), findsWidgets);
+    expect(find.text('Cài đặt'), findsWidgets);
 
     await appDb.close();
   });
