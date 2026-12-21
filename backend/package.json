@@ -1,0 +1,10 @@
+{
+  "name": "lichviet-sync-backend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests",
+    "check": "node --check worker/src/index.js && node --check worker/src/validation.js",
+    "deploy": "wrangler deploy"
+  }
+}

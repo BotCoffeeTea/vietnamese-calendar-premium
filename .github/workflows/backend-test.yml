@@ -1,0 +1,35 @@
+name: Backend Test
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+jobs:
+  backend-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Syntax check
+        working-directory: backend
+        run: |
+          node --check worker/src/index.js
+          node --check worker/src/validation.js
+
+      - name: Validation tests
+        working-directory: backend
+        run: node --test tests
+
+      - name: Wrangler config sanity
+        working-directory: backend
+        run: |
+          test -f wrangler.toml
+          test -f migrations/0001_init.sql
+          ! grep -q 'database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"' wrangler.toml && echo "D1 database_id đã cấu hình." || echo "D1 database_id còn là placeholder; deploy cần cấu hình."

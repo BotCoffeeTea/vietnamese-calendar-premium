@@ -1,0 +1,364 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/providers.dart';
+import '../../../core/widgets/surface_card.dart';
+import '../../calendar/domain/solar_date.dart';
+import '../../calendar/domain/vietnam_calendar_engine.dart';
+import '../domain/event_models.dart';
+import '../domain/event_occurrence.dart';
+import '../domain/event_recurrence.dart';
+import 'event_editor_screen.dart';
+
+class EventsScreen extends ConsumerStatefulWidget {
+  const EventsScreen({super.key});
+
+  @override
+  ConsumerState<EventsScreen> createState() => _EventsScreenState();
+}
+
+class _EventsScreenState extends ConsumerState<EventsScreen> {
+  String _query = '';
+  bool _showUpcoming = true;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final upcoming = ref.watch(upcomingEventsProvider);
+    final allEvents = ref.watch(eventsProvider);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Sự kiện'),
+        actions: [
+          IconButton(
+            tooltip: 'Thêm sự kiện',
+            onPressed: _openEditor,
+            icon: const Icon(Icons.add_rounded),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _openEditor,
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('Thêm'),
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+              child: Column(
+                children: [
+                  TextField(
+                    decoration: const InputDecoration(
+                      hintText: 'Tìm sự kiện, ngày giỗ, sinh nhật…',
+                      prefixIcon: Icon(Icons.search_rounded),
+                    ),
+                    onChanged: (value) => setState(() => _query = value),
+                  ),
+                  const SizedBox(height: 12),
+                  SegmentedButton<bool>(
+                    segments: const <ButtonSegment<bool>>[
+                      ButtonSegment<bool>(
+                        value: true,
+                        label: Text('Sắp tới'),
+                        icon: Icon(Icons.upcoming_outlined),
+                      ),
+                      ButtonSegment<bool>(
+                        value: false,
+                        label: Text('Tất cả'),
+                        icon: Icon(Icons.list_alt_rounded),
+                      ),
+                    ],
+                    selected: <bool>{_showUpcoming},
+                    onSelectionChanged: (values) {
+                      setState(() => _showUpcoming = values.first);
+                    },
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: _showUpcoming
+                  ? upcoming.when(
+                      loading: () => const LoadingView(),
+                      error: (error, _) => ErrorView(
+                        message: 'Không tải được sự kiện: $error',
+                        onRetry: () => ref.invalidate(upcomingEventsProvider),
+                      ),
+                      data: (items) => _buildUpcomingList(items, theme),
+                    )
+                  : allEvents.when(
+                      loading: () => const LoadingView(),
+                      error: (error, _) => ErrorView(
+                        message: 'Không tải được sự kiện: $error',
+                        onRetry: () => ref.invalidate(eventsProvider),
+                      ),
+                      data: (events) => _buildAllList(events, theme),
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<EventOccurrence> _filterOccurrences(List<EventOccurrence> items) {
+    final normalized = _query.trim().toLowerCase();
+    if (normalized.isEmpty) return items;
+    return items
+        .where((item) {
+          final text = '${item.event.title} ${item.event.description} '
+                  '${item.event.kind.label} ${item.event.category.label}'
+              .toLowerCase();
+          return text.contains(normalized);
+        })
+        .toList(growable: false);
+  }
+
+  List<AppEvent> _filterEvents(List<AppEvent> events) {
+    final normalized = _query.trim().toLowerCase();
+    if (normalized.isEmpty) return events;
+    return events
+        .where((event) {
+          final text = '${event.title} ${event.description} '
+                  '${event.kind.label} ${event.category.label}'
+              .toLowerCase();
+          return text.contains(normalized);
+        })
+        .toList(growable: false);
+  }
+
+  Widget _buildUpcomingList(List<EventOccurrence> items, ThemeData theme) {
+    final filtered = _filterOccurrences(items);
+    if (filtered.isEmpty) {
+      return EmptyState(
+        icon: Icons.event_available_rounded,
+        title: _query.isEmpty ? 'Chưa có sự kiện sắp tới' : 'Không tìm thấy sự kiện',
+        message: _query.isEmpty
+            ? 'Thêm sinh nhật, ngày giỗ, kỷ niệm hoặc nhắc việc để ứng dụng '
+                'nhắc bạn đúng ngày.'
+            : 'Thử từ khóa khác hoặc xem danh sách tất cả sự kiện.',
+        action: FilledButton.icon(
+          onPressed: _openEditor,
+          icon: const Icon(Icons.add_rounded),
+          label: const Text('Thêm sự kiện'),
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: () async {
+        ref.invalidate(upcomingEventsProvider);
+        await ref.read(upcomingEventsProvider.future);
+      },
+      child: ListView.separated(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 120),
+        itemCount: filtered.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 12),
+        itemBuilder: (context, index) {
+          final occurrence = filtered[index];
+          final event = occurrence.event;
+          final lunar = occurrence.lunarDate;
+          return SurfaceCard(
+            onTap: () => _openEditor(existing: event),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _DateBadge(occurrence: occurrence),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        event.title,
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${event.kind.label} • ${event.category.label}',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Âm lịch: ${lunar.display}',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      if (event.description.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          event.description,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right_rounded),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildAllList(List<AppEvent> events, ThemeData theme) {
+    final filtered = _filterEvents(events);
+    if (filtered.isEmpty) {
+      return EmptyState(
+        icon: Icons.event_busy_rounded,
+        title: _query.isEmpty ? 'Chưa có sự kiện nào' : 'Không tìm thấy sự kiện',
+        message: _query.isEmpty
+            ? 'Sự kiện của bạn được lưu trong SQLite và hoạt động offline.'
+            : 'Thử từ khóa khác.',
+        action: FilledButton.icon(
+          onPressed: _openEditor,
+          icon: const Icon(Icons.add_rounded),
+          label: const Text('Thêm sự kiện'),
+        ),
+      );
+    }
+
+    final today = SolarDate.fromDateTime(DateTime.now());
+    return RefreshIndicator(
+      onRefresh: () async {
+        ref.invalidate(eventsProvider);
+        await ref.read(eventsProvider.future);
+      },
+      child: ListView.separated(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 120),
+        itemCount: filtered.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 12),
+        itemBuilder: (context, index) {
+          final event = filtered[index];
+          final next = EventRecurrence.nextOccurrence(event, today);
+          return SurfaceCard(
+            onTap: () => _openEditor(existing: event),
+            child: Row(
+              children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(
+                    _iconForKind(event.kind),
+                    color: theme.colorScheme.onPrimaryContainer,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(event.title, style: theme.textTheme.titleMedium),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${event.kind.label} • ${event.category.label}',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        next == null
+                            ? 'Không còn lần lặp nào trong phạm vi lịch.'
+                            : 'Lần tới: ${next.display} '
+                                '(${VietnamCalendarEngine.weekdayLabel(next.weekday)})',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right_rounded),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  IconData _iconForKind(EventKind kind) {
+    switch (kind) {
+      case EventKind.birthday:
+        return Icons.cake_outlined;
+      case EventKind.deathAnniversary:
+        return Icons.local_florist_outlined;
+      case EventKind.anniversary:
+        return Icons.favorite_border_rounded;
+      case EventKind.lunarEvent:
+        return Icons.nights_stay_outlined;
+      case EventKind.solarEvent:
+        return Icons.wb_sunny_outlined;
+      case EventKind.other:
+        return Icons.event_note_rounded;
+    }
+  }
+
+  Future<void> _openEditor({AppEvent? existing}) async {
+    final result = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => EventEditorScreen(
+          event: existing,
+          initialDate: ref.read(selectedDateProvider),
+        ),
+      ),
+    );
+    if (result == true) {
+      ref.invalidate(eventsProvider);
+      ref.invalidate(upcomingEventsProvider);
+      ref.invalidate(occurrencesOnDateProvider);
+    }
+  }
+}
+
+class _DateBadge extends StatelessWidget {
+  const _DateBadge({required this.occurrence});
+
+  final EventOccurrence occurrence;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      width: 54,
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.primaryContainer,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        children: [
+          Text(
+            '${occurrence.date.day}',
+            style: theme.textTheme.titleLarge?.copyWith(
+              color: theme.colorScheme.onPrimaryContainer,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          Text(
+            'T${occurrence.date.month}',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onPrimaryContainer,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

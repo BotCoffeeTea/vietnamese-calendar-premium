@@ -1,0 +1,48 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:vietnamese_calendar_premium/app/app.dart';
+import 'package:vietnamese_calendar_premium/core/database/app_database.dart';
+import 'package:vietnamese_calendar_premium/core/providers.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(sqfliteFfiInit);
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'theme_mode': 'light',
+      'font_scale': 1.0,
+      'weather_enabled': false,
+      'notifications_enabled': false,
+    });
+  });
+
+  testWidgets('ứng dụng mở màn hình lịch và có đủ 5 mục điều hướng', (tester) async {
+    final appDb = AppDatabase(
+      databasePath: ':memory:',
+      databaseFactoryOverride: databaseFactoryFfi,
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[
+          appDatabaseProvider.overrideWithValue(appDb),
+        ],
+        child: const LichVietApp(),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Lịch Việt Nam'), findsOneWidget);
+    expect(find.text('Lịch'), findsOneWidget);
+    expect(find.text('Sự kiện'), findsOneWidget);
+    expect(find.text('Văn khấn'), findsOneWidget);
+    expect(find.text('Tiện ích'), findsOneWidget);
+    expect(find.text('Cài đặt'), findsOneWidget);
+
+    await appDb.close();
+  });
+}

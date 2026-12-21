@@ -1,0 +1,265 @@
+import 'package:path/path.dart' as p;
+import 'package:sqflite/sqflite.dart';
+
+/// Lớp quản lý SQLite trên thiết bị.
+///
+/// Dữ liệu cá nhân (sự kiện, ghi chú, thư viện yêu thích, cài đặt) được lưu
+/// riêng khỏi dữ liệu tĩnh đi kèm ứng dụng (assets/data/prayers.json).
+class AppDatabase {
+  AppDatabase({
+    this.databasePath,
+    this.databaseFactoryOverride,
+  });
+
+  static const int schemaVersion = 1;
+  static const String databaseName = 'lich_viet_premium.db';
+
+  static final AppDatabase instance = AppDatabase();
+
+  final String? databasePath;
+  final DatabaseFactory? databaseFactoryOverride;
+  Database? _database;
+
+  Future<Database> get database async {
+    final existing = _database;
+    if (existing != null) return existing;
+    final path = databasePath ??
+        p.join(await getDatabasesPath(), databaseName);
+    final factory = databaseFactoryOverride ?? databaseFactory;
+    final opened = await factory.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: schemaVersion,
+        onConfigure: (db) async {
+          await db.execute('PRAGMA foreign_keys = ON');
+        },
+        onCreate: (db, version) async {
+          await createSchema(db, version);
+        },
+        onUpgrade: (db, oldVersion, newVersion) async {
+          for (var version = oldVersion + 1;
+              version <= newVersion;
+              version++) {
+            await migrateTo(db, version);
+          }
+        },
+      ),
+    );
+    _database = opened;
+    return opened;
+  }
+
+  Future<void> close() async {
+    final db = _database;
+    _database = null;
+    if (db != null) await db.close();
+  }
+
+  static Future<void> createSchema(Database db, int version) async {
+    await db.execute('''
+      CREATE TABLE schema_migrations (
+        version INTEGER PRIMARY KEY,
+        applied_at INTEGER NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE calendar_metadata (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE calendar_events (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        kind TEXT NOT NULL,
+        calendar_type TEXT NOT NULL,
+        solar_date TEXT,
+        lunar_day INTEGER,
+        lunar_month INTEGER,
+        lunar_year INTEGER,
+        lunar_leap INTEGER NOT NULL DEFAULT 0,
+        repeat_yearly INTEGER NOT NULL DEFAULT 0,
+        leap_policy TEXT NOT NULL DEFAULT 'regular',
+        category TEXT NOT NULL DEFAULT 'other',
+        reminder_minutes_before INTEGER NOT NULL DEFAULT 0,
+        time_minutes INTEGER NOT NULL DEFAULT 480,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        deleted_at INTEGER
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE personal_events (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        kind TEXT NOT NULL,
+        calendar_type TEXT NOT NULL,
+        solar_date TEXT,
+        lunar_day INTEGER,
+        lunar_month INTEGER,
+        lunar_year INTEGER,
+        lunar_leap INTEGER NOT NULL DEFAULT 0,
+        repeat_yearly INTEGER NOT NULL DEFAULT 0,
+        leap_policy TEXT NOT NULL DEFAULT 'regular',
+        category TEXT NOT NULL DEFAULT 'other',
+        reminder_minutes_before INTEGER NOT NULL DEFAULT 0,
+        time_minutes INTEGER NOT NULL DEFAULT 480,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        deleted_at INTEGER
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE reminders (
+        id TEXT PRIMARY KEY,
+        event_id TEXT NOT NULL,
+        event_source TEXT NOT NULL,
+        minutes_before INTEGER NOT NULL DEFAULT 0,
+        scheduled_at INTEGER,
+        notification_id INTEGER,
+        is_enabled INTEGER NOT NULL DEFAULT 1,
+        created_at INTEGER NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE notes (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        content TEXT NOT NULL DEFAULT '',
+        event_id TEXT,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        deleted_at INTEGER
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE prayer_articles (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        category TEXT NOT NULL,
+        source TEXT,
+        license TEXT,
+        version INTEGER NOT NULL DEFAULT 1,
+        updated_at INTEGER NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE prayer_favorites (
+        article_id TEXT PRIMARY KEY,
+        created_at INTEGER NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE prayer_history (
+        article_id TEXT PRIMARY KEY,
+        last_read_at INTEGER NOT NULL,
+        read_count INTEGER NOT NULL DEFAULT 1
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE weather_cache (
+        location_key TEXT PRIMARY KEY,
+        latitude REAL NOT NULL,
+        longitude REAL NOT NULL,
+        payload TEXT NOT NULL,
+        fetched_at INTEGER NOT NULL,
+        expires_at INTEGER NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE sync_devices (
+        device_id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        public_key TEXT,
+        created_at INTEGER NOT NULL,
+        last_seen_at INTEGER,
+        revoked_at INTEGER
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE sync_metadata (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE conflict_records (
+        id TEXT PRIMARY KEY,
+        entity_type TEXT NOT NULL,
+        entity_id TEXT NOT NULL,
+        local_json TEXT,
+        remote_json TEXT,
+        resolution TEXT,
+        created_at INTEGER NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE app_settings (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL,
+        updated_at INTEGER NOT NULL
+      )
+    ''');
+
+    await db.execute(
+      'CREATE INDEX idx_calendar_events_updated ON calendar_events(updated_at)',
+    );
+    await db.execute(
+      'CREATE INDEX idx_calendar_events_deleted ON calendar_events(deleted_at)',
+    );
+    await db.execute(
+      'CREATE INDEX idx_personal_events_updated ON personal_events(updated_at)',
+    );
+    await db.execute(
+      'CREATE INDEX idx_personal_events_deleted ON personal_events(deleted_at)',
+    );
+    await db.execute(
+      'CREATE INDEX idx_reminders_event ON reminders(event_id)',
+    );
+    await db.execute(
+      'CREATE INDEX idx_notes_event ON notes(event_id)',
+    );
+    await db.execute(
+      'CREATE INDEX idx_notes_deleted ON notes(deleted_at)',
+    );
+
+    await db.insert(
+      'schema_migrations',
+      <String, Object?>{
+        'version': version,
+        'applied_at': DateTime.now().millisecondsSinceEpoch,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  static Future<void> migrateTo(Database db, int version) async {
+    switch (version) {
+      case 1:
+        await createSchema(db, 1);
+        break;
+      default:
+        // Các migration tương lai được thêm vào đây, mỗi phiên bản một nhánh.
+        // Không xóa dữ liệu người dùng khi nâng cấp.
+        break;
+    }
+  }
+}

@@ -1,0 +1,15 @@
+name = "lichviet-sync"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+workers_dev = true
+
+# Tạo D1 bằng: npx wrangler d1 create lichviet-sync
+# Sao chép database_id thật vào đây. Không commit khóa bí mật.
+[[d1_databases]]
+binding = "DB"
+database_name = "lichviet-sync"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+[observability]
+enabled = false
