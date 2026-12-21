@@ -32,12 +32,12 @@ def patch_kotlin_version() -> None:
         content = read(path)
         content = re.sub(
             r'id\((["\'])org\.jetbrains\.kotlin\.android\1\)\s+version\s+(["\'])[^"\']+\2',
-            r'id(\1org.jetbrains.kotlin.android\1) version "1.9.10"',
+            r'id(\1org.jetbrains.kotlin.android\1) version "2.2.20"',
             content,
         )
         content = re.sub(
             r'id\s+(["\'])org\.jetbrains\.kotlin\.android\1\s+version\s+(["\'])[^"\']+\2',
-            r'id \1org.jetbrains.kotlin.android\1 version "1.9.10"',
+            r'id \1org.jetbrains.kotlin.android\1 version "2.2.20"',
             content,
         )
         write(path, content)
@@ -49,7 +49,7 @@ def patch_kotlin_version() -> None:
         content = read(path)
         content = re.sub(
             r"(?m)^(\s*)(?:ext\.kotlin_version|kotlinVersion)\s*=\s*.*$",
-            r'\1ext.kotlin_version = "1.9.10"',
+            r'\1ext.kotlin_version = "2.2.20"',
             content,
         )
         write(path, content)
