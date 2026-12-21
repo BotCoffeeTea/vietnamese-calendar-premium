@@ -297,6 +297,19 @@ class SyncService {
 
   Future<SyncLinkCode> createLinkCode() async {
     await ensureRegistered();
+    final current = await status();
+    if (current.lastVersion == 0) {
+      // Máy chủ chỉ cho tạo mã liên kết khi vault đã có trên máy chủ và thiết
+      // bị này là thành viên. Lần đẩy đầu tiên tạo vault và quyền 'owner'.
+      try {
+        await push();
+      } on SyncConflictException {
+        throw const SyncException(
+          'Máy chủ đã có phiên bản mới hơn. Hãy tải bản mới về hoặc ghi đè '
+          'trước khi tạo mã liên kết.',
+        );
+      }
+    }
     final url = await _requireServerUrl();
     final token = await _requireToken();
     final identity = await _loadIdentity();

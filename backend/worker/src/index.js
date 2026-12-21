@@ -106,6 +106,13 @@ async function handleLink(request, env) {
     if (!isValidId(vaultId)) return fail('invalid_vault_id', 'vaultId không hợp lệ.');
     if (!isBase64Like(exchangePublicKey, 256)) return fail('invalid_exchange_key', 'exchangePublicKey không hợp lệ.');
     if (!isBase64Like(identityPublicKey, 256)) return fail('invalid_identity_key', 'identityPublicKey không hợp lệ.');
+    if (!(await isVaultMember(env, vaultId, device.device_id))) {
+      return fail(
+        'forbidden',
+        'Thiết bị không có quyền với vault này. Hãy đẩy dữ liệu lên máy chủ trước khi tạo mã liên kết.',
+        403
+      );
+    }
     const now = Date.now();
     await env.DB.prepare(
       `DELETE FROM sync_links
@@ -229,21 +236,24 @@ async function handleLink(request, env) {
     if (link.status !== 'joined') return fail('link_not_ready', 'Thiết bị mới chưa nhập mã liên kết.', 400);
     if (link.expires_at < now) return fail('link_expired', 'Mã liên kết đã hết hạn.', 400);
     if (!link.joiner_device_id) return fail('link_not_ready', 'Thiết bị mới chưa nhập mã liên kết.', 400);
-    await env.DB.prepare(
-      `UPDATE sync_links SET
-         encrypted_vault_key = ?,
-         nonce = ?,
-         mac = ?,
-         signature = ?,
-         status = 'complete',
-         completed_at = ?
-       WHERE link_id = ? AND status = 'joined'`
-    ).bind(body.encryptedVaultKey, body.nonce, body.mac, signature, now, link.link_id).run();
-    await env.DB.prepare(
-      `INSERT INTO sync_vault_members (vault_id, device_id, role, created_at)
-       VALUES (?, ?, 'linked', ?)
-       ON CONFLICT(vault_id, device_id) DO NOTHING`
-    ).bind(link.vault_id, link.joiner_device_id, now).run();
+    if (!(await isVaultMember(env, link.vault_id, device.device_id))) {
+      return fail('forbidden', 'Thiết bị không có quyền với vault này.', 403);
+    }
+    // Cập nhật liên kết và thêm thiết bị mới vào vault trong cùng một batch
+    // để thiết bị mới không thấy trạng thái 'complete' mà chưa có quyền truy cập.
+    await env.DB.batch([
+      env.DB.prepare(
+        `UPDATE sync_links SET
+           encrypted_vault_key = ?,
+           nonce = ?,
+           mac = ?,
+           signature = ?,
+           status = 'complete',
+           completed_at = ?
+         WHERE link_id = ? AND status = 'joined'`
+      ).bind(body.encryptedVaultKey, body.nonce, body.mac, signature, now, link.link_id),
+      memberStatement(env, link.vault_id, link.joiner_device_id, 'linked', now),
+    ]);
     return json({ ok: true, apiVersion: API_VERSION, linkId: link.link_id });
   }
 
@@ -277,23 +287,22 @@ async function handlePush(request, env) {
     if (baseVersion !== 0) {
       return conflict(0, 'Vault chưa tồn tại. Hãy tải lại trạng thái máy chủ.');
     }
-    await env.DB.prepare(
-      `INSERT INTO sync_vaults
-        (vault_id, version, nonce, ciphertext, mac, signature, updated_by, updated_at)
-       VALUES (?, 1, ?, ?, ?, ?, ?, ?)`
-    ).bind(vaultId, nonce, ciphertext, mac, signature, device.device_id, now).run();
-    await env.DB.prepare(
-      `INSERT INTO sync_vault_members (vault_id, device_id, role, created_at)
-       VALUES (?, ?, 'owner', ?)
-       ON CONFLICT(vault_id, device_id) DO NOTHING`
-    ).bind(vaultId, device.device_id, now).run();
+    // Tạo vault và ghi thiết bị này là thành viên 'owner' trong cùng một batch;
+    // nếu một câu lệnh lỗi thì không có vault nào bị bỏ lại mà không có thành viên.
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO sync_vaults
+          (vault_id, version, nonce, ciphertext, mac, signature, updated_by, updated_at)
+         VALUES (?, 1, ?, ?, ?, ?, ?, ?)`
+      ).bind(vaultId, nonce, ciphertext, mac, signature, device.device_id, now),
+      memberStatement(env, vaultId, device.device_id, 'owner', now),
+    ]);
     return json({ ok: true, apiVersion: API_VERSION, version: 1 });
   }
 
-  const membership = await env.DB.prepare(
-    'SELECT 1 AS ok FROM sync_vault_members WHERE vault_id = ? AND device_id = ?'
-  ).bind(vaultId, device.device_id).first();
-  if (!membership) return fail('forbidden', 'Thiết bị không có quyền với vault này.', 403);
+  if (!(await isVaultMember(env, vaultId, device.device_id))) {
+    return fail('forbidden', 'Thiết bị không có quyền với vault này.', 403);
+  }
 
   const currentVersion = existing.version;
   if (baseVersion !== currentVersion) {
@@ -328,12 +337,11 @@ async function handlePull(request, env) {
   const body = await readJson(request);
   const vaultId = body.vaultId;
   if (!isValidId(vaultId)) return fail('invalid_vault_id', 'vaultId không hợp lệ.');
-  const membership = await env.DB.prepare(
-    'SELECT 1 AS ok FROM sync_vault_members WHERE vault_id = ? AND device_id = ?'
-  ).bind(vaultId, device.device_id).first();
-  if (!membership) return fail('forbidden', 'Thiết bị không có quyền với vault này.', 403);
   const vault = await env.DB.prepare('SELECT * FROM sync_vaults WHERE vault_id = ?').bind(vaultId).first();
   if (!vault) return json({ ok: true, apiVersion: API_VERSION, exists: false });
+  if (!(await isVaultMember(env, vaultId, device.device_id))) {
+    return fail('forbidden', 'Thiết bị không có quyền với vault này.', 403);
+  }
   return json({
     ok: true,
     apiVersion: API_VERSION,
@@ -365,10 +373,9 @@ async function handleRecovery(request, env) {
     if (!isBase64Like(body.nonce, 64)) return fail('invalid_nonce', 'nonce không hợp lệ.');
     if (!isBase64Like(body.ciphertext, 256)) return fail('invalid_ciphertext', 'ciphertext không hợp lệ.');
     if (!isBase64Like(body.mac, 64)) return fail('invalid_mac', 'mac không hợp lệ.');
-    const membership = await env.DB.prepare(
-      'SELECT 1 AS ok FROM sync_vault_members WHERE vault_id = ? AND device_id = ?'
-    ).bind(vaultId, device.device_id).first();
-    if (!membership) return fail('forbidden', 'Thiết bị không có quyền với vault này.', 403);
+    if (!(await isVaultMember(env, vaultId, device.device_id))) {
+      return fail('forbidden', 'Thiết bị không có quyền với vault này.', 403);
+    }
     await env.DB.prepare(
       `INSERT INTO sync_recovery (recovery_id, vault_id, nonce, ciphertext, mac, updated_at)
        VALUES (?, ?, ?, ?, ?, ?)
@@ -385,11 +392,7 @@ async function handleRecovery(request, env) {
   if (action === 'fetch') {
     const recovery = await env.DB.prepare('SELECT * FROM sync_recovery WHERE recovery_id = ?').bind(recoveryId).first();
     if (!recovery) return fail('recovery_not_found', 'Không tìm thấy khóa khôi phục.', 404);
-    await env.DB.prepare(
-      `INSERT INTO sync_vault_members (vault_id, device_id, role, created_at)
-       VALUES (?, ?, 'recovery', ?)
-       ON CONFLICT(vault_id, device_id) DO NOTHING`
-    ).bind(recovery.vault_id, device.device_id, Date.now()).run();
+    await memberStatement(env, recovery.vault_id, device.device_id, 'recovery', Date.now()).run();
     return json({
       ok: true,
       apiVersion: API_VERSION,
@@ -415,6 +418,21 @@ async function handleRevoke(request, env) {
     'UPDATE sync_devices SET revoked_at = ? WHERE device_id = ? AND revoked_at IS NULL'
   ).bind(Date.now(), device.device_id).run();
   return json({ ok: true, apiVersion: API_VERSION });
+}
+
+async function isVaultMember(env, vaultId, deviceId) {
+  const row = await env.DB.prepare(
+    'SELECT 1 AS ok FROM sync_vault_members WHERE vault_id = ? AND device_id = ?'
+  ).bind(vaultId, deviceId).first();
+  return row != null;
+}
+
+function memberStatement(env, vaultId, deviceId, role, now) {
+  return env.DB.prepare(
+    `INSERT INTO sync_vault_members (vault_id, device_id, role, created_at)
+     VALUES (?, ?, ?, ?)
+     ON CONFLICT(vault_id, device_id) DO NOTHING`
+  ).bind(vaultId, deviceId, role, now);
 }
 
 async function requireDevice(request, env) {
