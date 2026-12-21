@@ -2,6 +2,7 @@
 
 Cập nhật theo trạng thái mã nguồn tại commit `04f2301` trên nhánh `main`.
 CI `#12` thành công trên commit đó (29 test trước đó ở CI `#11`, 33 test sau khi thêm test thời tiết).
+Android Build `#5` trên `04f2301` đã thành công; iOS Build `#2` trên `04f2301` đang xếp hàng do giới hạn runner macOS.
 
 ## Kết quả đã xác minh
 
@@ -12,8 +13,8 @@ CI `#12` thành công trên commit đó (29 test trước đó ở CI `#11`, 33 
 | Flutter analyze | DONE | CI `#12` thành công; chỉ còn info/warning không chặn. |
 | Unit + widget tests | DONE | 33 test pass trong CI `#12`: Calendar Engine, Can Chi, tiết khí, lịch vạn niên, ngày lễ, lặp sự kiện năm nhuần, SQLite, sao lưu thường/mã hóa, 100 bài văn khấn, thời tiết với MockClient/cache, smoke test giao diện. |
 | Backend syntax + validation tests | DONE | CI `#12` job `backend-test` thành công; `node --check` và `node --test` pass. |
-| Android APK + AAB | DONE | Android Build `#4` thành công, đã upload artifact `lich-viet-apk` và `lich-viet-aab`: <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/50786490550> |
-| iOS build (không mã hóa ký) | DONE | iOS Build `#1` thành công, artifact `lich-viet-ios-app` 23.7 MB: <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/50785296662> |
+| Android APK + AAB | DONE | Android Build `#5` thành công trên `04f2301`, artifact `lich-viet-apk` 25.7 MB (sha256 `f3a4b8d7bfa8e348ac663e6f4ce57bde3acc00fc9de4edeb6c67da6cd6aaaa1f`) và `lich-viet-aab` 26 MB (sha256 `42c51a5c17040a465ef42b9d3591b9f4ae7e662a4fece7699feb940a9a24c9ad`): <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/50807724097> |
+| iOS build (không mã hóa ký) | PARTIAL | iOS Build `#1` trên `0f0ac7b` thành công, artifact `lich-viet-ios-app` 23.7 MB: <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/50785296662>. iOS Build `#2` trên `04f2301` (gồm 100 bài văn khấn) đang xếp hàng: <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/50807853403> |
 | Calendar Engine 1800–2199 | DONE (mức lõi) | Test các mốc Tết 2023–2026, 1968, 1800, 2199, tháng nhuận 2020/2023/2025, round-trip, tiết khí 2024. Chưa có golden test đầy đủ 400 năm. |
 | Quy tắc múi giờ lịch sử | DONE theo đặc tả | UTC+8 trước 1968, UTC+7 từ 1968; có test đơn vị. |
 | Sự kiện, lặp năm nhuận, tombstone | DONE (mức lõi) | Test chính sách tháng thường/chỉ nhuận/cả hai; lưu/xóa mềm SQLite. |
