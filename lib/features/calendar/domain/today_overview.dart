@@ -78,8 +78,7 @@ String? nextAuspiciousHourLabel({
     if (minutes >= start && minutes < end) {
       return '$label • đang diễn ra';
     }
-    if (start > minutes &&
-        (upcomingStart == null || start < upcomingStart)) {
+    if (start > minutes && (upcomingStart == null || start < upcomingStart)) {
       upcomingStart = start;
       upcomingLabel = label;
     }
