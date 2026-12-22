@@ -165,6 +165,11 @@ final prayerRecentProvider = FutureProvider<List<String>>((ref) async {
   return ref.watch(prayerRepositoryProvider).recentArticleIds(limit: 12);
 });
 
+final personalPrayerArticlesProvider =
+    FutureProvider<List<PrayerArticle>>((ref) async {
+  return ref.watch(prayerRepositoryProvider).personalArticles();
+});
+
 final weatherProvider = FutureProvider.autoDispose<WeatherData?>((ref) async {
   final settings =
       ref.watch(settingsProvider).valueOrNull ?? AppSettings.defaults;

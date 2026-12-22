@@ -3,7 +3,8 @@
 ## SQLite trên thiết bị
 
 - Tệp: `lich_viet_premium.db`.
-- Phiên bản schema: 1.
+- Phiên bản schema: 3 (v2 thêm bảng đồng bộ Firestore; v3 thêm bảng bài văn
+  khấn riêng của người dùng).
 - Bảng `schema_migrations` ghi phiên bản đã áp dụng.
 - Migration tương lai đi qua `AppDatabase.migrateTo`; không xóa dữ liệu người
   dùng khi nâng cấp.
@@ -18,6 +19,9 @@
 - `prayer_articles`: metadata bài văn khấn (dữ liệu tĩnh/nhập thêm).
 - `prayer_favorites`: bài yêu thích.
 - `prayer_history`: lịch sử đọc.
+- `prayer_personal_articles`: bài văn khấn riêng của người dùng (v3), gồm cả
+  `based_on_id`, trạng thái biên tập/quyền, `source_refs_json` và `deleted_at`
+  (xóa mềm).
 - `weather_cache`: cache Open-Meteo theo vị trí, có thời hạn.
 - `sync_devices`: thiết bị đồng bộ (local metadata).
 - `sync_metadata`: metadata đồng bộ (mở rộng).
@@ -27,9 +31,13 @@
 
 ## Phân biệt dữ liệu
 
-- Dữ liệu tĩnh đi kèm: `assets/data/prayers.json`.
-- Dữ liệu cá nhân: sự kiện, ghi chú, yêu thích, lịch sử đọc, cài đặt.
+- Dữ liệu tĩnh đi kèm: `assets/data/prayers.json`,
+  `assets/data/prayers_extra_1.json`, `assets/data/prayers_extra_2.json`.
+- Dữ liệu cá nhân: sự kiện, ghi chú, yêu thích, lịch sử đọc, bài văn khấn
+  riêng, cài đặt.
 - Bảng thư viện văn khấn chỉ giữ metadata; nội dung bài nằm trong asset.
+- Bài văn khấn riêng được lưu trong `prayer_personal_articles`, không ghi đè
+  dữ liệu tĩnh.
 
 ## Tombstone
 
@@ -48,6 +56,10 @@
 
 - JSON thường có `format`, `formatVersion`, `appVersion`, `exportedAt`,
   `payload`, `integrity` (SHA-256 của payload chuẩn hóa).
+- `payload` gồm sự kiện, ghi chú, yêu thích, lịch sử đọc, `prayerPersonalArticles`
+  (bài văn khấn riêng) và cài đặt.
+- Khôi phục bản sao lưu cũ không có `prayerPersonalArticles` (hoặc khôi phục
+  vault Cloudflare cũ) không xóa bài văn khấn riêng đang có trên thiết bị.
 - Sao lưu mã hóa: PBKDF2-HMAC-SHA-256 + AES-256-GCM.
 - Khôi phục sẽ thay thế dữ liệu hiện tại; UI hỏi xác nhận trước khi thay.
 - Không tự động tải bản sao lưu không mã hóa lên Internet.

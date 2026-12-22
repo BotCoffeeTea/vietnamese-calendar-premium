@@ -63,6 +63,7 @@ class BackupService {
 
     final favorites = await db.query('prayer_favorites');
     final history = await db.query('prayer_history');
+    final personalPrayers = await db.query('prayer_personal_articles');
 
     return <String, Object?>{
       'events': events
@@ -90,6 +91,9 @@ class BackupService {
               'read_count': row['read_count'],
             },
           )
+          .toList(growable: false),
+      'prayerPersonalArticles': personalPrayers
+          .map((row) => Map<String, Object?>.from(row))
           .toList(growable: false),
       'settings': settings.toJson(),
     };
@@ -289,6 +293,7 @@ class BackupService {
     final notesRaw = payload['notes'];
     final favoritesRaw = payload['prayerFavorites'];
     final historyRaw = payload['prayerHistory'];
+    final personalPrayersRaw = payload['prayerPersonalArticles'];
     final settingsRaw = payload['settings'];
 
     await db.transaction((txn) async {
@@ -349,6 +354,23 @@ class BackupService {
           );
           await txn.insert(
             'prayer_history',
+            map,
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
+        }
+      }
+
+      // Chỉ thay thế bài riêng khi bản sao lưu có khóa này; bản sao lưu cũ
+      // không chứa bài riêng sẽ giữ nguyên bài riêng đang có trên thiết bị.
+      if (personalPrayersRaw is List<Object?>) {
+        await txn.delete('prayer_personal_articles');
+        for (final item
+            in personalPrayersRaw.whereType<Map<Object?, Object?>>()) {
+          final map = item.map(
+            (key, value) => MapEntry(key.toString(), value),
+          );
+          await txn.insert(
+            'prayer_personal_articles',
             map,
             conflictAlgorithm: ConflictAlgorithm.replace,
           );

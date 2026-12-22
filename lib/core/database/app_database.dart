@@ -11,7 +11,7 @@ class AppDatabase {
     this.databaseFactoryOverride,
   });
 
-  static const int schemaVersion = 2;
+  static const int schemaVersion = 3;
   static const String databaseName = 'lich_viet_premium.db';
 
   static final AppDatabase instance = AppDatabase();
@@ -242,6 +242,7 @@ class AppDatabase {
     );
 
     await createFirebaseSyncTables(db);
+    await createPersonalPrayerTables(db);
 
     await db.insert(
       'schema_migrations',
@@ -292,6 +293,38 @@ class AppDatabase {
     );
   }
 
+  /// Bảng bài văn khấn riêng của người dùng (schema v3).
+  ///
+  /// Bản riêng được lưu trên thiết bị, không ghi đè dữ liệu tĩnh; xóa là xóa
+  /// mềm để còn khôi phục và giữ lịch sử.
+  static Future<void> createPersonalPrayerTables(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS prayer_personal_articles (
+        id TEXT PRIMARY KEY,
+        based_on_id TEXT,
+        title TEXT NOT NULL,
+        category TEXT NOT NULL,
+        occasion TEXT NOT NULL DEFAULT '',
+        tradition TEXT NOT NULL DEFAULT '',
+        intro TEXT NOT NULL DEFAULT '',
+        offering_guide TEXT NOT NULL DEFAULT '',
+        prayer_text TEXT NOT NULL,
+        explanation TEXT NOT NULL DEFAULT '',
+        source_refs_json TEXT NOT NULL DEFAULT '[]',
+        editorial_status TEXT NOT NULL,
+        license_status TEXT NOT NULL,
+        version TEXT NOT NULL DEFAULT '1.0',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        deleted_at INTEGER
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_prayer_personal_updated '
+      'ON prayer_personal_articles(updated_at)',
+    );
+  }
+
   static Future<void> migrateTo(Database db, int version) async {
     switch (version) {
       case 1:
@@ -303,6 +336,17 @@ class AppDatabase {
           'schema_migrations',
           <String, Object?>{
             'version': 2,
+            'applied_at': DateTime.now().millisecondsSinceEpoch,
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+        break;
+      case 3:
+        await createPersonalPrayerTables(db);
+        await db.insert(
+          'schema_migrations',
+          <String, Object?>{
+            'version': 3,
             'applied_at': DateTime.now().millisecondsSinceEpoch,
           },
           conflictAlgorithm: ConflictAlgorithm.replace,

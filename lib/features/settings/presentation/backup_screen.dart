@@ -233,6 +233,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       ref.invalidate(notesProvider);
       ref.invalidate(prayerFavoritesProvider);
       ref.invalidate(prayerRecentProvider);
+      ref.invalidate(personalPrayerArticlesProvider);
 
       final AppSettings settings =
           ref.read(settingsProvider).valueOrNull ??

@@ -459,6 +459,7 @@ class _FirebaseSyncScreenState extends ConsumerState<FirebaseSyncScreen> {
     ref.invalidate(notesProvider);
     ref.invalidate(prayerFavoritesProvider);
     ref.invalidate(prayerRecentProvider);
+    ref.invalidate(personalPrayerArticlesProvider);
     final AppSettings settings = ref.read(settingsProvider).valueOrNull ??
         await ref.read(settingsProvider.future);
     await ref.read(reminderSchedulerProvider).syncAll(

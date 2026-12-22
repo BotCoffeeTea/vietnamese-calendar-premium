@@ -8,6 +8,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 import '../../../core/providers.dart';
 import '../../../core/widgets/surface_card.dart';
 import '../domain/prayer_article.dart';
+import 'prayer_editor_screen.dart';
 
 class PrayerDetailScreen extends ConsumerStatefulWidget {
   const PrayerDetailScreen({super.key, required this.article});
@@ -27,6 +28,7 @@ class _PrayerDetailScreenState extends ConsumerState<PrayerDetailScreen> {
   bool _autoScroll = false;
   bool _isSpeaking = false;
   bool _focusMode = false;
+  PrayerArticle? _resolvedArticle;
 
   @override
   void initState() {
@@ -55,9 +57,36 @@ class _PrayerDetailScreenState extends ConsumerState<PrayerDetailScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final article = widget.article;
+    final personal = ref.watch(personalPrayerArticlesProvider).valueOrNull ??
+        const <PrayerArticle>[];
+
+    var article = widget.article;
+    PrayerArticle? personalCopy;
+    if (widget.article.isPersonal) {
+      for (final item in personal) {
+        if (item.id == widget.article.id) {
+          article = item;
+          personalCopy = item;
+          break;
+        }
+      }
+      if (personalCopy == null) {
+        // Bài riêng vừa bị xóa hoặc chưa tải xong: vẫn hiển thị bài hiện có.
+        personalCopy = widget.article;
+      }
+    } else {
+      for (final item in personal) {
+        if (item.isPersonal && item.basedOnId == widget.article.id) {
+          personalCopy = item;
+          break;
+        }
+      }
+    }
+
     final favorites = ref.watch(prayerFavoritesProvider);
     final isFavorite = favorites.valueOrNull?.contains(article.id) ?? false;
+    final isPersonal = article.isPersonal;
+    _resolvedArticle = article;
 
     return Scaffold(
       appBar: AppBar(
@@ -69,6 +98,11 @@ class _PrayerDetailScreenState extends ConsumerState<PrayerDetailScreen> {
             icon: Icon(
               isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
             ),
+          ),
+          IconButton(
+            tooltip: _editTooltip(isPersonal, personalCopy),
+            onPressed: () => _openEditor(article, personalCopy),
+            icon: const Icon(Icons.edit_note_rounded),
           ),
           IconButton(
             tooltip: _focusMode ? 'Thoát chế độ đọc' : 'Chế độ đọc',
@@ -99,17 +133,58 @@ class _PrayerDetailScreenState extends ConsumerState<PrayerDetailScreen> {
                   _MetaChip(label: article.category),
                   if (article.occasion.isNotEmpty)
                     _MetaChip(label: article.occasion),
-                  if (article.region.isNotEmpty)
-                    _MetaChip(label: article.region),
+                  if (article.tradition.isNotEmpty)
+                    _MetaChip(label: article.tradition),
                   _MetaChip(label: 'Phiên bản ${article.version}'),
+                  if (isPersonal)
+                    _MetaChip(label: 'Bài riêng', emphasized: true),
                 ],
               ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.info_outline_rounded,
+                      size: 18,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Bài văn khấn mang tính tham khảo, không bắt buộc; '
+                        'có thể có dị bản theo vùng miền và gia đình.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (article.intro.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                _SectionCard(title: 'Giới thiệu', body: article.intro),
+              ],
+              if (article.offeringGuide.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                _SectionCard(
+                  title: 'Hướng dẫn lễ vật',
+                  body: article.offeringGuide,
+                ),
+              ],
               const SizedBox(height: 14),
             ],
             SurfaceCard(
               padding: EdgeInsets.all(_focusMode ? 24 : 18),
               child: SelectableText(
-                article.content,
+                article.prayerText,
                 style: theme.textTheme.bodyLarge?.copyWith(
                   fontSize: _fontSize,
                   height: 1.7,
@@ -163,47 +238,170 @@ class _PrayerDetailScreenState extends ConsumerState<PrayerDetailScreen> {
               ],
             ),
             const SizedBox(height: 18),
-            SurfaceCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Nguồn và quyền sử dụng', style: theme.textTheme.titleMedium),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Nguồn: ${article.source}',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
+            if (!_focusMode) ...[
+              if (article.explanation.isNotEmpty) ...[
+                _SectionCard(
+                  title: 'Giải thích và lưu ý khi hành lễ',
+                  body: article.explanation,
+                ),
+                const SizedBox(height: 14),
+              ],
+              SurfaceCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Nguồn tham khảo', style: theme.textTheme.titleMedium),
+                    const SizedBox(height: 8),
+                    if (article.sourceReferences.isEmpty)
+                      Text(
+                        'Bài này chưa ghi nguồn tham khảo.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      )
+                    else
+                      for (final reference in article.sourceReferences)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                reference.title,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                reference.note,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                              if (reference.url != null &&
+                                  reference.url!.isNotEmpty) ...[
+                                const SizedBox(height: 2),
+                                SelectableText(
+                                  reference.url!,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: scheme.primary,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Nguồn và trạng thái quyền chỉ phản ánh những gì đã kiểm '
+                      'tra được; chưa đối chiếu ấn phẩm in cụ thể.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Quyền sử dụng: ${article.license}',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Văn khấn là nội dung truyền thống mang tính tham khảo. '
-                    'Có thể có dị bản theo vùng miền và gia đình; hãy đọc trong '
-                    'tinh thần tôn trọng và thành tâm.',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
+              const SizedBox(height: 14),
+              SurfaceCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Biên tập và quyền sử dụng',
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    _StatusLine(
+                      label: 'Biên tập: ${article.editorialStatus.label}',
+                      description: article.editorialStatus.description,
+                    ),
+                    const SizedBox(height: 8),
+                    _StatusLine(
+                      label: 'Quyền sử dụng: ${article.licenseStatus.label}',
+                      description: article.licenseStatus.description,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Bài văn khấn là nội dung truyền thống mang tính tham '
+                      'khảo, không bắt buộc; hãy đọc trong tinh thần tôn trọng '
+                      'và thành tâm.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              _PersonalStatusCard(
+                article: article,
+                personalCopy: personalCopy,
+                onEdit: () => _openEditor(article, personalCopy),
+                onDelete: isPersonal ? () => _confirmDelete(article) : null,
+              ),
+            ],
           ],
         ),
       ),
     );
   }
 
+  String _editTooltip(bool isPersonal, PrayerArticle? personalCopy) {
+    if (isPersonal) return 'Sửa bài riêng';
+    if (personalCopy != null) return 'Sửa bài riêng';
+    return 'Lưu bản chỉnh sửa riêng';
+  }
+
+  Future<void> _openEditor(
+    PrayerArticle article,
+    PrayerArticle? personalCopy,
+  ) async {
+    final base = personalCopy ?? article;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => PrayerEditorScreen(base: base),
+      ),
+    );
+    if (!mounted) return;
+    ref.invalidate(personalPrayerArticlesProvider);
+  }
+
+  Future<void> _confirmDelete(PrayerArticle article) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Xóa bài riêng?'),
+        content: Text(
+          'Bài riêng “${article.title}” sẽ được xóa khỏi thiết bị này. '
+          'Bài gốc trong thư viện không bị ảnh hưởng.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Hủy'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Xóa'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await ref
+        .read(prayerRepositoryProvider)
+        .deletePersonalArticle(article.id);
+    ref.invalidate(personalPrayerArticlesProvider);
+    if (!mounted) return;
+    Navigator.of(context).pop();
+  }
+
   Future<void> _toggleFavorite() async {
     await ref
         .read(prayerRepositoryProvider)
-        .toggleFavorite(widget.article.id);
+        .toggleFavorite((_resolvedArticle ?? widget.article).id);
     ref.invalidate(prayerFavoritesProvider);
   }
 
@@ -235,7 +433,7 @@ class _PrayerDetailScreenState extends ConsumerState<PrayerDetailScreen> {
     await _tts.setLanguage('vi-VN');
     await _tts.setSpeechRate(0.45);
     setState(() => _isSpeaking = true);
-    await _tts.speak(widget.article.content);
+    await _tts.speak((_resolvedArticle ?? widget.article).prayerText);
   }
 
   Future<void> _stopSpeaking() async {
@@ -244,7 +442,9 @@ class _PrayerDetailScreenState extends ConsumerState<PrayerDetailScreen> {
   }
 
   Future<void> _copyContent() async {
-    await Clipboard.setData(ClipboardData(text: widget.article.content));
+    await Clipboard.setData(
+      ClipboardData(text: (_resolvedArticle ?? widget.article).prayerText),
+    );
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Đã sao chép nội dung văn khấn.')),
@@ -252,24 +452,164 @@ class _PrayerDetailScreenState extends ConsumerState<PrayerDetailScreen> {
   }
 }
 
-class _MetaChip extends StatelessWidget {
-  const _MetaChip({required this.label});
+class _SectionCard extends StatelessWidget {
+  const _SectionCard({required this.title, required this.body});
 
-  final String label;
+  final String title;
+  final String body;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return SurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: theme.textTheme.titleMedium),
+          const SizedBox(height: 8),
+          Text(
+            body,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+              height: 1.5,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatusLine extends StatelessWidget {
+  const _StatusLine({required this.label, required this.description});
+
+  final String label;
+  final String description;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          description,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _PersonalStatusCard extends StatelessWidget {
+  const _PersonalStatusCard({
+    required this.article,
+    required this.personalCopy,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  final PrayerArticle article;
+  final PrayerArticle? personalCopy;
+  final VoidCallback onEdit;
+  final VoidCallback? onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isPersonal = article.isPersonal;
+    final title = isPersonal
+        ? 'Bài riêng của bạn'
+        : personalCopy != null
+            ? 'Bản riêng của bạn'
+            : 'Lưu bản riêng';
+    final message = isPersonal
+        ? article.basedOnId != null
+            ? 'Bản chỉnh sửa riêng lưu trên thiết bị này; nguồn và trạng thái '
+                'quyền giữ theo bài gốc.'
+            : 'Bài do bạn tự soạn, lưu trên thiết bị này.'
+        : personalCopy != null
+            ? 'Bạn đã lưu một bản chỉnh sửa riêng cho bài này; bài gốc không '
+                'bị thay đổi.'
+            : 'Bạn có thể chỉnh sửa bài này và lưu thành bài riêng trên thiết '
+                'bị; bài gốc không bị thay đổi.';
+
+    return SurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: theme.textTheme.titleMedium),
+          const SizedBox(height: 6),
+          Text(
+            message,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              FilledButton.tonalIcon(
+                onPressed: onEdit,
+                icon: const Icon(Icons.edit_note_rounded),
+                label: Text(
+                  isPersonal || personalCopy != null
+                      ? 'Sửa bài riêng'
+                      : 'Lưu bài riêng',
+                ),
+              ),
+              if (onDelete != null)
+                OutlinedButton.icon(
+                  onPressed: onDelete,
+                  icon: const Icon(Icons.delete_outline_rounded),
+                  label: const Text('Xóa bài riêng'),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MetaChip extends StatelessWidget {
+  const _MetaChip({required this.label, this.emphasized = false});
+
+  final String label;
+  final bool emphasized;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: theme.colorScheme.secondaryContainer,
+        color: emphasized
+            ? scheme.primaryContainer
+            : scheme.secondaryContainer,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         label,
         style: theme.textTheme.labelSmall?.copyWith(
-          color: theme.colorScheme.onSecondaryContainer,
+          color: emphasized
+              ? scheme.onPrimaryContainer
+              : scheme.onSecondaryContainer,
           fontWeight: FontWeight.w600,
         ),
       ),

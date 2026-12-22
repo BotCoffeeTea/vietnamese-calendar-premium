@@ -36,6 +36,7 @@ void main() {
           'prayer_articles',
           'prayer_favorites',
           'prayer_history',
+          'prayer_personal_articles',
           'weather_cache',
           'sync_devices',
           'sync_metadata',

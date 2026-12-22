@@ -34,7 +34,7 @@ class PrayerLibrary {
       }
       for (final item in items.whereType<Map<Object?, Object?>>()) {
         articles.add(
-          PrayerArticle.fromJson(
+          PrayerArticle.fromLegacyJson(
             item.map((key, value) => MapEntry(key.toString(), value)),
           ),
         );
@@ -51,10 +51,16 @@ class PrayerLibrary {
       }
       if (article.id.isEmpty ||
           article.title.isEmpty ||
-          article.content.isEmpty ||
           article.category.isEmpty ||
-          article.source.isEmpty ||
-          article.license.isEmpty) {
+          article.prayerText.isEmpty ||
+          article.intro.isEmpty ||
+          article.offeringGuide.isEmpty ||
+          article.explanation.isEmpty ||
+          article.version.isEmpty ||
+          article.sourceReferences.isEmpty ||
+          article.sourceReferences.any(
+            (reference) => reference.title.isEmpty || reference.note.isEmpty,
+          )) {
         throw FormatException(
           'Bài văn khấn thiếu metadata bắt buộc: ${article.id}',
         );
@@ -79,5 +85,10 @@ class PrayerLibrary {
     final values = articles.map((article) => article.category).toSet().toList();
     values.sort();
     return values;
+  }
+
+  /// Danh sách nhóm tra cứu theo từ khóa (Gia tiên, Thổ Công, Rằm…).
+  static List<PrayerSearchGroup> groups() {
+    return List<PrayerSearchGroup>.unmodifiable(prayerSearchGroups);
   }
 }
