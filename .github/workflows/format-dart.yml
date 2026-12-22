@@ -27,6 +27,9 @@ jobs:
       - name: Analyzer output
         run: flutter analyze --no-fatal-infos --no-fatal-warnings || true
 
+      - name: Reminder timezone tests
+        run: flutter test test/reminder_timezone_test.dart --reporter expanded || true
+
       - name: Format
         run: dart format lib test integration_test
 

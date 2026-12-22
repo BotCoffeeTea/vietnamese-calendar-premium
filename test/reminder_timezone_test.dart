@@ -347,7 +347,7 @@ void main() {
       expect(
         buildReminderPlans(
           events: <AppEvent>[single],
-          now: DateTime.utc(2024, 2, 9, 0, 0),
+          now: DateTime.utc(2024, 2, 6, 0, 0),
           mode: ReminderTimezoneMode.vietnam,
         ),
         hasLength(1),
