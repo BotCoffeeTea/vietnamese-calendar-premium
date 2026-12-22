@@ -36,6 +36,14 @@
   dương, ngày âm, Can Chi, Trực, trạng thái và các yếu tố kèm nguồn; chạm để mở
   chi tiết ngày; có trạng thái rỗng, không cộng điểm hay thêm công thức và
   hoạt động offline.
+- Xem lịch âm cả năm: màn hình “Lịch âm năm” mở từ màn hình Năm của tab Lịch
+  hoặc tab Tiện ích, duyệt năm âm 1800–2199 bằng nút năm trước/sau; liệt kê đủ
+  các tháng âm (gồm tháng nhuận), mỗi thẻ có số tháng lớn, tên tháng, khoảng
+  ngày dương bắt đầu–kết thúc, số ngày và các chip ngày đặc biệt (mùng 1, rằm
+  và ngày lễ hiện có trong tháng như Tết Nguyên Đán, Tết Nguyên tiêu, Vu Lan,
+  Trung thu, Giao thừa); chạm vào tháng đưa về tab Lịch ở chế độ tháng tại
+  ngày mùng 1; không đổi lịch âm đã tính, không sửa dữ liệu hay đồng bộ và
+  hoạt động offline.
 - Thư viện văn khấn 100 bài đã biên tập, có metadata nguồn/quyền sử dụng;
   cấu trúc dữ liệu mới (giới thiệu, hướng dẫn lễ vật, nội dung, giải thích,
   nguồn tham khảo, trạng thái biên tập/quyền), 20 nhóm tra cứu, bài văn khấn
@@ -145,7 +153,11 @@
   đơn vị và widget test trên Linux, chưa kiểm thử trên thiết bị thật; lựa chọn
   lọc/sắp xếp lưu cục bộ theo thiết bị. Tìm ngày tốt theo việc mới có test đơn
   vị và widget test trên Linux, chưa kiểm thử trên thiết bị thật; kết quả chỉ
-  mang tính tham khảo theo dữ liệu lịch pháp chưa đối chiếu bản in.
+  mang tính tham khảo theo dữ liệu lịch pháp chưa đối chiếu bản in. Xem lịch âm
+  cả năm mới có test đơn vị và widget test trên Linux, chưa kiểm thử trên thiết
+  bị thật; ngày đặc biệt dùng danh sách ngày lễ hiện có chưa đối chiếu bản in và
+  năm có dị bản tháng nhuận sát tháng 11 (2034, 2129) chỉ hiển thị theo
+  `solarToLunar` mà không sửa thuật toán lịch âm.
 - Chữ ký Ed25519 được lưu nhưng Worker hiện xác thực bằng bearer token.
 - iOS build trong CI là bản không mã hóa ký (chưa có certificate/provisioning).
 - Integration test cần thiết bị/emulator; CI chạy unit/widget tests trên Linux.
