@@ -143,6 +143,14 @@ void main() {
       );
     });
 
+    test('so sánh tiêu đề tiếng Việt bỏ dấu, không phân biệt hoa thường', () {
+      expect(compareEventTitles('Đã qua', 'Giỗ cụ nội'), lessThan(0));
+      expect(compareEventTitles('gia đình', 'Giỗ cụ nội'), lessThan(0));
+      expect(compareEventTitles('ánh', 'Bình'), lessThan(0));
+      expect(compareEventTitles('sinh nhật', 'Sinh nhật'), greaterThan(0));
+      expect(compareEventTitles('Giỗ cụ nội', 'Giỗ cụ nội'), 0);
+    });
+
     test('sắp xếp sự kiện trong tab Tất cả', () {
       final events = <AppEvent>[birthday, anniversary, gio, past];
       expect(
