@@ -569,6 +569,7 @@ SyncRemoteRecord _remoteWith(
   String? recordId,
   String? recordType,
   int? revision,
+  int? updatedAt,
   int? schemaVersion,
   String? cryptoVersion,
   int? deletedAt,
@@ -578,7 +579,7 @@ SyncRemoteRecord _remoteWith(
     recordId: recordId ?? base.recordId,
     recordType: recordType ?? base.recordType,
     revision: revision ?? base.revision,
-    updatedAt: base.updatedAt,
+    updatedAt: updatedAt ?? base.updatedAt,
     deviceId: base.deviceId,
     deletedAt: overrideDeletedAt ? deletedAt : base.deletedAt,
     schemaVersion: schemaVersion ?? base.schemaVersion,
@@ -587,6 +588,18 @@ SyncRemoteRecord _remoteWith(
     nonce: base.nonce,
     uuid: base.uuid,
   );
+}
+
+Future<FirebaseSyncStatus> _syncUntilRejection(
+  FirebaseSyncEngine engine,
+) async {
+  var result = await engine.sync();
+  for (var index = 0;
+      index < 12 && (await engine.recentRejections()).isEmpty;
+      index++) {
+    result = await engine.sync();
+  }
+  return result;
 }
 
 void main() {
@@ -3200,6 +3213,219 @@ void main() {
         expect((await a.engine.sync()).state, FirebaseSyncState.synced);
       }
       expect(remote.readRecordsCalls, greaterThan(fullReadsBefore));
+
+      await a.close();
+      await b.close();
+    },
+  );
+
+  test(
+    'chống phát lại: bản cũ sau bản mới bị từ chối, giữ dữ liệu local và ghi lý do',
+    () async {
+      final remote = _FakeSyncRemote();
+      final a = await createDevice(remote, uid: _uid);
+      await a.events.save(buildEvent(title: 'Phiên bản 1'));
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      final vaultId = (await a.storage.read(key: 'sync_vault_id'))!;
+      final bucket = remote.records[remote.vaultKey(_uid, vaultId)]!;
+      final recordId = SyncRecordTypes.recordIdFor(
+        SyncRecordTypes.event,
+        _eventId,
+      );
+      final oldRecord = bucket[recordId]!;
+      await a.events.save(buildEvent(title: 'Phiên bản 2'));
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      final newerRecord = bucket[recordId]!;
+      expect(newerRecord.revision, greaterThan(oldRecord.revision));
+
+      // Phát lại bản cũ trên máy chủ.
+      bucket[recordId] = oldRecord;
+      final result = await _syncUntilRejection(a.engine);
+      expect(result.state, FirebaseSyncState.synced);
+      expect((await a.events.getAll()).first.title, 'Phiên bản 2');
+      final rejections = await a.engine.recentRejections();
+      expect(rejections, isNotEmpty);
+      expect(rejections.first.recordId, recordId);
+      expect(rejections.first.reason, SyncRejectionReasons.revisionRegression);
+      expect(rejections.first.remoteRevision, oldRecord.revision);
+      expect(rejections.first.knownRevision, newerRecord.revision);
+      final diagnostics = await a.engine.diagnostics();
+      expect(diagnostics.rejections, isNotEmpty);
+      expect(diagnostics.status.message, contains('từ chối'));
+      final report = diagnostics.toDiagnosticText();
+      expect(report, contains('Phát lại bản cũ'));
+      expect(report, isNot(contains('Phiên bản 2')));
+      final keyBase64 = (await a.storage.read(key: 'sync_vault_key'))!;
+      expect(report, isNot(contains(keyBase64)));
+      expect(report, isNot(contains('Phiên bản 1')));
+
+      // Người dùng khôi phục bản hợp lệ từ lịch sử; bản cũ trên máy chủ được
+      // thay bằng revision mới kế tiếp khi đồng bộ lại.
+      final history = await a.engine.historyFor(recordId);
+      final v1History = history.firstWhere(
+        (entry) => entry.fields['title'] == 'Phiên bản 1',
+      );
+      await a.engine.restoreHistory(v1History.id);
+      expect((await a.events.getAll()).first.title, 'Phiên bản 1');
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      expect(bucket[recordId]!.revision, oldRecord.revision + 1);
+      final crypto = SyncRecordCrypto(
+        vaultKeyBytes: base64.decode(keyBase64),
+      );
+      final healed = await crypto.decryptRecord(
+        vaultId: vaultId,
+        record: bucket[recordId]!,
+      );
+      expect(healed.fields['title'], 'Phiên bản 1');
+
+      await a.close();
+    },
+  );
+
+  test(
+    'chống sửa metadata: updatedAt/deletedAt lùi, revision nhảy bậc và tombstone bị hồi sinh',
+    () async {
+      final remote = _FakeSyncRemote();
+      final a = await createDevice(remote, uid: _uid);
+      await a.events.save(buildEvent(title: 'Đang hoạt động'));
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      final vaultId = (await a.storage.read(key: 'sync_vault_id'))!;
+      final bucket = remote.records[remote.vaultKey(_uid, vaultId)]!;
+      final recordId = SyncRecordTypes.recordIdFor(
+        SyncRecordTypes.event,
+        _eventId,
+      );
+      final original = bucket[recordId]!;
+
+      bucket[recordId] = _remoteWith(
+        original,
+        updatedAt: original.updatedAt - 1000,
+      );
+      await _syncUntilRejection(a.engine);
+      var rejections = await a.engine.recentRejections();
+      expect(
+        rejections.first.reason,
+        SyncRejectionReasons.updatedAtRegressed,
+      );
+      bucket[recordId] = original;
+
+      bucket[recordId] = _remoteWith(
+        original,
+        revision: original.revision + 2,
+      );
+      await _syncUntilRejection(a.engine);
+      rejections = await a.engine.recentRejections();
+      expect(rejections.first.reason, SyncRejectionReasons.revisionJump);
+      bucket[recordId] = original;
+
+      bucket[recordId] = _remoteWith(
+        original,
+        revision: original.revision + 1,
+        updatedAt: original.updatedAt + 1000,
+        deletedAt: original.updatedAt - 1000,
+        overrideDeletedAt: true,
+      );
+      await _syncUntilRejection(a.engine);
+      rejections = await a.engine.recentRejections();
+      expect(rejections.first.reason, SyncRejectionReasons.deletedAtInvalid);
+      expect((await a.events.getAll()).first.title, 'Đang hoạt động');
+      bucket[recordId] = original;
+
+      await a.events.softDelete((await a.events.getAll()).first);
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      expect((await a.events.getAll()), isEmpty);
+      expect(bucket[recordId]!.deletedAt, isNotNull);
+
+      // Xóa rồi phát lại bản chưa xóa cũ → tombstone bị hồi sinh.
+      bucket[recordId] = original;
+      await _syncUntilRejection(a.engine);
+      rejections = await a.engine.recentRejections();
+      expect(
+        rejections.first.reason,
+        SyncRejectionReasons.tombstoneResurrected,
+      );
+      expect(await a.events.getAll(), isEmpty);
+      final history = await a.engine.historyFor(recordId);
+      expect(
+        history.any((entry) => entry.fields['deleted_at'] != null),
+        isTrue,
+      );
+
+      await a.close();
+    },
+  );
+
+  test(
+    'sửa revision/metadata làm sai toàn vẹn bị từ chối và ghi lý do',
+    () async {
+      final remote = _FakeSyncRemote();
+      final a = await createDevice(remote, uid: _uid);
+      await a.events.save(buildEvent(title: 'Gốc'));
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      final vaultId = (await a.storage.read(key: 'sync_vault_id'))!;
+      final bucket = remote.records[remote.vaultKey(_uid, vaultId)]!;
+      final recordId = SyncRecordTypes.recordIdFor(
+        SyncRecordTypes.event,
+        _eventId,
+      );
+      final original = bucket[recordId]!;
+      bucket[recordId] = _remoteWith(
+        original,
+        revision: original.revision + 1,
+        updatedAt: original.updatedAt + 1,
+      );
+      final result = await _syncUntilRejection(a.engine);
+      expect(result.state, FirebaseSyncState.cryptoError);
+      expect((await a.events.getAll()).first.title, 'Gốc');
+      final rejections = await a.engine.recentRejections();
+      expect(rejections.first.reason, SyncRejectionReasons.integrityFailed);
+      final diagnostics = await a.engine.diagnostics();
+      expect(diagnostics.status.state, FirebaseSyncState.cryptoError);
+      expect(diagnostics.rejections, isNotEmpty);
+      expect(diagnostics.toDiagnosticText(), contains('toàn vẹn'));
+      await a.close();
+    },
+  );
+
+  test(
+    'nhiều thiết bị gửi lệch thứ tự: không từ chối nhầm và hợp nhất đúng',
+    () async {
+      final remote = _FakeSyncRemote();
+      final a = await createDevice(remote, uid: _uid);
+      await a.events.save(buildEvent(title: 'Ban đầu'));
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      final b = await createDevice(remote);
+      b.gateway.account = const FirebaseSyncAccount(
+        uid: _uid,
+        email: 'nguoi.dung@example.com',
+        displayName: 'Thiết bị B',
+      );
+      await shareVaultIdentity(a, b);
+      expect((await b.engine.sync()).state, FirebaseSyncState.synced);
+      final vaultId = (await a.storage.read(key: 'sync_vault_id'))!;
+      final bucket = remote.records[remote.vaultKey(_uid, vaultId)]!;
+      final recordId = SyncRecordTypes.recordIdFor(
+        SyncRecordTypes.event,
+        _eventId,
+      );
+
+      // A sửa và đồng bộ trước; B vẫn giữ revision cũ rồi mới sửa và đồng bộ.
+      await a.events.save(
+        buildEvent(title: 'Sửa A').copyWith(updatedAt: DateTime(2024, 5, 14)),
+      );
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      final afterA = bucket[recordId]!;
+      await b.events.save(
+        buildEvent(title: 'Sửa B').copyWith(updatedAt: DateTime(2024, 5, 14)),
+      );
+      expect((await b.engine.sync()).state, FirebaseSyncState.synced);
+      expect(bucket[recordId]!.revision, afterA.revision + 1);
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      final merged = (await a.events.getAll()).first.title;
+      expect(merged, anyOf('Sửa A', 'Sửa B'));
+      expect((await b.events.getAll()).first.title, merged);
+      expect(await a.engine.recentRejections(), isEmpty);
+      expect(await b.engine.recentRejections(), isEmpty);
 
       await a.close();
       await b.close();

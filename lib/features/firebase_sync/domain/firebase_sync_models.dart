@@ -799,6 +799,114 @@ class SyncActivityEntry {
   }
 }
 
+/// Lý do một bản ghi Firestore bị từ chối khi đọc/hợp nhất (chống phát lại).
+class SyncRejectionReasons {
+  SyncRejectionReasons._();
+
+  static const String revisionRegression = 'revision_regression';
+  static const String revisionReused = 'revision_reused';
+  static const String revisionJump = 'revision_jump';
+  static const String updatedAtRegressed = 'updated_at_regressed';
+  static const String deletedAtInvalid = 'deleted_at_invalid';
+  static const String tombstoneResurrected = 'tombstone_resurrected';
+  static const String integrityFailed = 'integrity_failed';
+
+  static String label(String reason) {
+    switch (reason) {
+      case revisionRegression:
+        return 'Phát lại bản cũ: revision nhỏ hơn bản đã biết';
+      case revisionReused:
+        return 'Revision không tăng nhưng metadata/nội dung đã đổi';
+      case revisionJump:
+        return 'Revision nhảy bậc không hợp lệ';
+      case updatedAtRegressed:
+        return 'updatedAt lùi lại so với bản đã biết';
+      case deletedAtInvalid:
+        return 'deletedAt bị sửa trái quy tắc';
+      case tombstoneResurrected:
+        return 'Bản ghi đã xóa bị hồi sinh bằng bản cũ';
+      case integrityFailed:
+        return 'Không giải mã hoặc xác minh toàn vẹn được';
+      default:
+        return 'Bản ghi bị từ chối';
+    }
+  }
+}
+
+/// Bản ghi bị từ chối khi đọc/hợp nhất; chỉ chứa metadata, không có khóa hay
+/// plaintext.
+class SyncRejectedRecord {
+  const SyncRejectedRecord({
+    required this.recordId,
+    required this.recordType,
+    required this.reason,
+    required this.remoteRevision,
+    required this.remoteUpdatedAt,
+    required this.detectedAt,
+    this.remoteDeletedAt,
+    this.knownRevision,
+    this.knownUpdatedAt,
+    this.knownDeletedAt,
+  });
+
+  final String recordId;
+  final String recordType;
+  final String reason;
+  final int remoteRevision;
+  final int remoteUpdatedAt;
+  final int? remoteDeletedAt;
+  final int? knownRevision;
+  final int? knownUpdatedAt;
+  final int? knownDeletedAt;
+  final int detectedAt;
+
+  String get reasonLabel => SyncRejectionReasons.label(reason);
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'recordId': recordId,
+        'recordType': recordType,
+        'reason': reason,
+        'remoteRevision': remoteRevision,
+        'remoteUpdatedAt': remoteUpdatedAt,
+        'remoteDeletedAt': remoteDeletedAt,
+        'knownRevision': knownRevision,
+        'knownUpdatedAt': knownUpdatedAt,
+        'knownDeletedAt': knownDeletedAt,
+        'detectedAt': detectedAt,
+      };
+
+  static SyncRejectedRecord? fromJson(Object? raw) {
+    if (raw is! Map<Object?, Object?>) return null;
+    final recordId = raw['recordId'];
+    final recordType = raw['recordType'];
+    final reason = raw['reason'];
+    final remoteRevision = raw['remoteRevision'];
+    final remoteUpdatedAt = raw['remoteUpdatedAt'];
+    final detectedAt = raw['detectedAt'];
+    if (recordId is! String ||
+        recordType is! String ||
+        reason is! String ||
+        remoteRevision is! num ||
+        remoteUpdatedAt is! num ||
+        detectedAt is! num) {
+      return null;
+    }
+    int? optionalInt(Object? value) => value is num ? value.toInt() : null;
+    return SyncRejectedRecord(
+      recordId: recordId,
+      recordType: recordType,
+      reason: reason,
+      remoteRevision: remoteRevision.toInt(),
+      remoteUpdatedAt: remoteUpdatedAt.toInt(),
+      remoteDeletedAt: optionalInt(raw['remoteDeletedAt']),
+      knownRevision: optionalInt(raw['knownRevision']),
+      knownUpdatedAt: optionalInt(raw['knownUpdatedAt']),
+      knownDeletedAt: optionalInt(raw['knownDeletedAt']),
+      detectedAt: detectedAt.toInt(),
+    );
+  }
+}
+
 /// Dữ liệu chẩn đoán đồng bộ đã tổng hợp, không chứa token hay khóa bí mật.
 class FirebaseSyncDiagnostics {
   const FirebaseSyncDiagnostics({
@@ -811,10 +919,12 @@ class FirebaseSyncDiagnostics {
     required this.appCheckEnabled,
     required this.appCheckDebug,
     required this.generatedAt,
+    this.rejections = const <SyncRejectedRecord>[],
   });
 
   final FirebaseSyncStatus status;
   final List<SyncActivityEntry> activity;
+  final List<SyncRejectedRecord> rejections;
   final int vaultCount;
   final int deviceCount;
   final String? currentDeviceId;
@@ -873,6 +983,22 @@ class FirebaseSyncDiagnostics {
           '- ${_formatDiagnosticDate(entry.timestamp)} | '
           '${entry.state.label} | ${entry.categoryLabel}'
           '${message == null || message.isEmpty ? '' : ' | $message'}',
+        );
+      }
+    }
+    buffer.writeln('Bản ghi Firestore bị từ chối (phát lại/sai metadata):');
+    if (rejections.isEmpty) {
+      buffer.writeln('- Chưa có bản ghi nào bị từ chối.');
+    } else {
+      for (final entry in rejections) {
+        final known = entry.knownRevision == null
+            ? 'chưa biết'
+            : '${entry.knownRevision}';
+        buffer.writeln(
+          '- ${_formatDiagnosticDate(entry.detectedAt)} | '
+          '${entry.recordId} | ${entry.recordType} | '
+          '${entry.reasonLabel} | revision Firestore: '
+          '${entry.remoteRevision} (đã biết: $known)',
         );
       }
     }

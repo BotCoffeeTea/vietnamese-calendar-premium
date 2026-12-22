@@ -63,6 +63,7 @@ class FirebaseSyncEngine {
   final Random _random;
 
   bool _running = false;
+  int _rejectionsThisRun = 0;
 
   bool get isConfigured => _config.isConfigured;
 
@@ -126,14 +127,20 @@ class FirebaseSyncEngine {
         random: _random,
       );
       await _persistState(FirebaseSyncState.syncing, null);
+      _rejectionsThisRun = 0;
       await _runSync(
         account: account,
         identity: identity,
         crypto: recordCrypto,
       );
+      final rejected = _rejectionsThisRun;
+      final syncedMessage = rejected > 0
+          ? 'Đã từ chối $rejected bản ghi Firestore do phát lại hoặc sai '
+              'revision/metadata; dữ liệu trên máy vẫn giữ nguyên.'
+          : null;
       await _local.writeMeta(_lastSyncMetaKey, '${_nowMillis()}');
-      await _persistState(FirebaseSyncState.synced, null);
-      await _recordActivity(FirebaseSyncState.synced, null);
+      await _persistState(FirebaseSyncState.synced, syncedMessage);
+      await _recordActivity(FirebaseSyncState.synced, syncedMessage);
       return _statusFor(account);
     } catch (error) {
       final failure = _translateError(error);
@@ -1172,11 +1179,17 @@ class FirebaseSyncEngine {
   Future<List<SyncActivityEntry>> recentActivity({int limit = 20}) =>
       _local.recentActivity(limit: limit);
 
+  /// Các bản ghi Firestore bị từ chối gần đây do phát lại/sai metadata
+  /// (chỉ metadata, không có khóa hay plaintext).
+  Future<List<SyncRejectedRecord>> recentRejections({int limit = 20}) =>
+      _local.recentRejections(limit: limit);
+
   /// Tổng hợp trạng thái, bộ đếm, App Check và thiết bị hiện tại cho chẩn
   /// đoán; không đọc hay trả về token, khóa hay plaintext.
   Future<FirebaseSyncDiagnostics> diagnostics() async {
     final status = await this.status();
     final activity = await _local.recentActivity();
+    final rejections = await _local.recentRejections();
     var vaultCount = 0;
     var deviceCount = 0;
     String? currentDeviceId;
@@ -1226,6 +1239,7 @@ class FirebaseSyncEngine {
     return FirebaseSyncDiagnostics(
       status: status,
       activity: activity,
+      rejections: rejections,
       vaultCount: vaultCount,
       deviceCount: deviceCount,
       currentDeviceId: currentDeviceId,
@@ -1242,6 +1256,7 @@ class FirebaseSyncEngine {
     await _local.clearSyncCheckpoints();
     await _storage.delete(key: _pendingVaultRotationKey);
     await _local.deleteMeta(FirebaseSyncLocalStore.activityMetaKey);
+    await _local.deleteMeta(FirebaseSyncLocalStore.rejectionsMetaKey);
     await _local.writeMeta(_legacyImportedMetaKey, '${_nowMillis()}');
   }
 
@@ -1362,28 +1377,41 @@ class FirebaseSyncEngine {
       final local = localRecords[id];
       final row = rows[id];
       final remote = remoteById[id];
-      if (useIncremental && remote == null) {
-        await _syncUnchangedRemoteRecord(
+      try {
+        if (useIncremental && remote == null) {
+          await _syncUnchangedRemoteRecord(
+            recordId: id,
+            account: account,
+            identity: identity,
+            crypto: crypto,
+            local: local,
+            row: row,
+            now: now,
+          );
+          continue;
+        }
+        await _syncOne(
           recordId: id,
           account: account,
           identity: identity,
           crypto: crypto,
           local: local,
           row: row,
+          remote: remote,
           now: now,
         );
-        continue;
+      } on SyncCryptoException {
+        if (remote != null) {
+          await _recordRejection(
+            recordId: id,
+            recordType: remote.recordType,
+            reason: SyncRejectionReasons.integrityFailed,
+            remote: remote,
+            row: row,
+          );
+        }
+        rethrow;
       }
-      await _syncOne(
-        recordId: id,
-        account: account,
-        identity: identity,
-        crypto: crypto,
-        local: local,
-        row: row,
-        remote: remote,
-        now: now,
-      );
     }
 
     var maxRevision = useIncremental ? (checkpoint?.lastRevision ?? 0) : 0;
@@ -1506,6 +1534,159 @@ class FirebaseSyncEngine {
     }
   }
 
+  String? _replayIssue(SyncRemoteRecord remote, FirebaseSyncRow? row) {
+    if (row == null) return null;
+    if (remote.recordType != row.recordType) return null;
+    final remoteRevision = remote.revision;
+    final knownRevision = row.revision;
+    if (remoteRevision < knownRevision) {
+      if (row.deletedAt != null && remote.deletedAt == null) {
+        return SyncRejectionReasons.tombstoneResurrected;
+      }
+      return SyncRejectionReasons.revisionRegression;
+    }
+    if (remoteRevision == knownRevision) {
+      final sameMetadata = remote.updatedAt == row.updatedAt &&
+          remote.deletedAt == row.deletedAt &&
+          remote.deviceId == row.deviceId &&
+          remote.schemaVersion == row.schemaVersion &&
+          remote.cryptoVersion == row.cryptoVersion;
+      if (sameMetadata) return null;
+      if (row.deletedAt != null && remote.deletedAt == null) {
+        return SyncRejectionReasons.tombstoneResurrected;
+      }
+      if (remote.updatedAt < row.updatedAt) {
+        return SyncRejectionReasons.updatedAtRegressed;
+      }
+      if (remote.deletedAt != row.deletedAt) {
+        return SyncRejectionReasons.deletedAtInvalid;
+      }
+      return SyncRejectionReasons.revisionReused;
+    }
+    // remoteRevision > knownRevision
+    if (remote.updatedAt < row.updatedAt) {
+      return SyncRejectionReasons.updatedAtRegressed;
+    }
+    if (row.deletedAt != null && remote.deletedAt != null) {
+      if (remote.deletedAt! < row.deletedAt!) {
+        return SyncRejectionReasons.deletedAtInvalid;
+      }
+      if (remote.updatedAt < remote.deletedAt!) {
+        return SyncRejectionReasons.deletedAtInvalid;
+      }
+    }
+    if (row.deletedAt == null && remote.deletedAt != null) {
+      if (remote.deletedAt! < row.updatedAt ||
+          remote.deletedAt! > remote.updatedAt) {
+        return SyncRejectionReasons.deletedAtInvalid;
+      }
+    }
+    if (remoteRevision > knownRevision + 1 &&
+        remote.updatedAt == row.updatedAt) {
+      return SyncRejectionReasons.revisionJump;
+    }
+    return null;
+  }
+
+  Future<void> _recordRejection({
+    required String recordId,
+    required String recordType,
+    required String reason,
+    required SyncRemoteRecord remote,
+    required FirebaseSyncRow? row,
+  }) async {
+    _rejectionsThisRun += 1;
+    try {
+      await _local.addRejection(
+        SyncRejectedRecord(
+          recordId: recordId,
+          recordType: recordType,
+          reason: reason,
+          remoteRevision: remote.revision,
+          remoteUpdatedAt: remote.updatedAt,
+          remoteDeletedAt: remote.deletedAt,
+          knownRevision: row?.revision,
+          knownUpdatedAt: row?.updatedAt,
+          knownDeletedAt: row?.deletedAt,
+          detectedAt: _nowMillis(),
+        ),
+      );
+    } catch (_) {
+      // Ghi lý do từ chối không được làm hỏng đồng bộ.
+    }
+  }
+
+  Future<void> _rememberValidRemoteBase(
+    String vaultId,
+    FirebaseSyncRow row,
+  ) async {
+    try {
+      final history = await _local.historyFor(vaultId, row.recordId);
+      final exists = history.any(
+        (entry) =>
+            entry.revision == row.revision &&
+            syncFieldsEqual(entry.fields, row.baseFields),
+      );
+      if (exists) return;
+      await _local.addHistory(
+        vaultId: vaultId,
+        recordId: row.recordId,
+        recordType: row.recordType,
+        entityId: row.entityId,
+        revision: row.revision,
+        deviceId: row.deviceId,
+        source: 'remote',
+        fields: row.baseFields,
+        savedAt: _nowMillis(),
+      );
+    } catch (_) {
+      // Không chặn đồng bộ nếu không ghi được lịch sử khôi phục.
+    }
+  }
+
+  Future<void> _rejectRemote({
+    required String recordId,
+    required String recordType,
+    required FirebaseSyncAccount account,
+    required _DeviceIdentity identity,
+    required SyncRecordCrypto crypto,
+    required FirebaseSyncRow? row,
+    required SyncPlainRecord? local,
+    required SyncRemoteRecord remote,
+    required int now,
+    String? reason,
+  }) async {
+    final resolvedReason = reason ?? _replayIssue(remote, row);
+    if (resolvedReason == null) return;
+    await _recordRejection(
+      recordId: recordId,
+      recordType: recordType,
+      reason: resolvedReason,
+      remote: remote,
+      row: row,
+    );
+    if (row == null) return;
+    await _rememberValidRemoteBase(identity.vaultId, row);
+    final localFields = local?.fields;
+    if (localFields == null || syncFieldsEqual(localFields, row.baseFields)) {
+      return;
+    }
+    // Đẩy bản local hợp lệ lên revision kế tiếp của máy chủ để tự phục hồi.
+    await _pushFields(
+      recordId: recordId,
+      recordType: recordType,
+      entityId: row.entityId,
+      fields: localFields,
+      revision: remote.revision + 1,
+      expectedRevision: remote.revision,
+      account: account,
+      identity: identity,
+      crypto: crypto,
+      now: now,
+      source: 'local',
+    );
+  }
+
   Future<void> _syncOne({
     required String recordId,
     required FirebaseSyncAccount account,
@@ -1534,11 +1715,56 @@ class FirebaseSyncEngine {
           'Loại bản ghi trên máy chủ không khớp: $recordId.',
         );
       }
+      if (_replayIssue(remote, row) != null) {
+        await _rejectRemote(
+          recordId: recordId,
+          recordType: recordType,
+          account: account,
+          identity: identity,
+          crypto: crypto,
+          row: row,
+          local: local,
+          remote: remote,
+          now: now,
+        );
+        return;
+      }
       remoteFields = (await crypto.decryptRecord(
         vaultId: identity.vaultId,
         record: remote,
       ))
           .fields;
+      if (row != null &&
+          remote.revision == row.revision &&
+          !syncFieldsEqual(remoteFields, row.baseFields)) {
+        // Cùng revision nhưng nội dung đã khác: bản ghi bị sửa/thay bản mã mà
+        // không tăng revision → từ chối.
+        await _recordRejection(
+          recordId: recordId,
+          recordType: recordType,
+          reason: SyncRejectionReasons.revisionReused,
+          remote: remote,
+          row: row,
+        );
+        await _rememberValidRemoteBase(identity.vaultId, row);
+        if (localFields != null &&
+            !syncFieldsEqual(localFields, row.baseFields)) {
+          await _pushFields(
+            recordId: recordId,
+            recordType: recordType,
+            entityId: entityId,
+            fields: localFields,
+            revision: remote.revision + 1,
+            expectedRevision: remote.revision,
+            account: account,
+            identity: identity,
+            crypto: crypto,
+            now: now,
+            source: 'local',
+          );
+        }
+        return;
+      }
     }
 
     // 1. Firestore chưa có bản ghi này.

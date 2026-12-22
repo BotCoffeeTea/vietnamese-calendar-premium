@@ -12,9 +12,11 @@ class FirebaseSyncLocalStore {
 
   static const String _conflictEntityType = 'firebase_record';
   static const String activityMetaKey = 'firebase_sync_activity_log';
+  static const String rejectionsMetaKey = 'firebase_sync_rejections';
   static const String syncCheckpointMetaPrefix = 'firebase_sync_checkpoint_';
   static const int historyLimitPerRecord = 20;
   static const int activityLimit = 20;
+  static const int rejectionLimit = 20;
 
   final AppDatabase _database;
   final SyncSettingsStore _settings;
@@ -395,6 +397,7 @@ class FirebaseSyncLocalStore {
       whereArgs: <Object?>[_conflictEntityType],
     );
     await deleteMeta(activityMetaKey);
+    await deleteMeta(rejectionsMetaKey);
     await clearSyncCheckpoints();
   }
 
@@ -644,6 +647,53 @@ class FirebaseSyncLocalStore {
     if (next.length > limit) next.removeRange(limit, next.length);
     await writeMeta(
       activityMetaKey,
+      jsonEncode(next.map((item) => item.toJson()).toList(growable: false)),
+    );
+  }
+
+  Future<List<SyncRejectedRecord>> recentRejections({
+    int limit = rejectionLimit,
+  }) async {
+    final raw = await readMeta(rejectionsMetaKey);
+    if (raw == null || raw.isEmpty) return const <SyncRejectedRecord>[];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const <SyncRejectedRecord>[];
+      final entries = <SyncRejectedRecord>[];
+      for (final item in decoded) {
+        final entry = SyncRejectedRecord.fromJson(item);
+        if (entry != null) entries.add(entry);
+      }
+      entries.sort((a, b) => b.detectedAt.compareTo(a.detectedAt));
+      return entries.take(limit).toList(growable: false);
+    } catch (_) {
+      return const <SyncRejectedRecord>[];
+    }
+  }
+
+  Future<void> addRejection(
+    SyncRejectedRecord entry, {
+    int limit = rejectionLimit,
+  }) async {
+    final existing = await recentRejections(limit: limit);
+    bool sameIssue(SyncRejectedRecord other) {
+      return other.recordId == entry.recordId &&
+          other.reason == entry.reason &&
+          other.remoteRevision == entry.remoteRevision &&
+          other.remoteUpdatedAt == entry.remoteUpdatedAt &&
+          other.remoteDeletedAt == entry.remoteDeletedAt &&
+          other.knownRevision == entry.knownRevision &&
+          other.knownUpdatedAt == entry.knownUpdatedAt &&
+          other.knownDeletedAt == entry.knownDeletedAt;
+    }
+
+    final next = <SyncRejectedRecord>[
+      entry,
+      ...existing.where((item) => !sameIssue(item)),
+    ];
+    if (next.length > limit) next.removeRange(limit, next.length);
+    await writeMeta(
+      rejectionsMetaKey,
       jsonEncode(next.map((item) => item.toJson()).toList(growable: false)),
     );
   }

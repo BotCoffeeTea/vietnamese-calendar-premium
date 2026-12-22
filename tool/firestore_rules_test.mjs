@@ -756,6 +756,57 @@ test('không sửa uuid, recordType, schemaVersion và revision phải tăng đ�
       }),
     ),
   );
+  // updatedAt không được lùi; deletedAt phải hợp lệ và không được lùi.
+  await assertFails(
+    setDoc(
+      doc(db, path),
+      validRecord({ revision: 4, updatedAt: NOW + 4 }),
+    ),
+  );
+  await assertSucceeds(
+    setDoc(
+      doc(db, path),
+      validRecord({
+        revision: 4,
+        updatedAt: NOW + 6,
+        deletedAt: null,
+        tombstone: 0,
+      }),
+    ),
+  );
+  await assertFails(
+    setDoc(
+      doc(db, path),
+      validRecord({
+        revision: 5,
+        updatedAt: NOW + 7,
+        deletedAt: NOW + 8,
+        tombstone: 1,
+      }),
+    ),
+  );
+  await assertSucceeds(
+    setDoc(
+      doc(db, path),
+      validRecord({
+        revision: 5,
+        updatedAt: NOW + 8,
+        deletedAt: NOW + 7,
+        tombstone: 1,
+      }),
+    ),
+  );
+  await assertFails(
+    setDoc(
+      doc(db, path),
+      validRecord({
+        revision: 6,
+        updatedAt: NOW + 9,
+        deletedAt: NOW + 6,
+        tombstone: 1,
+      }),
+    ),
+  );
 });
 
 test('record và syncMetadata cần vault và thiết bị tồn tại, chưa bị thu hồi', async () => {

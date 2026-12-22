@@ -227,6 +227,35 @@ class _FirebaseSyncDiagnosticsScreenState
           ),
         const SizedBox(height: 18),
         const SectionTitle(
+          title: 'Bản ghi Firestore bị từ chối',
+          subtitle: 'Phát lại/sai revision hoặc metadata — chỉ metadata, '
+              'không có khóa hay plaintext',
+        ),
+        const SizedBox(height: 10),
+        if (diagnostics.rejections.isEmpty)
+          const SurfaceCard(
+            child: _EmptyRow(
+              icon: Icons.verified_outlined,
+              message: 'Chưa có bản ghi nào bị từ chối.',
+            ),
+          )
+        else
+          SurfaceCard(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Column(
+              children: [
+                for (var index = 0;
+                    index < diagnostics.rejections.length;
+                    index++) ...[
+                  _RejectionRow(entry: diagnostics.rejections[index]),
+                  if (index < diagnostics.rejections.length - 1)
+                    const Divider(height: 20),
+                ],
+              ],
+            ),
+          ),
+        const SizedBox(height: 18),
+        const SectionTitle(
           title: 'Lịch sử đồng bộ gần đây',
           subtitle: 'Các lần đồng bộ tự động và thủ công',
         ),
@@ -453,6 +482,65 @@ class _ErrorRow extends StatelessWidget {
             ),
           ),
         ],
+      ],
+    );
+  }
+}
+
+class _RejectionRow extends StatelessWidget {
+  const _RejectionRow({required this.entry});
+
+  final SyncRejectedRecord entry;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final when = DateTime.fromMillisecondsSinceEpoch(entry.detectedAt);
+    final known = entry.knownRevision;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Icon(
+            Icons.replay_circle_filled_outlined,
+            size: 20,
+            color: scheme.tertiary,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                entry.reasonLabel,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                '${entry.recordType} • ${entry.recordId}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Revision Firestore: ${entry.remoteRevision}'
+                '${known == null ? '' : ' • đã biết: $known'}'
+                ' • ${_relativeTime(when)}',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }

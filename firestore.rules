@@ -314,7 +314,13 @@ service cloud.firestore {
         && newData['uuid'] == oldData['uuid']
         && newData['recordType'] == oldData['recordType']
         && newData['schemaVersion'] == oldData['schemaVersion']
-        && newData['revision'] == oldData['revision'] + 1;
+        && newData['revision'] == oldData['revision'] + 1
+        && newData['updatedAt'] >= oldData['updatedAt']
+        && (newData['deletedAt'] == null
+            || newData['deletedAt'] <= newData['updatedAt'])
+        && (oldData['deletedAt'] == null
+            || newData['deletedAt'] == null
+            || newData['deletedAt'] >= oldData['deletedAt']);
     }
 
     // ---------------------------------------------------------------------
