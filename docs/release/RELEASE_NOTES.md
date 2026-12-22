@@ -5,7 +5,10 @@
 - Lịch âm dương 1800–2199, tính offline bằng Calendar Engine nội bộ.
 - Quy tắc múi giờ lịch sử theo đặc tả: UTC+8 trước 1968, UTC+7 từ 1968.
 - Can Chi ngày/tháng/năm, 24 tiết khí, tháng nhuận.
-- Lịch vạn niên: 12 Trực, giờ hoàng đạo, hướng Hỷ thần/Tài thần (tham khảo).
+- Lịch vạn niên: 12 Trực, giờ hoàng đạo/hắc đạo, giờ xuất hành sáu trạng thái
+  (chỉ ý nghĩa tham khảo, chưa xác minh thuật toán Lý Thuần Phong nên chưa gán
+  giờ cụ thể), hướng Hỷ Thần/Tài Thần theo thiên can ngày, tra cứu theo 7 mục
+  đích xuất hành (tham khảo).
 - Sự kiện: sinh nhật, ngày giỗ, kỷ niệm, lặp âm/dương, xử lý năm nhuận.
 - Nhắc lịch cục bộ, thời tiết Open-Meteo miễn phí, cache offline.
 - Thư viện văn khấn 100 bài đã biên tập, có metadata nguồn/quyền sử dụng;
@@ -22,8 +25,9 @@
 
 ## Giới hạn
 
-- Sao tốt/xấu chi tiết, Nhị Thập Bát Tú và giờ xuất hành Lý Thuần Phong chưa có
-  bộ dữ liệu kiểm chứng.
+- Sao tốt/xấu chi tiết, Nhị Thập Bát Tú và thuật toán giờ xuất hành sáu trạng
+  thái Lý Thuần Phong chưa có bộ dữ liệu/công thức kiểm chứng; giờ xuất hành
+  hiện chỉ hiển thị tên, ý nghĩa và nguồn tham khảo, chưa gán cho giờ cụ thể.
 - Backend Cloudflare cần tài khoản Cloudflare và cấu hình D1 database_id.
 - Firebase cần project riêng, OAuth client Android/iOS và `firebase_config.json`;
   chưa chạy Firebase Emulator, chưa deploy Firestore thật, chưa kiểm thử trên

@@ -1,9 +1,10 @@
 # Trạng thái triển khai
 
-Cập nhật theo trạng thái mã nguồn tại commit `f9748ed` trên nhánh `main`.
-CI `#29` thành công trên commit đó: Flutter analyze + 63 test Flutter (59 test cũ
-+ 4 test mới cho bài văn khấn riêng/nhóm tra cứu) và 13 test backend. Trước đó
-CI `#27` xác nhận 59 test Flutter và 13 test backend cho bước lịch pháp/golden.
+Cập nhật theo trạng thái mã nguồn tại commit `ca46645` trên nhánh `main`.
+CI `#31` thành công trên commit đó: Flutter analyze + 68 test Flutter (63 test cũ
++ 5 test mới cho xuất hành/hướng Tài Thần, Hỷ Thần) và 13 test backend. Trước đó
+CI `#29` xác nhận 59 test Flutter + 4 test văn khấn riêng/nhóm tra cứu, và CI
+`#27` xác nhận 59 test Flutter và 13 test backend cho bước lịch pháp/golden.
 CI `#22`–`#26` trước đó xác nhận 47 test Flutter, Firebase sync và chuỗi sửa
 lỗi biên dịch của kho lịch pháp.
 Android Build `#5` trên `04f2301` đã thành công; chưa build lại APK/AAB kể từ
@@ -32,7 +33,8 @@ nhận job (lỗi hạ tầng).
 | Sao lưu JSON/mã hóa | DONE (mức lõi) | Test xuất/nhập, kiểm tra toàn vẹn, sai mật khẩu, định dạng mới hơn. |
 | Thư viện văn khấn | DONE (mức lõi) | 100 bài, ID duy nhất, metadata đầy đủ; test tải/tìm kiếm/danh mục pass; chưa có hiệu đính văn hóa/ngôn ngữ độc lập hoặc đối chiếu ấn phẩm cụ thể. |
 | Nguồn/quyền văn khấn, nhóm tra cứu, bài riêng | DONE (mức lõi) | 100 bài chuyển sang cấu trúc mới khi tải (`id, title, category, occasion, tradition, intro, offeringGuide, prayerText, explanation, sourceReferences, editorialStatus, licenseStatus, version`), giữ ghi chú nguồn cũ; nguồn lichngaytot.com do người dùng cung cấp được ghi là chưa đối chiếu; 20 nhóm tra cứu; lưu/sửa/xóa mềm bài riêng trong SQLite schema v3 (`prayer_personal_articles`, có trong sao lưu); màn hình chi tiết hiển thị nguồn, trạng thái biên tập/quyền và ghi rõ tham khảo/không bắt buộc; `docs/content/SOURCES.md`, `LICENSES.md`, `EDITORIAL_POLICY.md`; 4 test mới pass trong CI `#29`. Chưa đối chiếu bản in, chưa tải/đối chiếu nội dung lichngaytot.com; nhóm Thanh Minh/Đoan Ngọ chưa có bài; bài riêng chưa đưa vào đồng bộ Firestore E2EE (chỉ nằm trong SQLite và bản sao lưu). |
-| Lịch vạn niên | PARTIAL | Trực nay tính theo tháng lệnh **tiết khí** (dị bản tháng âm lịch được lưu và hiển thị khi khác); đã có 12 thần ngày hoàng đạo/hắc đạo, Nguyệt Phá, Tuế Phá, Tam Sát, Thiên Mã, 6 giờ hoàng đạo, Hỷ/Tài thần. Chưa có công thức cho phần lớn sao tốt/xấu, chưa xác minh mốc chu kỳ 28 Tú, chưa có giờ xuất hành và Hạc thần. |
+| Lịch vạn niên | PARTIAL | Trực nay tính theo tháng lệnh **tiết khí** (dị bản tháng âm lịch được lưu và hiển thị khi khác); đã có 12 thần ngày hoàng đạo/hắc đạo, Nguyệt Phá, Tuế Phá, Tam Sát, Thiên Mã, 6 giờ hoàng đạo, Hỷ/Tài thần. Chưa có công thức cho phần lớn sao tốt/xấu, chưa xác minh mốc chu kỳ 28 Tú, chưa có Hạc thần; thuật toán giờ xuất hành Lý Thuần Phong chưa xác minh nên chỉ hiển thị ý nghĩa tham khảo, chưa gán giờ cụ thể. |
+| Xuất hành và hướng Tài Thần, Hỷ Thần | DONE (mức lõi) | `assets/data/lich_phap/xuat_hanh.json` tách bốn hệ thống: giờ hoàng đạo/hắc đạo (bảng 12 giờ đã có), giờ xuất hành sáu trạng thái (Đại An, Lưu Niên, Tốc Hỷ, Xích Khẩu, Tiểu Cát, Không Vong; chỉ ý nghĩa tham khảo, `status = unverified`, ghi “Chưa xác minh thuật toán”, không gán giờ), hướng Tài Thần và hướng Hỷ Thần theo thiên can ngày (bảng 10 can khớp `AlmanacRules`); mỗi trạng thái/hướng có ý nghĩa, quan niệm tốt/xấu, cách tính, chu kỳ, việc phù hợp, nguồn; giao diện ghi can ngày, hệ quy chiếu hướng la bàn và không thay thế giờ tốt/an toàn giao thông, thời tiết, sức khỏe, lịch trình; tra cứu theo 7 mục đích kèm nguồn từng bảng; 5 test mới pass trong CI `#31`. Chưa đối chiếu bản in, thuật toán Lý Thuần Phong chưa xác minh. |
 | Kho lịch pháp (Trực, 28 Tú, sao tốt/xấu) | PARTIAL | `assets/data/lich_phap/` (12 Trực, 28 Tú, 22 cát tinh, 20 hung tinh, 12 thần ngày, nguồn) + `docs/calendar/LICH_PHAP.md`; màn hình chi tiết ngày tách lớp và đánh giá 9 mục đích không cộng điểm; 7 test kho/quy tắc + 5 golden test (Tết 2000–2026, mốc 1967–1968 ghi 3 dị bản, vòng lặp 1800–2199, tiết khí) pass trong CI `#27`. Chưa đối chiếu bản in, mọi bản ghi để `needs_verification`; chỉ 4 sao + 12 thần ngày có công thức; 28 Tú chưa tính theo ngày; golden test ghi lại lỗi tháng nhuận sát tháng 11 của Calendar Engine (ví dụ 2034). |
 | Nhắc lịch | PARTIAL | Notification scheduler + plugin biên dịch thành công trong APK/AAB/iOS; chưa kiểm thử giao thông báo thực tế trên thiết bị. |
 | Thời tiết Open-Meteo | PARTIAL | Service/repository test bằng MockClient và cache SQLite pass trong CI `#22`; chưa gọi API thật trên thiết bị. |
@@ -62,7 +64,7 @@ nhận job (lỗi hạ tầng).
 3. Bước roadmap kế tiếp: `firestore.rules`, Firebase App Check và test bằng Firebase Emulator Suite trong CI.
 4. Build lại Android APK/AAB và iOS trên mã có plugin Firebase để xác nhận biên dịch.
 5. Bổ sung chứng minh sở hữu khóa riêng khi đăng ký/đăng nhập và chữ ký cho thao tác đồng bộ.
-6. Hiệu đính văn hóa/ngôn ngữ 100 bài văn khấn và đối chiếu nguồn in cụ thể (đã có `docs/content/*`, nguồn người dùng cung cấp chưa đối chiếu); bổ sung bài cho nhóm Thanh Minh/Đoan Ngọ nếu có nguồn; đưa bài riêng vào đồng bộ Firestore E2EE nếu muốn dùng đa thiết bị; bổ sung sao tốt/xấu, 28 Tú, giờ xuất hành nếu có nguồn đã kiểm chứng.
+6. Hiệu đính văn hóa/ngôn ngữ 100 bài văn khấn và đối chiếu nguồn in cụ thể (đã có `docs/content/*`, nguồn người dùng cung cấp chưa đối chiếu); bổ sung bài cho nhóm Thanh Minh/Đoan Ngọ nếu có nguồn; đưa bài riêng vào đồng bộ Firestore E2EE nếu muốn dùng đa thiết bị; bổ sung sao tốt/xấu, 28 Tú và xác minh thuật toán giờ xuất hành Lý Thuần Phong nếu có nguồn đã kiểm chứng.
 7. Kiểm thử trên thiết bị: thông báo, TTS, quyền vị trí, thời tiết thật, sao lưu/khôi phục.
 8. Cấu hình ký phát hành Android/iOS, chạy `release.yml` với tag được duyệt.
 9. Chạy integration tests và security-audit workflow.
