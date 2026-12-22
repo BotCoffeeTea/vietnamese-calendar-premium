@@ -156,7 +156,15 @@ void main() {
         monthNumbers.add(month.month);
         try {
           final solar = VietnamCalendarEngine.lunarToSolar(month);
-          expect(VietnamCalendarEngine.isSupportedSolarDate(solar), isTrue);
+          if (!VietnamCalendarEngine.isSupportedSolarDate(solar)) {
+            // Tháng 11/12 âm lịch của năm cuối phạm vi rơi sang năm 2200.
+            expect(
+              year,
+              VietnamCalendarEngine.maxYear,
+              reason: 'Tháng âm $month ra ngoài phạm vi: $solar',
+            );
+            continue;
+          }
           expect(
             VietnamCalendarEngine.solarToLunar(solar),
             month,
