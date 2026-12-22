@@ -122,6 +122,8 @@ void main() {
   testWidgets(
     'màn hình tổng quan hiển thị ngày, giờ tốt, hướng, thời tiết và trạng thái rỗng',
     (tester) async {
+      await tester.binding.setSurfaceSize(const Size(900, 2600));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
       SharedPreferences.setMockInitialValues(<String, Object>{
         'theme_mode': 'light',
         'font_scale': 1.0,
