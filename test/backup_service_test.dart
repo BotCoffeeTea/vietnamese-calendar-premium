@@ -23,7 +23,7 @@ void main() {
   });
 
   Future<({AppDatabase db, EventRepository events, BackupService backup})>
-  setup() async {
+      setup() async {
     final db = AppDatabase(
       databasePath: ':memory:',
       databaseFactoryOverride: databaseFactoryFfi,

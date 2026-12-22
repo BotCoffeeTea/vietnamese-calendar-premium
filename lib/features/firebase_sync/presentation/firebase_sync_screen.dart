@@ -69,8 +69,7 @@ class _FirebaseSyncScreenState extends ConsumerState<FirebaseSyncScreen> {
     }
     if (!mounted) return;
     setState(() {
-      _status =
-          status ??
+      _status = status ??
           const FirebaseSyncStatus(
             state: FirebaseSyncState.error,
             configured: false,
@@ -103,373 +102,479 @@ class _FirebaseSyncScreenState extends ConsumerState<FirebaseSyncScreen> {
         ],
       ),
       body: SafeArea(
-        child:
-            !_loaded || status == null
-                ? const LoadingView(label: 'Đang đọc trạng thái đồng bộ…')
-                : ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 36),
-                  children: [
-                    SurfaceCard(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(
-                            Icons.lock_outline_rounded,
-                            color: scheme.primary,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              'Đăng nhập bằng Google là tùy chọn. Không đăng nhập '
-                              'vẫn dùng đủ lịch, sự kiện, ghi chú và văn khấn '
-                              'offline. Sự kiện/lịch, ghi chú, nhắc việc, yêu '
-                              'thích và cài đặt được mã hóa ngay trên thiết bị '
-                              '(AES-256-GCM hoặc XChaCha20-Poly1305 bằng khóa '
-                              'vault) trước khi ghi lên Firestore; Firestore chỉ '
-                              'nhận bản mã và metadata, không nhận plaintext hay '
-                              'khóa giải mã. Firebase UID ổn định dùng cho đường '
-                              'dẫn dữ liệu, không dùng Gmail làm khóa mã hóa.',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: scheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    if (status.state == FirebaseSyncState.notConfigured) ...[
-                      const SectionTitle(
-                        title: 'Chưa cấu hình Firebase',
-                        subtitle: 'Bản dựng cần thông tin client Firebase',
-                      ),
-                      const SizedBox(height: 10),
-                      SurfaceCard(
-                        child: Text(
-                          'Thêm --dart-define-from-file=firebase_config.json khi '
-                          'build với FIREBASE_PROJECT_ID, FIREBASE_API_KEY, '
-                          'FIREBASE_APP_ID, FIREBASE_MESSAGING_SENDER_ID '
-                          '(và FIREBASE_IOS_APP_ID, GOOGLE_SERVER_CLIENT_ID, '
-                          'GOOGLE_IOS_CLIENT_ID cho iOS). Cấu hình client không '
-                          'phải khóa bí mật; xem docs/auth/GOOGLE_SIGN_IN.md.',
-                          style: theme.textTheme.bodySmall,
+        child: !_loaded || status == null
+            ? const LoadingView(label: 'Đang đọc trạng thái đồng bộ…')
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 36),
+                children: [
+                  SurfaceCard(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.lock_outline_rounded,
+                          color: scheme.primary,
                         ),
-                      ),
-                      const SizedBox(height: 18),
-                    ],
-                    const SectionTitle(
-                      title: 'Tài khoản & đồng bộ',
-                      subtitle: 'Google Sign-In + Firebase Authentication',
-                    ),
-                    const SizedBox(height: 10),
-                    SurfaceCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (status.uid == null) ...[
-                            Text(
-                              'Chưa đăng nhập. Đăng nhập bằng tài khoản Google '
-                              'để bật đồng bộ hai chiều giữa Android và iOS.',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: scheme.onSurfaceVariant,
-                              ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            'Đăng nhập bằng Google là tùy chọn. Không đăng nhập '
+                            'vẫn dùng đủ lịch, sự kiện, ghi chú và văn khấn '
+                            'offline. Sự kiện/lịch, ghi chú, nhắc việc, yêu '
+                            'thích và cài đặt được mã hóa ngay trên thiết bị '
+                            '(AES-256-GCM hoặc XChaCha20-Poly1305 bằng khóa '
+                            'vault) trước khi ghi lên Firestore; Firestore chỉ '
+                            'nhận bản mã và metadata, không nhận plaintext hay '
+                            'khóa giải mã. Firebase UID ổn định dùng cho đường '
+                            'dẫn dữ liệu, không dùng Gmail làm khóa mã hóa.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
                             ),
-                            const SizedBox(height: 10),
-                            FilledButton.icon(
-                              onPressed:
-                                  _busy ||
-                                          status.state ==
-                                              FirebaseSyncState.notConfigured
-                                      ? null
-                                      : _signIn,
-                              icon: const Icon(Icons.login_rounded),
-                              label: const Text('Đăng nhập bằng Google'),
-                            ),
-                          ] else ...[
-                            _InfoRow(
-                              label: 'Tài khoản',
-                              value:
-                                  status.displayName ??
-                                  status.email ??
-                                  'Tài khoản Google',
-                            ),
-                            if (status.email != null &&
-                                status.displayName != null)
-                              _InfoRow(label: 'Email', value: status.email!),
-                            _InfoRow(label: 'Firebase UID', value: status.uid!),
-                            _InfoRow(
-                              label: 'Trạng thái đồng bộ',
-                              value: status.label,
-                            ),
-                            if (status.message != null)
-                              _InfoRow(
-                                label: 'Ghi chú',
-                                value: status.message!,
-                              ),
-                            _InfoRow(
-                              label: 'Đồng bộ gần nhất',
-                              value:
-                                  status.lastSyncAt == null
-                                      ? 'Chưa đồng bộ'
-                                      : _formatDate(status.lastSyncAt!),
-                            ),
-                            _InfoRow(
-                              label: 'Bản ghi chờ đẩy',
-                              value: '${status.pendingRecords}',
-                            ),
-                            _InfoRow(
-                              label: 'Xung đột đã ghi',
-                              value: '${status.conflictCount}',
-                            ),
-                            const SizedBox(height: 12),
-                            Wrap(
-                              spacing: 10,
-                              runSpacing: 10,
-                              children: [
-                                FilledButton.icon(
-                                  onPressed: _busy ? null : _syncNow,
-                                  icon: const Icon(Icons.sync_rounded),
-                                  label: const Text('Đồng bộ ngay'),
-                                ),
-                                FilledButton.tonalIcon(
-                                  onPressed: _busy ? null : _signOut,
-                                  icon: const Icon(Icons.logout_rounded),
-                                  label: const Text('Đăng xuất'),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    const SectionTitle(
-                      title: 'Thiết bị đã liên kết',
-                      subtitle:
-                          'Tên, public key, thời điểm và trạng thái thu hồi',
-                    ),
-                    const SizedBox(height: 10),
-                    SurfaceCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (_devices.isEmpty)
-                            Text(
-                              'Chưa có thiết bị nào trong vault. Hãy đồng bộ lần '
-                              'đầu để tạo vault hoặc thêm thiết bị mới.',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: scheme.onSurfaceVariant,
-                              ),
-                            )
-                          else
-                            for (
-                              var index = 0;
-                              index < _devices.length;
-                              index++
-                            ) ...[
-                              _DeviceRow(
-                                device: _devices[index],
-                                isCurrent:
-                                    _devices[index].deviceId ==
-                                    _currentDeviceId,
-                                onRevoke:
-                                    _busy
-                                        ? null
-                                        : () => _revokeDevice(_devices[index]),
-                              ),
-                              if (index < _devices.length - 1)
-                                const Divider(height: 22),
-                            ],
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    const SectionTitle(
-                      title: 'Khóa khôi phục',
-                      subtitle:
-                          'Ngẫu nhiên, hiển thị một lần, không gửi plaintext lên máy chủ',
-                    ),
-                    const SizedBox(height: 10),
-                    SurfaceCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _vaultInfo?.hasRecoveryKey == true
-                                ? 'Đã tạo/đổi khóa khôi phục lúc '
-                                    '${_formatDate(DateTime.fromMillisecondsSinceEpoch(_vaultInfo!.recoveryKeyUpdatedAt ?? _vaultInfo!.updatedAt))}.'
-                                : 'Chưa có khóa khôi phục cho vault này.',
-                            style: theme.textTheme.bodyMedium,
                           ),
-                          const SizedBox(height: 6),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  if (status.state == FirebaseSyncState.notConfigured) ...[
+                    const SectionTitle(
+                      title: 'Chưa cấu hình Firebase',
+                      subtitle: 'Bản dựng cần thông tin client Firebase',
+                    ),
+                    const SizedBox(height: 10),
+                    SurfaceCard(
+                      child: Text(
+                        'Thêm --dart-define-from-file=firebase_config.json khi '
+                        'build với FIREBASE_PROJECT_ID, FIREBASE_API_KEY, '
+                        'FIREBASE_APP_ID, FIREBASE_MESSAGING_SENDER_ID '
+                        '(và FIREBASE_IOS_APP_ID, GOOGLE_SERVER_CLIENT_ID, '
+                        'GOOGLE_IOS_CLIENT_ID cho iOS). Cấu hình client không '
+                        'phải khóa bí mật; xem docs/auth/GOOGLE_SIGN_IN.md.',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                  ],
+                  const SectionTitle(
+                    title: 'Tài khoản & đồng bộ',
+                    subtitle: 'Google Sign-In + Firebase Authentication',
+                  ),
+                  const SizedBox(height: 10),
+                  SurfaceCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (status.uid == null) ...[
                           Text(
-                            'Khóa khôi phục chỉ hiển thị một lần khi tạo/đổi; hãy '
-                            'lưu ở nơi an toàn. Không gửi khóa lên máy chủ dưới '
-                            'dạng plaintext. Nếu mất hết thiết bị đã liên kết và '
-                            'mất khóa khôi phục, dữ liệu E2EE có thể không phục '
-                            'hồi được.',
+                            'Chưa đăng nhập. Đăng nhập bằng tài khoản Google '
+                            'để bật đồng bộ hai chiều giữa Android và iOS.',
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: scheme.onSurfaceVariant,
                             ),
                           ),
                           const SizedBox(height: 10),
-                          FilledButton.tonalIcon(
-                            onPressed:
-                                _busy || status.uid == null
-                                    ? null
-                                    : _rotateRecoveryKey,
-                            icon: const Icon(Icons.key_rounded),
-                            label: const Text('Tạo / đổi khóa khôi phục'),
+                          FilledButton.icon(
+                            onPressed: _busy ||
+                                    status.state ==
+                                        FirebaseSyncState.notConfigured
+                                ? null
+                                : _signIn,
+                            icon: const Icon(Icons.login_rounded),
+                            label: const Text('Đăng nhập bằng Google'),
                           ),
-                          const SizedBox(height: 14),
-                          Text(
-                            'Khôi phục thiết bị mới bằng khóa khôi phục',
-                            style: theme.textTheme.titleSmall,
+                        ] else ...[
+                          _InfoRow(
+                            label: 'Tài khoản',
+                            value: status.displayName ??
+                                status.email ??
+                                'Tài khoản Google',
                           ),
-                          const SizedBox(height: 6),
-                          TextField(
-                            controller: _recoveryKeyController,
-                            enabled: !_busy,
-                            decoration: const InputDecoration(
-                              labelText: 'Khóa khôi phục',
-                              hintText: 'XXXX-XXXX-XXXX-…',
-                              prefixIcon: Icon(Icons.key_outlined),
+                          if (status.email != null &&
+                              status.displayName != null)
+                            _InfoRow(label: 'Email', value: status.email!),
+                          _InfoRow(label: 'Firebase UID', value: status.uid!),
+                          _InfoRow(
+                            label: 'Trạng thái đồng bộ',
+                            value: status.label,
+                          ),
+                          if (status.message != null)
+                            _InfoRow(
+                              label: 'Ghi chú',
+                              value: status.message!,
                             ),
+                          _InfoRow(
+                            label: 'Đồng bộ gần nhất',
+                            value: status.lastSyncAt == null
+                                ? 'Chưa đồng bộ'
+                                : _formatDate(status.lastSyncAt!),
                           ),
-                          const SizedBox(height: 8),
-                          FilledButton.tonalIcon(
-                            onPressed:
-                                _busy || status.uid == null
-                                    ? null
-                                    : _recoverWithKey,
-                            icon: const Icon(Icons.restore_rounded),
-                            label: const Text('Khôi phục & thêm thiết bị này'),
+                          _InfoRow(
+                            label: 'Bản ghi chờ đẩy',
+                            value: '${status.pendingRecords}',
                           ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    const SectionTitle(
-                      title: 'Thêm thiết bị mới bằng mã liên kết',
-                      subtitle:
-                          'Mã một lần CSPRNG, hạn 10 phút, tối đa 5 lượt thử; thiết bị cũ ký challenge',
-                    ),
-                    const SizedBox(height: 10),
-                    SurfaceCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          TextField(
-                            controller: _deviceNameController,
-                            enabled: !_busy,
-                            decoration: const InputDecoration(
-                              labelText: 'Tên thiết bị mới (tùy chọn)',
-                              prefixIcon: Icon(Icons.smartphone_outlined),
-                            ),
+                          _InfoRow(
+                            label: 'Xung đột đã ghi',
+                            value: '${status.conflictCount}',
                           ),
-                          const SizedBox(height: 10),
-                          Wrap(
-                            spacing: 10,
-                            runSpacing: 10,
-                            children: [
-                              FilledButton.tonalIcon(
-                                onPressed:
-                                    _busy || status.uid == null
-                                        ? null
-                                        : _createLinkCode,
-                                icon: const Icon(Icons.link_rounded),
-                                label: const Text('Tạo mã liên kết'),
-                              ),
-                              FilledButton.tonalIcon(
-                                onPressed:
-                                    _busy || status.uid == null
-                                        ? null
-                                        : _approveLinks,
-                                icon: const Icon(Icons.verified_user_outlined),
-                                label: const Text('Xác nhận thiết bị mới'),
-                              ),
-                            ],
-                          ),
-                          if (_activeLinkCode != null) ...[
-                            const SizedBox(height: 10),
-                            Text(
-                              'Mã liên kết (chỉ hiển thị một lần):',
-                              style: theme.textTheme.bodySmall,
-                            ),
-                            const SizedBox(height: 4),
-                            SelectableText(
-                              _activeLinkCode!.code,
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                letterSpacing: 1.5,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Hết hạn lúc ${_formatDate(DateTime.fromMillisecondsSinceEpoch(_activeLinkCode!.expiresAt))} '
-                              '• còn ${_activeLinkCode!.attemptsLeft} lượt thử',
-                              style: theme.textTheme.bodySmall,
-                            ),
-                          ],
                           const SizedBox(height: 12),
-                          Text(
-                            'Trên thiết bị mới: nhập mã liên kết và gửi yêu cầu. '
-                            'Sau khi thiết bị cũ bấm “Xác nhận thiết bị mới”, '
-                            'bấm “Kiểm tra xác nhận” trên thiết bị mới.',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          TextField(
-                            controller: _linkCodeController,
-                            enabled: !_busy,
-                            decoration: const InputDecoration(
-                              labelText: 'Mã liên kết',
-                              hintText: 'XXXX-XXXX',
-                              prefixIcon: Icon(Icons.pin_outlined),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
                           Wrap(
                             spacing: 10,
                             runSpacing: 10,
                             children: [
-                              FilledButton.tonalIcon(
-                                onPressed:
-                                    _busy || status.uid == null
-                                        ? null
-                                        : _requestLinkJoin,
-                                icon: const Icon(Icons.send_rounded),
-                                label: const Text('Gửi yêu cầu thêm thiết bị'),
+                              FilledButton.icon(
+                                onPressed: _busy ? null : _syncNow,
+                                icon: const Icon(Icons.sync_rounded),
+                                label: const Text('Đồng bộ ngay'),
                               ),
-                              if (_pendingJoin != null)
-                                FilledButton.icon(
-                                  onPressed:
-                                      _busy || status.uid == null
-                                          ? null
-                                          : _completeLinkJoin,
-                                  icon: const Icon(
-                                    Icons.check_circle_outline_rounded,
-                                  ),
-                                  label: const Text('Kiểm tra xác nhận'),
-                                ),
+                              FilledButton.tonalIcon(
+                                onPressed: _busy ? null : _signOut,
+                                icon: const Icon(Icons.logout_rounded),
+                                label: const Text('Đăng xuất'),
+                              ),
                             ],
                           ),
-                          const SizedBox(height: 8),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  const SectionTitle(
+                    title: 'Thiết bị đã liên kết',
+                    subtitle:
+                        'Tên, public key, thời điểm và trạng thái thu hồi',
+                  ),
+                  const SizedBox(height: 10),
+                  SurfaceCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (_devices.isEmpty)
                           Text(
-                            'Thiết bị cũ ký challenge bằng khóa riêng Ed25519; '
-                            'deviceId không được dùng làm bằng chứng xác thực.',
+                            'Chưa có thiết bị nào trong vault. Hãy đồng bộ lần '
+                            'đầu để tạo vault hoặc thêm thiết bị mới.',
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: scheme.onSurfaceVariant,
                             ),
+                          )
+                        else
+                          for (var index = 0;
+                              index < _devices.length;
+                              index++) ...[
+                            _DeviceRow(
+                              device: _devices[index],
+                              isCurrent:
+                                  _devices[index].deviceId == _currentDeviceId,
+                              onRevoke: _busy
+                                  ? null
+                                  : () => _revokeDevice(_devices[index]),
+                            ),
+                            if (index < _devices.length - 1)
+                              const Divider(height: 22),
+                          ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  const SectionTitle(
+                    title: 'Khóa khôi phục',
+                    subtitle:
+                        'Ngẫu nhiên, hiển thị một lần, không gửi plaintext lên máy chủ',
+                  ),
+                  const SizedBox(height: 10),
+                  SurfaceCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _vaultInfo?.hasRecoveryKey == true
+                              ? 'Đã tạo/đổi khóa khôi phục lúc '
+                                  '${_formatDate(DateTime.fromMillisecondsSinceEpoch(_vaultInfo!.recoveryKeyUpdatedAt ?? _vaultInfo!.updatedAt))}.'
+                              : 'Chưa có khóa khôi phục cho vault này.',
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Khóa khôi phục chỉ hiển thị một lần khi tạo/đổi; hãy '
+                          'lưu ở nơi an toàn. Không gửi khóa lên máy chủ dưới '
+                          'dạng plaintext. Nếu mất hết thiết bị đã liên kết và '
+                          'mất khóa khôi phục, dữ liệu E2EE có thể không phục '
+                          'hồi được.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
                           ),
+                        ),
+                        const SizedBox(height: 10),
+                        FilledButton.tonalIcon(
+                          onPressed: _busy || status.uid == null
+                              ? null
+                              : _rotateRecoveryKey,
+                          icon: const Icon(Icons.key_rounded),
+                          label: const Text('Tạo / đổi khóa khôi phục'),
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          'Khôi phục thiết bị mới bằng khóa khôi phục',
+                          style: theme.textTheme.titleSmall,
+                        ),
+                        const SizedBox(height: 6),
+                        TextField(
+                          controller: _recoveryKeyController,
+                          enabled: !_busy,
+                          decoration: const InputDecoration(
+                            labelText: 'Khóa khôi phục',
+                            hintText: 'XXXX-XXXX-XXXX-…',
+                            prefixIcon: Icon(Icons.key_outlined),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        FilledButton.tonalIcon(
+                          onPressed: _busy || status.uid == null
+                              ? null
+                              : _recoverWithKey,
+                          icon: const Icon(Icons.restore_rounded),
+                          label: const Text('Khôi phục & thêm thiết bị này'),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  const SectionTitle(
+                    title: 'Thêm thiết bị mới bằng mã liên kết',
+                    subtitle:
+                        'Mã một lần CSPRNG, hạn 10 phút, tối đa 5 lượt thử; thiết bị cũ ký challenge',
+                  ),
+                  const SizedBox(height: 10),
+                  SurfaceCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        TextField(
+                          controller: _deviceNameController,
+                          enabled: !_busy,
+                          decoration: const InputDecoration(
+                            labelText: 'Tên thiết bị mới (tùy chọn)',
+                            prefixIcon: Icon(Icons.smartphone_outlined),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
+                          children: [
+                            FilledButton.tonalIcon(
+                              onPressed: _busy || status.uid == null
+                                  ? null
+                                  : _createLinkCode,
+                              icon: const Icon(Icons.link_rounded),
+                              label: const Text('Tạo mã liên kết'),
+                            ),
+                            FilledButton.tonalIcon(
+                              onPressed: _busy || status.uid == null
+                                  ? null
+                                  : _approveLinks,
+                              icon: const Icon(Icons.verified_user_outlined),
+                              label: const Text('Xác nhận thiết bị mới'),
+                            ),
+                          ],
+                        ),
+                        if (_activeLinkCode != null) ...[
+                          const SizedBox(height: 10),
+                          Text(
+                            'Mã liên kết (chỉ hiển thị một lần):',
+                            style: theme.textTheme.bodySmall,
+                          ),
+                          const SizedBox(height: 4),
+                          SelectableText(
+                            _activeLinkCode!.code,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              letterSpacing: 1.5,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Hết hạn lúc ${_formatDate(DateTime.fromMillisecondsSinceEpoch(_activeLinkCode!.expiresAt))} '
+                            '• còn ${_activeLinkCode!.attemptsLeft} lượt thử',
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ],
+                        const SizedBox(height: 12),
+                        Text(
+                          'Trên thiết bị mới: nhập mã liên kết và gửi yêu cầu. '
+                          'Sau khi thiết bị cũ bấm “Xác nhận thiết bị mới”, '
+                          'bấm “Kiểm tra xác nhận” trên thiết bị mới.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        TextField(
+                          controller: _linkCodeController,
+                          enabled: !_busy,
+                          decoration: const InputDecoration(
+                            labelText: 'Mã liên kết',
+                            hintText: 'XXXX-XXXX',
+                            prefixIcon: Icon(Icons.pin_outlined),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
+                          children: [
+                            FilledButton.tonalIcon(
+                              onPressed: _busy || status.uid == null
+                                  ? null
+                                  : _requestLinkJoin,
+                              icon: const Icon(Icons.send_rounded),
+                              label: const Text('Gửi yêu cầu thêm thiết bị'),
+                            ),
+                            if (_pendingJoin != null)
+                              FilledButton.icon(
+                                onPressed: _busy || status.uid == null
+                                    ? null
+                                    : _completeLinkJoin,
+                                icon: const Icon(
+                                  Icons.check_circle_outline_rounded,
+                                ),
+                                label: const Text('Kiểm tra xác nhận'),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Thiết bị cũ ký challenge bằng khóa riêng Ed25519; '
+                          'deviceId không được dùng làm bằng chứng xác thực.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  const SectionTitle(
+                    title: 'Sao lưu & phục hồi',
+                    subtitle: 'Bản sao lưu cục bộ trên thiết bị',
+                  ),
+                  const SizedBox(height: 10),
+                  SurfaceCard(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    child: ListTile(
+                      leading: const Icon(Icons.backup_outlined),
+                      title: const Text('Sao lưu hoặc phục hồi dữ liệu'),
+                      subtitle: const Text(
+                        'Xuất/nhập JSON hoặc bản sao lưu mã hóa',
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: _busy ? null : _openBackup,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  const SectionTitle(
+                    title: 'Xóa tài khoản',
+                    subtitle:
+                        'Xóa tài khoản Google và dữ liệu đồng bộ Firestore theo UID',
+                  ),
+                  const SizedBox(height: 10),
+                  SurfaceCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Dữ liệu cục bộ trên máy vẫn còn sau khi xóa tài '
+                          'khoản; dữ liệu đã đồng bộ trên Firestore sẽ bị xóa '
+                          'theo Firebase UID. Nếu mất hết thiết bị và khóa '
+                          'khôi phục, dữ liệu E2EE có thể không phục hồi '
+                          'được. Hãy sao lưu trước nếu cần.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        FilledButton.tonalIcon(
+                          onPressed: _busy || status.uid == null
+                              ? null
+                              : _deleteAccount,
+                          icon: const Icon(Icons.delete_forever_rounded),
+                          label: const Text(
+                            'Xóa tài khoản và dữ liệu đồng bộ',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  const SectionTitle(
+                    title: 'Vault Cloudflare cũ',
+                    subtitle:
+                        'Giữ nguyên mã Cloudflare; chỉ đọc để nhập dữ liệu',
+                  ),
+                  const SizedBox(height: 10),
+                  SurfaceCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Nếu thiết bị đã từng đồng bộ với Cloudflare Worker, '
+                          'có thể nhập ảnh chụp đã mã hóa từ đó. Dữ liệu hiện '
+                          'trên máy sẽ được thay thế bằng dữ liệu vault cũ, sau '
+                          'đó bản ghi sẽ được mã hóa lại và đẩy lên Firestore '
+                          'ở lần đồng bộ kế tiếp.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        FilledButton.tonalIcon(
+                          onPressed: _busy ? null : _importLegacy,
+                          icon: const Icon(Icons.cloud_download_outlined),
+                          label: const Text('Nhập vault Cloudflare cũ'),
+                        ),
+                        if (_legacyImportedAt != null) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            'Đã nhập lúc ${_formatDate(_legacyImportedAt!)}',
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  if (_conflicts.isNotEmpty) ...[
+                    const SizedBox(height: 18),
+                    const SectionTitle(
+                      title: 'Lịch sử xung đột',
+                      subtitle: 'Hai thiết bị cùng sửa một trường',
+                    ),
+                    const SizedBox(height: 10),
+                    SurfaceCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (final conflict in _conflicts)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: Text(
+                                '${conflict.recordId} • trường: '
+                                '${conflict.conflictingFields.join(', ')} • '
+                                'máy chủ rev ${conflict.remoteRevision} vs máy '
+                                'này rev ${conflict.localRevision} • '
+                                '${_resolutionLabel(conflict.resolution)}',
+                                style: theme.textTheme.bodySmall,
+                              ),
+                            ),
                         ],
                       ),
                     ),
+                  ],
+                  if (_history.isNotEmpty) ...[
                     const SizedBox(height: 18),
                     const SectionTitle(
-                      title: 'Sao lưu & phục hồi',
-                      subtitle: 'Bản sao lưu cục bộ trên thiết bị',
+                      title: 'Phiên bản gần đây',
+                      subtitle: 'Có thể khôi phục một phiên bản cũ',
                     ),
                     const SizedBox(height: 10),
                     SurfaceCard(
@@ -477,189 +582,67 @@ class _FirebaseSyncScreenState extends ConsumerState<FirebaseSyncScreen> {
                         horizontal: 8,
                         vertical: 4,
                       ),
-                      child: ListTile(
-                        leading: const Icon(Icons.backup_outlined),
-                        title: const Text('Sao lưu hoặc phục hồi dữ liệu'),
-                        subtitle: const Text(
-                          'Xuất/nhập JSON hoặc bản sao lưu mã hóa',
-                        ),
-                        trailing: const Icon(Icons.chevron_right_rounded),
-                        onTap: _busy ? null : _openBackup,
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    const SectionTitle(
-                      title: 'Xóa tài khoản',
-                      subtitle:
-                          'Xóa tài khoản Google và dữ liệu đồng bộ Firestore theo UID',
-                    ),
-                    const SizedBox(height: 10),
-                    SurfaceCard(
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'Dữ liệu cục bộ trên máy vẫn còn sau khi xóa tài '
-                            'khoản; dữ liệu đã đồng bộ trên Firestore sẽ bị xóa '
-                            'theo Firebase UID. Nếu mất hết thiết bị và khóa '
-                            'khôi phục, dữ liệu E2EE có thể không phục hồi '
-                            'được. Hãy sao lưu trước nếu cần.',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          FilledButton.tonalIcon(
-                            onPressed:
-                                _busy || status.uid == null
-                                    ? null
-                                    : _deleteAccount,
-                            icon: const Icon(Icons.delete_forever_rounded),
-                            label: const Text(
-                              'Xóa tài khoản và dữ liệu đồng bộ',
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    const SectionTitle(
-                      title: 'Vault Cloudflare cũ',
-                      subtitle:
-                          'Giữ nguyên mã Cloudflare; chỉ đọc để nhập dữ liệu',
-                    ),
-                    const SizedBox(height: 10),
-                    SurfaceCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Nếu thiết bị đã từng đồng bộ với Cloudflare Worker, '
-                            'có thể nhập ảnh chụp đã mã hóa từ đó. Dữ liệu hiện '
-                            'trên máy sẽ được thay thế bằng dữ liệu vault cũ, sau '
-                            'đó bản ghi sẽ được mã hóa lại và đẩy lên Firestore '
-                            'ở lần đồng bộ kế tiếp.',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          FilledButton.tonalIcon(
-                            onPressed: _busy ? null : _importLegacy,
-                            icon: const Icon(Icons.cloud_download_outlined),
-                            label: const Text('Nhập vault Cloudflare cũ'),
-                          ),
-                          if (_legacyImportedAt != null) ...[
-                            const SizedBox(height: 8),
-                            Text(
-                              'Đã nhập lúc ${_formatDate(_legacyImportedAt!)}',
-                              style: theme.textTheme.bodySmall,
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    if (_conflicts.isNotEmpty) ...[
-                      const SizedBox(height: 18),
-                      const SectionTitle(
-                        title: 'Lịch sử xung đột',
-                        subtitle: 'Hai thiết bị cùng sửa một trường',
-                      ),
-                      const SizedBox(height: 10),
-                      SurfaceCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            for (final conflict in _conflicts)
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 8),
-                                child: Text(
-                                  '${conflict.recordId} • trường: '
-                                  '${conflict.conflictingFields.join(', ')} • '
-                                  'máy chủ rev ${conflict.remoteRevision} vs máy '
-                                  'này rev ${conflict.localRevision} • '
-                                  '${_resolutionLabel(conflict.resolution)}',
-                                  style: theme.textTheme.bodySmall,
-                                ),
+                          for (final entry in _history)
+                            ListTile(
+                              dense: true,
+                              leading: Icon(
+                                entry.source == 'remote'
+                                    ? Icons.cloud_download_outlined
+                                    : Icons.edit_outlined,
+                                size: 20,
                               ),
-                          ],
-                        ),
-                      ),
-                    ],
-                    if (_history.isNotEmpty) ...[
-                      const SizedBox(height: 18),
-                      const SectionTitle(
-                        title: 'Phiên bản gần đây',
-                        subtitle: 'Có thể khôi phục một phiên bản cũ',
-                      ),
-                      const SizedBox(height: 10),
-                      SurfaceCard(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        child: Column(
-                          children: [
-                            for (final entry in _history)
-                              ListTile(
-                                dense: true,
-                                leading: Icon(
-                                  entry.source == 'remote'
-                                      ? Icons.cloud_download_outlined
-                                      : Icons.edit_outlined,
-                                  size: 20,
-                                ),
-                                title: Text(
-                                  '${entry.recordId} • rev ${entry.revision}',
-                                  style: theme.textTheme.bodySmall,
-                                ),
-                                subtitle: Text(
-                                  '${_sourceLabel(entry.source)} • '
-                                  '${_formatDate(DateTime.fromMillisecondsSinceEpoch(entry.savedAt))}',
-                                  style: theme.textTheme.bodySmall,
-                                ),
-                                trailing: TextButton(
-                                  onPressed:
-                                      _busy ? null : () => _restore(entry),
-                                  child: const Text('Khôi phục'),
-                                ),
+                              title: Text(
+                                '${entry.recordId} • rev ${entry.revision}',
+                                style: theme.textTheme.bodySmall,
                               ),
-                          ],
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 18),
-                    Text(
-                      'Lưu ý: khi Firestore tạm thời không truy cập được, dữ liệu '
-                      'trên máy vẫn dùng bình thường và đồng bộ sẽ tự thử lại khi '
-                      'có Internet. Khi hai thiết bị cùng sửa một trường, ứng '
-                      'dụng chọn bên thắng theo (revision, deviceId) và lưu lại '
-                      'lịch sử để khôi phục. Nếu mất hết thiết bị và khóa khôi '
-                      'phục, dữ liệu E2EE có thể không phục hồi được.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                    if (_busy) ...[
-                      const SizedBox(height: 18),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2.2),
-                          ),
-                          const SizedBox(width: 10),
-                          Text(
-                            _busyLabel ?? 'Đang xử lý…',
-                            style: theme.textTheme.bodySmall,
-                          ),
+                              subtitle: Text(
+                                '${_sourceLabel(entry.source)} • '
+                                '${_formatDate(DateTime.fromMillisecondsSinceEpoch(entry.savedAt))}',
+                                style: theme.textTheme.bodySmall,
+                              ),
+                              trailing: TextButton(
+                                onPressed: _busy ? null : () => _restore(entry),
+                                child: const Text('Khôi phục'),
+                              ),
+                            ),
                         ],
                       ),
-                    ],
+                    ),
                   ],
-                ),
+                  const SizedBox(height: 18),
+                  Text(
+                    'Lưu ý: khi Firestore tạm thời không truy cập được, dữ liệu '
+                    'trên máy vẫn dùng bình thường và đồng bộ sẽ tự thử lại khi '
+                    'có Internet. Khi hai thiết bị cùng sửa một trường, ứng '
+                    'dụng chọn bên thắng theo (revision, deviceId) và lưu lại '
+                    'lịch sử để khôi phục. Nếu mất hết thiết bị và khóa khôi '
+                    'phục, dữ liệu E2EE có thể không phục hồi được.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  if (_busy) ...[
+                    const SizedBox(height: 18),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2.2),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          _busyLabel ?? 'Đang xử lý…',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
       ),
     );
   }
@@ -700,9 +683,8 @@ class _FirebaseSyncScreenState extends ConsumerState<FirebaseSyncScreen> {
                       CheckboxListTile(
                         contentPadding: EdgeInsets.zero,
                         value: saved,
-                        onChanged:
-                            (value) =>
-                                setDialogState(() => saved = value ?? false),
+                        onChanged: (value) =>
+                            setDialogState(() => saved = value ?? false),
                         title: const Text('Tôi đã lưu khóa ở nơi an toàn'),
                       ),
                       Text(
@@ -872,8 +854,7 @@ class _FirebaseSyncScreenState extends ConsumerState<FirebaseSyncScreen> {
     if (device.deviceId == _currentDeviceId) return;
     final confirmed = await _confirm(
       title: 'Thu hồi thiết bị?',
-      message:
-          'Thiết bị “${device.deviceName}” sẽ bị thu hồi khỏi vault và '
+      message: 'Thiết bị “${device.deviceName}” sẽ bị thu hồi khỏi vault và '
           'không đồng bộ được nữa, kể cả sau khi có mạng lại. Khóa vault sẽ '
           'được bọc lại cho các thiết bị còn lại. Thiết bị bị thu hồi muốn '
           'vào lại phải xác minh mới bằng khóa khôi phục hoặc mã liên kết.',
@@ -904,8 +885,7 @@ class _FirebaseSyncScreenState extends ConsumerState<FirebaseSyncScreen> {
   Future<void> _deleteAccount() async {
     final confirmed = await _confirm(
       title: 'Xóa tài khoản?',
-      message:
-          'Tài khoản Google cùng toàn bộ dữ liệu đồng bộ trên Firestore '
+      message: 'Tài khoản Google cùng toàn bộ dữ liệu đồng bộ trên Firestore '
           '(theo Firebase UID) sẽ bị xóa. Dữ liệu cục bộ trên máy vẫn còn. '
           'Hành động này không thể hoàn tác. Nếu mất hết thiết bị và khóa '
           'khôi phục, dữ liệu E2EE có thể không phục hồi được.',
@@ -991,8 +971,7 @@ class _FirebaseSyncScreenState extends ConsumerState<FirebaseSyncScreen> {
   Future<void> _restore(SyncHistoryEntry entry) async {
     final confirmed = await _confirm(
       title: 'Khôi phục phiên bản cũ?',
-      message:
-          'Dữ liệu hiện tại của bản ghi ${entry.recordId} sẽ được thay '
+      message: 'Dữ liệu hiện tại của bản ghi ${entry.recordId} sẽ được thay '
           'bằng phiên bản rev ${entry.revision} (${_sourceLabel(entry.source)}). '
           'Sau đó lần đồng bộ tới sẽ hợp nhất và đẩy lên như một bản mới.',
     );
@@ -1015,8 +994,7 @@ class _FirebaseSyncScreenState extends ConsumerState<FirebaseSyncScreen> {
   Future<void> _importLegacy() async {
     final confirmed = await _confirm(
       title: 'Nhập vault Cloudflare cũ?',
-      message:
-          'Dữ liệu sự kiện, ghi chú, yêu thích và cài đặt hiện tại trên '
+      message: 'Dữ liệu sự kiện, ghi chú, yêu thích và cài đặt hiện tại trên '
           'máy sẽ được thay thế bằng dữ liệu vault lấy từ Cloudflare Worker '
           'đã cấu hình trong mục “Đồng bộ E2EE”. Bạn nên sao lưu trước nếu cần.',
     );
@@ -1049,8 +1027,7 @@ class _FirebaseSyncScreenState extends ConsumerState<FirebaseSyncScreen> {
     ref.invalidate(prayerFavoritesProvider);
     ref.invalidate(prayerRecentProvider);
     ref.invalidate(personalPrayerArticlesProvider);
-    final AppSettings settings =
-        ref.read(settingsProvider).valueOrNull ??
+    final AppSettings settings = ref.read(settingsProvider).valueOrNull ??
         await ref.read(settingsProvider.future);
     await ref
         .read(reminderSchedulerProvider)

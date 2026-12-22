@@ -22,10 +22,9 @@ const String firebaseVaultKeyAlgorithm = 'x25519-hkdf-sha256-aes-256-gcm-v1';
 /// Record ID vẫn là khóa tài liệu Firestore để tương thích; UUID này là định
 /// danh UUID phiên bản 5 theo RFC 4122 cho mọi loại record.
 String syncRecordUuid(String recordId) {
-  final digest =
-      crypto.sha256
-          .convert(utf8.encode('lichviet-firebase-record-uuid-v1|$recordId'))
-          .bytes;
+  final digest = crypto.sha256
+      .convert(utf8.encode('lichviet-firebase-record-uuid-v1|$recordId'))
+      .bytes;
   final bytes = List<int>.from(digest.sublist(0, 16));
   bytes[6] = (bytes[6] & 0x0f) | 0x50;
   bytes[8] = (bytes[8] & 0x3f) | 0x80;
@@ -118,12 +117,12 @@ class SyncPlainRecord {
   String get uuid => syncRecordUuid(recordId);
 
   Map<String, Object?> toJson() => <String, Object?>{
-    'uuid': uuid,
-    'recordId': recordId,
-    'recordType': recordType,
-    'entityId': entityId,
-    'fields': fields,
-  };
+        'uuid': uuid,
+        'recordId': recordId,
+        'recordType': recordType,
+        'entityId': entityId,
+        'fields': fields,
+      };
 
   static SyncPlainRecord? fromJson(Object? raw) {
     if (raw is! Map<Object?, Object?>) return null;
@@ -146,11 +145,11 @@ class SyncPlainRecord {
   }
 
   SyncPlainRecord withFields(Map<String, Object?> next) => SyncPlainRecord(
-    recordId: recordId,
-    recordType: recordType,
-    entityId: entityId,
-    fields: next,
-  );
+        recordId: recordId,
+        recordType: recordType,
+        entityId: entityId,
+        fields: next,
+      );
 }
 
 /// Bản ghi đã mã hóa được lưu trên Firestore.
@@ -188,18 +187,18 @@ class SyncRemoteRecord {
   int get tombstone => deletedAt == null ? 0 : 1;
 
   Map<String, Object?> toMap() => <String, Object?>{
-    'uuid': uuid,
-    'schemaVersion': schemaVersion,
-    'recordType': recordType,
-    'revision': revision,
-    'updatedAt': updatedAt,
-    'deviceId': deviceId,
-    'deletedAt': deletedAt,
-    'tombstone': tombstone,
-    'cryptoVersion': cryptoVersion,
-    'ciphertext': ciphertext,
-    'nonce': nonce,
-  };
+        'uuid': uuid,
+        'schemaVersion': schemaVersion,
+        'recordType': recordType,
+        'revision': revision,
+        'updatedAt': updatedAt,
+        'deviceId': deviceId,
+        'deletedAt': deletedAt,
+        'tombstone': tombstone,
+        'cryptoVersion': cryptoVersion,
+        'ciphertext': ciphertext,
+        'nonce': nonce,
+      };
 
   factory SyncRemoteRecord.fromMap(String recordId, Map<String, Object?> map) {
     final recordType = map['recordType'];
@@ -276,18 +275,20 @@ class SyncVaultInfo {
   bool get hasRecoveryKey => recoveryKeyEnvelope != null;
 
   Map<String, Object?> toMap() => <String, Object?>{
-    'schemaVersion': schemaVersion,
-    'cryptoVersion': cryptoVersion,
-    'encryptedKeyEnvelope': keyEnvelope,
-    'keyEnvelopeVersion': keyEnvelopeVersion,
-    'createdAt': createdAt,
-    'updatedAt': updatedAt,
-    'createdByDeviceId': createdByDeviceId,
-    if (recoveryKeyEnvelope != null) 'recoveryKeyEnvelope': recoveryKeyEnvelope,
-    if (recoveryKeyVersion != null) 'recoveryKeyVersion': recoveryKeyVersion,
-    if (recoveryKeyUpdatedAt != null)
-      'recoveryKeyUpdatedAt': recoveryKeyUpdatedAt,
-  };
+        'schemaVersion': schemaVersion,
+        'cryptoVersion': cryptoVersion,
+        'encryptedKeyEnvelope': keyEnvelope,
+        'keyEnvelopeVersion': keyEnvelopeVersion,
+        'createdAt': createdAt,
+        'updatedAt': updatedAt,
+        'createdByDeviceId': createdByDeviceId,
+        if (recoveryKeyEnvelope != null)
+          'recoveryKeyEnvelope': recoveryKeyEnvelope,
+        if (recoveryKeyVersion != null)
+          'recoveryKeyVersion': recoveryKeyVersion,
+        if (recoveryKeyUpdatedAt != null)
+          'recoveryKeyUpdatedAt': recoveryKeyUpdatedAt,
+      };
 
   factory SyncVaultInfo.fromMap(Map<String, Object?> map) {
     final schemaVersion = map['schemaVersion'];
@@ -315,10 +316,9 @@ class SyncVaultInfo {
       createdAt: createdAt.toInt(),
       updatedAt: updatedAt.toInt(),
       createdByDeviceId: createdBy is String ? createdBy : '',
-      recoveryKeyEnvelope:
-          recoveryEnvelope is Map<Object?, Object?>
-              ? _stringKeyed(recoveryEnvelope)
-              : null,
+      recoveryKeyEnvelope: recoveryEnvelope is Map<Object?, Object?>
+          ? _stringKeyed(recoveryEnvelope)
+          : null,
       recoveryKeyVersion: (map['recoveryKeyVersion'] as num?)?.toInt(),
       recoveryKeyUpdatedAt: (map['recoveryKeyUpdatedAt'] as num?)?.toInt(),
     );
@@ -391,10 +391,9 @@ class SyncDeviceInfo {
       createdAt: createdAt.toInt(),
       lastSeenAt: (lastSeenAt as num?)?.toInt() ?? createdAt.toInt(),
       revokedAt: (map['revokedAt'] as num?)?.toInt(),
-      keyEnvelope:
-          envelopeRaw is Map<Object?, Object?>
-              ? _stringKeyed(envelopeRaw)
-              : null,
+      keyEnvelope: envelopeRaw is Map<Object?, Object?>
+          ? _stringKeyed(envelopeRaw)
+          : null,
       keyEnvelopeWrappedBy: wrappedBy is String ? wrappedBy : null,
     );
   }
@@ -478,23 +477,23 @@ class SyncLinkInfo {
   }
 
   Map<String, Object?> toMap() => <String, Object?>{
-    'linkId': linkId,
-    'codeHash': codeHash,
-    'createdByDeviceId': createdByDeviceId,
-    'createdAt': createdAt,
-    'expiresAt': expiresAt,
-    'attemptsLeft': attemptsLeft,
-    'usedAt': usedAt,
-    'joinerDeviceId': joinerDeviceId,
-    'joinerDeviceName': joinerDeviceName,
-    'joinerIdentityPublicKey': joinerIdentityPublicKey,
-    'joinerExchangePublicKey': joinerExchangePublicKey,
-    'challenge': challenge,
-    'approverDeviceId': approverDeviceId,
-    'signature': signature,
-    'encryptedKeyEnvelope': encryptedKeyEnvelope,
-    'approvedAt': approvedAt,
-  };
+        'linkId': linkId,
+        'codeHash': codeHash,
+        'createdByDeviceId': createdByDeviceId,
+        'createdAt': createdAt,
+        'expiresAt': expiresAt,
+        'attemptsLeft': attemptsLeft,
+        'usedAt': usedAt,
+        'joinerDeviceId': joinerDeviceId,
+        'joinerDeviceName': joinerDeviceName,
+        'joinerIdentityPublicKey': joinerIdentityPublicKey,
+        'joinerExchangePublicKey': joinerExchangePublicKey,
+        'challenge': challenge,
+        'approverDeviceId': approverDeviceId,
+        'signature': signature,
+        'encryptedKeyEnvelope': encryptedKeyEnvelope,
+        'approvedAt': approvedAt,
+      };
 
   factory SyncLinkInfo.fromMap(String linkId, Map<String, Object?> map) {
     final codeHash = map['codeHash'];
@@ -520,28 +519,23 @@ class SyncLinkInfo {
       expiresAt: expiresAt.toInt(),
       attemptsLeft: attemptsLeft.toInt(),
       usedAt: (map['usedAt'] as num?)?.toInt(),
-      joinerDeviceId:
-          map['joinerDeviceId'] is String
-              ? map['joinerDeviceId']! as String
-              : null,
-      joinerDeviceName:
-          map['joinerDeviceName'] is String
-              ? map['joinerDeviceName']! as String
-              : null,
-      joinerIdentityPublicKey:
-          map['joinerIdentityPublicKey'] is String
-              ? map['joinerIdentityPublicKey']! as String
-              : null,
-      joinerExchangePublicKey:
-          map['joinerExchangePublicKey'] is String
-              ? map['joinerExchangePublicKey']! as String
-              : null,
+      joinerDeviceId: map['joinerDeviceId'] is String
+          ? map['joinerDeviceId']! as String
+          : null,
+      joinerDeviceName: map['joinerDeviceName'] is String
+          ? map['joinerDeviceName']! as String
+          : null,
+      joinerIdentityPublicKey: map['joinerIdentityPublicKey'] is String
+          ? map['joinerIdentityPublicKey']! as String
+          : null,
+      joinerExchangePublicKey: map['joinerExchangePublicKey'] is String
+          ? map['joinerExchangePublicKey']! as String
+          : null,
       challenge:
           map['challenge'] is String ? map['challenge']! as String : null,
-      approverDeviceId:
-          map['approverDeviceId'] is String
-              ? map['approverDeviceId']! as String
-              : null,
+      approverDeviceId: map['approverDeviceId'] is String
+          ? map['approverDeviceId']! as String
+          : null,
       signature:
           map['signature'] is String ? map['signature']! as String : null,
       encryptedKeyEnvelope:
@@ -584,12 +578,12 @@ class FirebaseLinkJoinRequest {
 /// Kết quả ghi một bản ghi lên Firestore.
 class SyncWriteOutcome {
   const SyncWriteOutcome.written(this.revision)
-    : written = true,
-      conflict = null;
+      : written = true,
+        conflict = null;
 
   const SyncWriteOutcome.conflict(this.conflict)
-    : written = false,
-      revision = 0;
+      : written = false,
+        revision = 0;
 
   final bool written;
   final int revision;
@@ -704,17 +698,17 @@ class FirebaseSyncRow {
   final Map<String, Object?> baseFields;
 
   Map<String, Object?> toDbMap() => <String, Object?>{
-    'record_id': recordId,
-    'record_type': recordType,
-    'entity_id': entityId,
-    'revision': revision,
-    'device_id': deviceId,
-    'schema_version': schemaVersion,
-    'crypto_version': cryptoVersion,
-    'deleted_at': deletedAt,
-    'updated_at': updatedAt,
-    'base_json': encodeSyncFields(baseFields),
-  };
+        'record_id': recordId,
+        'record_type': recordType,
+        'entity_id': entityId,
+        'revision': revision,
+        'device_id': deviceId,
+        'schema_version': schemaVersion,
+        'crypto_version': cryptoVersion,
+        'deleted_at': deletedAt,
+        'updated_at': updatedAt,
+        'base_json': encodeSyncFields(baseFields),
+      };
 
   factory FirebaseSyncRow.fromDbMap(Map<String, Object?> row) {
     final base = decodeSyncFields(row['base_json'] as String?);
@@ -760,16 +754,16 @@ class SyncHistoryEntry {
   final int savedAt;
 
   Map<String, Object?> toDbMap() => <String, Object?>{
-    'id': id,
-    'record_id': recordId,
-    'record_type': recordType,
-    'entity_id': entityId,
-    'revision': revision,
-    'device_id': deviceId,
-    'source': source,
-    'fields_json': encodeSyncFields(fields),
-    'saved_at': savedAt,
-  };
+        'id': id,
+        'record_id': recordId,
+        'record_type': recordType,
+        'entity_id': entityId,
+        'revision': revision,
+        'device_id': deviceId,
+        'source': source,
+        'fields_json': encodeSyncFields(fields),
+        'saved_at': savedAt,
+      };
 
   factory SyncHistoryEntry.fromDbMap(Map<String, Object?> row) {
     return SyncHistoryEntry(
@@ -821,15 +815,13 @@ String encodeSyncFields(Map<String, Object?> fields) =>
 
 String _encodeSyncValue(Object? value) {
   if (value is Map) {
-    final entries =
-        value.entries
-            .map(
-              (entry) =>
-                  '${_encodeSyncValue(entry.key.toString())}:'
-                  '${_encodeSyncValue(entry.value)}',
-            )
-            .toList()
-          ..sort();
+    final entries = value.entries
+        .map(
+          (entry) => '${_encodeSyncValue(entry.key.toString())}:'
+              '${_encodeSyncValue(entry.value)}',
+        )
+        .toList()
+      ..sort();
     return '{${entries.join(',')}}';
   }
   if (value is List) {

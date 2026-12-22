@@ -67,14 +67,12 @@ class DayDetailContent extends ConsumerWidget {
                   Expanded(
                     child: _InfoTile(
                       label: 'Ngày tốt/xấu',
-                      value:
-                          almanac.truc.isGood
-                              ? 'Tốt (theo Trực)'
-                              : 'Xấu (theo Trực)',
-                      icon:
-                          almanac.truc.isGood
-                              ? Icons.thumb_up_alt_outlined
-                              : Icons.warning_amber_rounded,
+                      value: almanac.truc.isGood
+                          ? 'Tốt (theo Trực)'
+                          : 'Xấu (theo Trực)',
+                      icon: almanac.truc.isGood
+                          ? Icons.thumb_up_alt_outlined
+                          : Icons.warning_amber_rounded,
                     ),
                   ),
                 ],
@@ -187,10 +185,9 @@ class DayDetailContent extends ConsumerWidget {
                               )
                             else
                               _SoftChip(
-                                label:
-                                    holiday.kind == HolidayKind.traditional
-                                        ? 'Truyền thống'
-                                        : 'Kỷ niệm',
+                                label: holiday.kind == HolidayKind.traditional
+                                    ? 'Truyền thống'
+                                    : 'Kỷ niệm',
                                 color: scheme.secondaryContainer,
                                 foreground: scheme.onSecondaryContainer,
                               ),
@@ -226,16 +223,14 @@ class DayDetailContent extends ConsumerWidget {
               ),
               const SizedBox(height: 8),
               occurrences.when(
-                loading:
-                    () => const Padding(
-                      padding: EdgeInsets.all(18),
-                      child: Center(child: CircularProgressIndicator()),
-                    ),
-                error:
-                    (error, _) => Text(
-                      'Không tải được sự kiện: $error',
-                      style: theme.textTheme.bodySmall,
-                    ),
+                loading: () => const Padding(
+                  padding: EdgeInsets.all(18),
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+                error: (error, _) => Text(
+                  'Không tải được sự kiện: $error',
+                  style: theme.textTheme.bodySmall,
+                ),
                 data: (items) {
                   if (items.isEmpty) {
                     return Padding(
@@ -253,10 +248,9 @@ class DayDetailContent extends ConsumerWidget {
                       for (final occurrence in items)
                         _EventRow(
                           occurrence: occurrence,
-                          onTap:
-                              onEditEvent == null
-                                  ? null
-                                  : () => onEditEvent!(occurrence.event),
+                          onTap: onEditEvent == null
+                              ? null
+                              : () => onEditEvent!(occurrence.event),
                         ),
                     ],
                   );
@@ -509,16 +503,14 @@ class _LichPhapLayersCard extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           info.when(
-            loading:
-                () => const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                  child: Center(child: CircularProgressIndicator()),
-                ),
-            error:
-                (error, _) => Text(
-                  'Không tải được kho lịch pháp: $error',
-                  style: theme.textTheme.bodySmall,
-                ),
+            loading: () => const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Center(child: CircularProgressIndicator()),
+            ),
+            error: (error, _) => Text(
+              'Không tải được kho lịch pháp: $error',
+              style: theme.textTheme.bodySmall,
+            ),
             data: (day) => _LichPhapLayersBody(day: day),
           ),
         ],
@@ -539,9 +531,8 @@ class _LichPhapLayersBody extends StatelessWidget {
     final truc = day.truc;
     final thanNgay = day.thanNgay;
     final catalog = day.catalog;
-    final sourceNames = catalog.sources
-        .map((source) => source.title)
-        .join(', ');
+    final sourceNames =
+        catalog.sources.map((source) => source.title).join(', ');
     final noteStyle = theme.textTheme.bodySmall?.copyWith(
       color: scheme.onSurfaceVariant,
     );
@@ -587,15 +578,13 @@ class _LichPhapLayersBody extends StatelessWidget {
         const SizedBox(height: 10),
         _InfoTile(
           label: '12 thần ngày',
-          value:
-              thanNgay == null
-                  ? 'Không có dữ liệu'
-                  : '${thanNgay.name} (${thanNgay.hanViet}) — '
-                      '${day.isHoangDao ? 'hoàng đạo' : 'hắc đạo'}',
-          icon:
-              day.isHoangDao
-                  ? Icons.wb_sunny_outlined
-                  : Icons.nightlight_outlined,
+          value: thanNgay == null
+              ? 'Không có dữ liệu'
+              : '${thanNgay.name} (${thanNgay.hanViet}) — '
+                  '${day.isHoangDao ? 'hoàng đạo' : 'hắc đạo'}',
+          icon: day.isHoangDao
+              ? Icons.wb_sunny_outlined
+              : Icons.nightlight_outlined,
         ),
         const SizedBox(height: 6),
         Text(
@@ -606,10 +595,9 @@ class _LichPhapLayersBody extends StatelessWidget {
         const SizedBox(height: 10),
         _InfoTile(
           label: 'Nhị Thập Bát Tú',
-          value:
-              day.tuComputed
-                  ? 'Đã tính'
-                  : 'Chưa xác minh mốc chu kỳ 28 ngày nên chưa tính',
+          value: day.tuComputed
+              ? 'Đã tính'
+              : 'Chưa xác minh mốc chu kỳ 28 ngày nên chưa tính',
           icon: Icons.nights_stay_outlined,
         ),
         const SizedBox(height: 6),
@@ -722,8 +710,7 @@ class _PurposeBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final hasNegative =
-        evaluation.verdict == 'co_yeu_to_ky' ||
+    final hasNegative = evaluation.verdict == 'co_yeu_to_ky' ||
         evaluation.verdict == 'xung_dot';
     final hasPositive =
         evaluation.verdict == 'thuan_loi' || evaluation.verdict == 'xung_dot';
@@ -741,24 +728,21 @@ class _PurposeBlock extends StatelessWidget {
                 ),
               ),
               _SoftChip(
-                label:
-                    evaluation.verdict == 'xung_dot'
-                        ? 'Có xung đột'
-                        : evaluation.verdict == 'thuan_loi'
+                label: evaluation.verdict == 'xung_dot'
+                    ? 'Có xung đột'
+                    : evaluation.verdict == 'thuan_loi'
                         ? 'Có yếu tố thuận'
                         : evaluation.verdict == 'co_yeu_to_ky'
-                        ? 'Có yếu tố kỵ'
-                        : 'Chưa đủ dữ liệu',
-                color:
-                    hasNegative
-                        ? scheme.errorContainer
-                        : hasPositive
+                            ? 'Có yếu tố kỵ'
+                            : 'Chưa đủ dữ liệu',
+                color: hasNegative
+                    ? scheme.errorContainer
+                    : hasPositive
                         ? scheme.primaryContainer
                         : scheme.secondaryContainer,
-                foreground:
-                    hasNegative
-                        ? scheme.onErrorContainer
-                        : hasPositive
+                foreground: hasNegative
+                    ? scheme.onErrorContainer
+                    : hasPositive
                         ? scheme.onPrimaryContainer
                         : scheme.onSecondaryContainer,
               ),
@@ -778,10 +762,9 @@ class _PurposeBlock extends StatelessWidget {
                 '${factor.kind == LichPhapFactorKind.positive ? '＋' : '－'} '
                 '[${factor.layer}] ${factor.text}',
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color:
-                      factor.kind == LichPhapFactorKind.positive
-                          ? scheme.primary
-                          : scheme.error,
+                  color: factor.kind == LichPhapFactorKind.positive
+                      ? scheme.primary
+                      : scheme.error,
                 ),
               ),
             ),

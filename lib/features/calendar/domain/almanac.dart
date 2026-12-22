@@ -81,10 +81,9 @@ class AlmanacInfo {
   List<HourSlot> get auspiciousHours =>
       hours.where((hour) => hour.isAuspicious).toList(growable: false);
 
-  String get dayQualityLabel =>
-      truc.isGood
-          ? 'Ngày tốt (tham khảo theo Trực)'
-          : 'Ngày xấu (tham khảo theo Trực)';
+  String get dayQualityLabel => truc.isGood
+      ? 'Ngày tốt (tham khảo theo Trực)'
+      : 'Ngày xấu (tham khảo theo Trực)';
 
   String get monthCanChiLabel {
     final base = monthCanChi.name;

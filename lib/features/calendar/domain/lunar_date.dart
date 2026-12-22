@@ -20,8 +20,7 @@ class LunarDate implements Comparable<LunarDate> {
 
   String get monthLabel => isLeap ? 'Tháng $month nhuận' : 'Tháng $month';
 
-  String get display =>
-      '${day.toString().padLeft(2, '0')}/'
+  String get display => '${day.toString().padLeft(2, '0')}/'
       '${month.toString().padLeft(2, '0')}${isLeap ? ' nhuận' : ''}/$year';
 
   String get shortDisplay =>

@@ -106,7 +106,7 @@ String firebaseLinkApprovalMessage({
 /// khóa vault nằm trong tài liệu vault.
 class RecoveryKeyEnvelopeCodec {
   RecoveryKeyEnvelopeCodec({Random? random})
-    : _random = random ?? Random.secure();
+      : _random = random ?? Random.secure();
 
   final Random _random;
 

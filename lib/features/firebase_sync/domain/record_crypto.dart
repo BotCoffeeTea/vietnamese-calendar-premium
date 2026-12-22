@@ -28,9 +28,9 @@ class SyncRecordCrypto {
     required List<int> vaultKeyBytes,
     Random? random,
     String cryptoVersion = firebaseSyncCryptoVersion,
-  }) : _vaultKey = SecretKey(vaultKeyBytes),
-       _random = random ?? Random.secure(),
-       _cryptoVersion = cryptoVersion;
+  })  : _vaultKey = SecretKey(vaultKeyBytes),
+        _random = random ?? Random.secure(),
+        _cryptoVersion = cryptoVersion;
 
   static const String aadPrefix = 'lichviet-firebase-record-v1';
 
@@ -65,10 +65,9 @@ class SyncRecordCrypto {
       );
     }
     final plain = utf8.encode(jsonEncode(record.toJson()));
-    final nonceLength =
-        version == firebaseSyncCryptoVersionXChaCha20
-            ? _xchachaNonceLength
-            : _gcmNonceLength;
+    final nonceLength = version == firebaseSyncCryptoVersionXChaCha20
+        ? _xchachaNonceLength
+        : _gcmNonceLength;
     final nonce = List<int>.generate(nonceLength, (_) => _random.nextInt(256));
     final aad = _aad(
       vaultId,

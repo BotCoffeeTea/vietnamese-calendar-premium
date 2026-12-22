@@ -98,12 +98,12 @@ final firebaseSyncEngineProvider = Provider<FirebaseSyncEngine>((ref) {
 
 final legacyCloudflareVaultImporterProvider =
     Provider<LegacyCloudflareVaultImporter>((ref) {
-      return LegacyCloudflareVaultImporter(
-        source: SyncServiceLegacyVaultSource(ref.watch(syncServiceProvider)),
-        backup: ref.watch(backupServiceProvider),
-        engine: ref.watch(firebaseSyncEngineProvider),
-      );
-    });
+  return LegacyCloudflareVaultImporter(
+    source: SyncServiceLegacyVaultSource(ref.watch(syncServiceProvider)),
+    backup: ref.watch(backupServiceProvider),
+    engine: ref.watch(firebaseSyncEngineProvider),
+  );
+});
 
 final weatherRepositoryProvider = Provider<WeatherRepository>((ref) {
   return WeatherRepository(
@@ -147,8 +147,8 @@ final eventsProvider = FutureProvider<List<AppEvent>>((ref) async {
 
 final occurrencesOnDateProvider =
     FutureProvider.family<List<EventOccurrence>, SolarDate>((ref, date) async {
-      return ref.watch(eventRepositoryProvider).occurrencesOn(date);
-    });
+  return ref.watch(eventRepositoryProvider).occurrencesOn(date);
+});
 
 final upcomingEventsProvider = FutureProvider<List<EventOccurrence>>((
   ref,
@@ -181,9 +181,7 @@ final weatherProvider = FutureProvider.autoDispose<WeatherData?>((ref) async {
   final settings =
       ref.watch(settingsProvider).valueOrNull ?? AppSettings.defaults;
   if (!settings.weatherEnabled) return null;
-  return ref
-      .watch(weatherRepositoryProvider)
-      .getWeather(
+  return ref.watch(weatherRepositoryProvider).getWeather(
         latitude: settings.weatherLatitude,
         longitude: settings.weatherLongitude,
         locationName: settings.weatherLocationName,

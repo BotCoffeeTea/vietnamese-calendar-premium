@@ -5,7 +5,7 @@ import '../domain/firebase_sync_remote.dart';
 /// Lưu thiết lập ứng dụng trong SharedPreferences và đồng bộ như một bản ghi.
 class SharedPreferencesSettingsStore implements SyncSettingsStore {
   SharedPreferencesSettingsStore([SettingsStore? store])
-    : _store = store ?? SettingsStore();
+      : _store = store ?? SettingsStore();
 
   final SettingsStore _store;
 

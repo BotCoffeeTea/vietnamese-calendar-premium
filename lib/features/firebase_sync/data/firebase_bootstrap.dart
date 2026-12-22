@@ -65,14 +65,12 @@ class FirebaseBootstrap {
     final debug = config.appCheckDebug;
     try {
       await FirebaseAppCheck.instance.activate(
-        providerAndroid:
-            debug
-                ? const AndroidDebugProvider()
-                : const AndroidPlayIntegrityProvider(),
-        providerApple:
-            debug
-                ? const AppleDebugProvider()
-                : const AppleDeviceCheckProvider(),
+        providerAndroid: debug
+            ? const AndroidDebugProvider()
+            : const AndroidPlayIntegrityProvider(),
+        providerApple: debug
+            ? const AppleDebugProvider()
+            : const AppleDeviceCheckProvider(),
       );
     } catch (_) {
       // Không chặn đồng bộ/khởi động offline nếu App Check không khả dụng.

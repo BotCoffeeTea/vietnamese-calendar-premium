@@ -232,10 +232,13 @@ class AppDatabase {
     await createFirebaseSyncTables(db);
     await createPersonalPrayerTables(db);
 
-    await db.insert('schema_migrations', <String, Object?>{
-      'version': version,
-      'applied_at': DateTime.now().millisecondsSinceEpoch,
-    }, conflictAlgorithm: ConflictAlgorithm.replace);
+    await db.insert(
+        'schema_migrations',
+        <String, Object?>{
+          'version': version,
+          'applied_at': DateTime.now().millisecondsSinceEpoch,
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   /// Bảng trạng thái đồng bộ Firestore (schema v2).
@@ -316,17 +319,23 @@ class AppDatabase {
         break;
       case 2:
         await createFirebaseSyncTables(db);
-        await db.insert('schema_migrations', <String, Object?>{
-          'version': 2,
-          'applied_at': DateTime.now().millisecondsSinceEpoch,
-        }, conflictAlgorithm: ConflictAlgorithm.replace);
+        await db.insert(
+            'schema_migrations',
+            <String, Object?>{
+              'version': 2,
+              'applied_at': DateTime.now().millisecondsSinceEpoch,
+            },
+            conflictAlgorithm: ConflictAlgorithm.replace);
         break;
       case 3:
         await createPersonalPrayerTables(db);
-        await db.insert('schema_migrations', <String, Object?>{
-          'version': 3,
-          'applied_at': DateTime.now().millisecondsSinceEpoch,
-        }, conflictAlgorithm: ConflictAlgorithm.replace);
+        await db.insert(
+            'schema_migrations',
+            <String, Object?>{
+              'version': 3,
+              'applied_at': DateTime.now().millisecondsSinceEpoch,
+            },
+            conflictAlgorithm: ConflictAlgorithm.replace);
         break;
       default:
         // Các migration tương lai được thêm vào đây, mỗi phiên bản một nhánh.

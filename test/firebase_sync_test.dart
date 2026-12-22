@@ -168,10 +168,9 @@ class _FakeSyncRemote implements FirebaseSyncRemote {
   ) async {
     _check();
     devices.putIfAbsent(
-          vaultKey(uid, vaultId),
-          () => <String, SyncDeviceInfo>{},
-        )[device.deviceId] =
-        device;
+      vaultKey(uid, vaultId),
+      () => <String, SyncDeviceInfo>{},
+    )[device.deviceId] = device;
   }
 
   @override
@@ -214,20 +213,18 @@ class _FakeSyncRemote implements FirebaseSyncRemote {
   }) async {
     _check();
     syncMetadata.putIfAbsent(
-          vaultKey(uid, vaultId),
-          () => <String, int>{},
-        )[deviceId] =
-        lastRevision;
+      vaultKey(uid, vaultId),
+      () => <String, int>{},
+    )[deviceId] = lastRevision;
   }
 
   @override
   Future<void> writeLink(String uid, String vaultId, SyncLinkInfo link) async {
     _check();
     links.putIfAbsent(
-          vaultKey(uid, vaultId),
-          () => <String, SyncLinkInfo>{},
-        )[link.linkId] =
-        link;
+      vaultKey(uid, vaultId),
+      () => <String, SyncLinkInfo>{},
+    )[link.linkId] = link;
   }
 
   @override
@@ -265,15 +262,15 @@ class _FakeSettingsStore implements SyncSettingsStore {
   _FakeSettingsStore() : values = _defaultSettings();
 
   static Map<String, Object?> _defaultSettings() => <String, Object?>{
-    'themeMode': 'system',
-    'fontScale': 1.0,
-    'notificationsEnabled': true,
-    'weatherEnabled': true,
-    'weatherAutoLocation': false,
-    'weatherLatitude': 21.0278,
-    'weatherLongitude': 105.8342,
-    'weatherLocationName': 'Hà Nội',
-  };
+        'themeMode': 'system',
+        'fontScale': 1.0,
+        'notificationsEnabled': true,
+        'weatherEnabled': true,
+        'weatherAutoLocation': false,
+        'weatherLatitude': 21.0278,
+        'weatherLongitude': 105.8342,
+        'weatherLocationName': 'Hà Nội',
+      };
 
   Map<String, Object?> values;
 
@@ -612,7 +609,8 @@ void main() {
           (await aesCrypto.decryptRecord(
             vaultId: 'vault-1',
             record: record,
-          )).fields,
+          ))
+              .fields,
           plain.fields,
         ),
         isTrue,
@@ -843,9 +841,9 @@ void main() {
     expect((await a.engine.sync()).state, FirebaseSyncState.synced);
     final favoriteRecord =
         remote.records[vaultKey]![SyncRecordTypes.recordIdFor(
-          SyncRecordTypes.favorite,
-          'prayer-1',
-        )];
+      SyncRecordTypes.favorite,
+      'prayer-1',
+    )];
     expect(favoriteRecord?.deletedAt, isNotNull);
 
     expect((await b.engine.sync()).state, FirebaseSyncState.synced);
@@ -1192,28 +1190,27 @@ void main() {
   test('nhập vault Cloudflare cũ rồi mã hóa lại lên Firestore', () async {
     final remote = _FakeSyncRemote();
     final a = await createDevice(remote, uid: _uid);
-    final source =
-        _FakeLegacySource()
-          ..payload = <String, Object?>{
-            'events': <Object?>[
-              <String, Object?>{...buildEvent().toMap(), 'source': 'personal'},
-            ],
-            'notes': <Object?>[buildNote().toMap()],
-            'prayerFavorites': <Object?>[
-              <String, Object?>{'article_id': 'prayer-1', 'created_at': 1000},
-            ],
-            'prayerHistory': <Object?>[
-              <String, Object?>{
-                'article_id': 'prayer-1',
-                'last_read_at': 2000,
-                'read_count': 2,
-              },
-            ],
-            'settings': <String, Object?>{
-              ..._FakeSettingsStore._defaultSettings(),
-              'fontScale': 1.15,
-            },
-          };
+    final source = _FakeLegacySource()
+      ..payload = <String, Object?>{
+        'events': <Object?>[
+          <String, Object?>{...buildEvent().toMap(), 'source': 'personal'},
+        ],
+        'notes': <Object?>[buildNote().toMap()],
+        'prayerFavorites': <Object?>[
+          <String, Object?>{'article_id': 'prayer-1', 'created_at': 1000},
+        ],
+        'prayerHistory': <Object?>[
+          <String, Object?>{
+            'article_id': 'prayer-1',
+            'last_read_at': 2000,
+            'read_count': 2,
+          },
+        ],
+        'settings': <String, Object?>{
+          ..._FakeSettingsStore._defaultSettings(),
+          'fontScale': 1.15,
+        },
+      };
     final importer = LegacyCloudflareVaultImporter(
       source: source,
       backup: a.backup,

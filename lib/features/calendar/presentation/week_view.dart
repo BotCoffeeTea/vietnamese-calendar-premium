@@ -165,10 +165,9 @@ class _WeekDayCard extends StatelessWidget {
               width: 54,
               padding: const EdgeInsets.symmetric(vertical: 8),
               decoration: BoxDecoration(
-                color:
-                    selected
-                        ? scheme.primary
-                        : today
+                color: selected
+                    ? scheme.primary
+                    : today
                         ? scheme.secondaryContainer
                         : scheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(16),
@@ -185,10 +184,9 @@ class _WeekDayCard extends StatelessWidget {
                   Text(
                     'T${date.month}',
                     style: theme.textTheme.labelSmall?.copyWith(
-                      color:
-                          selected
-                              ? scheme.onPrimary.withValues(alpha: 0.9)
-                              : scheme.onSurfaceVariant,
+                      color: selected
+                          ? scheme.onPrimary.withValues(alpha: 0.9)
+                          : scheme.onSurfaceVariant,
                     ),
                   ),
                 ],

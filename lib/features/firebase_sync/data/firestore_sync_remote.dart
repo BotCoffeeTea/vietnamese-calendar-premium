@@ -75,12 +75,11 @@ class FirestoreSyncRemote implements FirebaseSyncRemote {
     String deviceId,
   ) async {
     final db = await _db();
-    final snapshot =
-        await _vaultRef(
-          db,
-          uid,
-          vaultId,
-        ).collection('devices').doc(deviceId).get();
+    final snapshot = await _vaultRef(
+      db,
+      uid,
+      vaultId,
+    ).collection('devices').doc(deviceId).get();
     final data = snapshot.data();
     if (!snapshot.exists || data == null) return null;
     return SyncDeviceInfo.fromMap(_plain(data));
@@ -139,10 +138,9 @@ class FirestoreSyncRemote implements FirebaseSyncRemote {
     return db.runTransaction<SyncWriteOutcome>((transaction) async {
       final snapshot = await transaction.get(ref);
       final data = snapshot.data();
-      final existing =
-          snapshot.exists && data != null
-              ? SyncRemoteRecord.fromMap(record.recordId, _plain(data))
-              : null;
+      final existing = snapshot.exists && data != null
+          ? SyncRemoteRecord.fromMap(record.recordId, _plain(data))
+          : null;
       if (expectedRevision == 0) {
         if (existing != null) return SyncWriteOutcome.conflict(existing);
       } else if (existing == null || existing.revision != expectedRevision) {

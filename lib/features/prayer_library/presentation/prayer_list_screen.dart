@@ -42,30 +42,27 @@ class _PrayerListScreenState extends ConsumerState<PrayerListScreen> {
       body: SafeArea(
         child: library.when(
           loading: () => const LoadingView(label: 'Đang mở thư viện văn khấn…'),
-          error:
-              (error, _) => ErrorView(
-                message: 'Không tải được thư viện văn khấn: $error',
-                onRetry: () => ref.invalidate(prayerLibraryProvider),
-              ),
+          error: (error, _) => ErrorView(
+            message: 'Không tải được thư viện văn khấn: $error',
+            onRetry: () => ref.invalidate(prayerLibraryProvider),
+          ),
           data: (articles) {
             final personal =
                 personalAsync.valueOrNull ?? const <PrayerArticle>[];
             final favorites = favoritesAsync.valueOrNull ?? const <String>{};
             final recentIds = recentAsync.valueOrNull ?? const <String>[];
-            final categories =
-                <String>{
-                    ...articles.map((article) => article.category),
-                    ...personal.map((article) => article.category),
-                  }.where((value) => value.trim().isNotEmpty).toList()
-                  ..sort();
+            final categories = <String>{
+              ...articles.map((article) => article.category),
+              ...personal.map((article) => article.category),
+            }.where((value) => value.trim().isNotEmpty).toList()
+              ..sort();
             final filtered = _filteredArticles(
               articles: articles,
               personal: personal,
               favorites: favorites,
               recentIds: recentIds,
             );
-            final showScopeFilters =
-                _filter == _PrayerFilter.all ||
+            final showScopeFilters = _filter == _PrayerFilter.all ||
                 _filter == _PrayerFilter.personal;
 
             return Column(
@@ -144,8 +141,8 @@ class _PrayerListScreenState extends ConsumerState<PrayerListScreen> {
                                 child: FilterChip(
                                   label: const Text('Tất cả nhóm'),
                                   selected: _groupId == null,
-                                  onSelected:
-                                      (_) => setState(() => _groupId = null),
+                                  onSelected: (_) =>
+                                      setState(() => _groupId = null),
                                 ),
                               ),
                               for (final group in PrayerLibrary.groups())
@@ -156,9 +153,8 @@ class _PrayerListScreenState extends ConsumerState<PrayerListScreen> {
                                     selected: _groupId == group.id,
                                     onSelected: (selected) {
                                       setState(
-                                        () =>
-                                            _groupId =
-                                                selected ? group.id : null,
+                                        () => _groupId =
+                                            selected ? group.id : null,
                                       );
                                     },
                                   ),
@@ -185,8 +181,8 @@ class _PrayerListScreenState extends ConsumerState<PrayerListScreen> {
                                   child: FilterChip(
                                     label: const Text('Tất cả danh mục'),
                                     selected: _category == null,
-                                    onSelected:
-                                        (_) => setState(() => _category = null),
+                                    onSelected: (_) =>
+                                        setState(() => _category = null),
                                   ),
                                 ),
                                 for (final category in categories)
@@ -197,9 +193,8 @@ class _PrayerListScreenState extends ConsumerState<PrayerListScreen> {
                                       selected: _category == category,
                                       onSelected: (selected) {
                                         setState(
-                                          () =>
-                                              _category =
-                                                  selected ? category : null,
+                                          () => _category =
+                                              selected ? category : null,
                                         );
                                       },
                                     ),
@@ -214,119 +209,111 @@ class _PrayerListScreenState extends ConsumerState<PrayerListScreen> {
                   ),
                 ),
                 Expanded(
-                  child:
-                      filtered.isEmpty
-                          ? EmptyState(
-                            icon: _emptyIcon(),
-                            title: _emptyTitle(),
-                            message: _emptyMessage(),
-                          )
-                          : ListView.separated(
-                            padding: const EdgeInsets.fromLTRB(20, 4, 20, 100),
-                            itemCount: filtered.length,
-                            separatorBuilder:
-                                (_, __) => const SizedBox(height: 12),
-                            itemBuilder: (context, index) {
-                              final article = filtered[index];
-                              final isFavorite = favorites.contains(article.id);
-                              return SurfaceCard(
-                                onTap: () => _openArticle(article),
-                                padding: const EdgeInsets.all(16),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Container(
-                                      width: 46,
-                                      height: 46,
-                                      decoration: BoxDecoration(
-                                        color:
-                                            article.isPersonal
-                                                ? scheme.primaryContainer
-                                                : scheme.secondaryContainer,
-                                        borderRadius: BorderRadius.circular(14),
-                                      ),
-                                      child: Icon(
-                                        article.isPersonal
-                                            ? Icons.edit_note_rounded
-                                            : Icons.spa_outlined,
-                                        color:
-                                            article.isPersonal
-                                                ? scheme.onPrimaryContainer
-                                                : scheme.onSecondaryContainer,
-                                      ),
+                  child: filtered.isEmpty
+                      ? EmptyState(
+                          icon: _emptyIcon(),
+                          title: _emptyTitle(),
+                          message: _emptyMessage(),
+                        )
+                      : ListView.separated(
+                          padding: const EdgeInsets.fromLTRB(20, 4, 20, 100),
+                          itemCount: filtered.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: 12),
+                          itemBuilder: (context, index) {
+                            final article = filtered[index];
+                            final isFavorite = favorites.contains(article.id);
+                            return SurfaceCard(
+                              onTap: () => _openArticle(article),
+                              padding: const EdgeInsets.all(16),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    width: 46,
+                                    height: 46,
+                                    decoration: BoxDecoration(
+                                      color: article.isPersonal
+                                          ? scheme.primaryContainer
+                                          : scheme.secondaryContainer,
+                                      borderRadius: BorderRadius.circular(14),
                                     ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            article.title,
-                                            style: theme.textTheme.titleMedium,
+                                    child: Icon(
+                                      article.isPersonal
+                                          ? Icons.edit_note_rounded
+                                          : Icons.spa_outlined,
+                                      color: article.isPersonal
+                                          ? scheme.onPrimaryContainer
+                                          : scheme.onSecondaryContainer,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          article.title,
+                                          style: theme.textTheme.titleMedium,
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          '${article.category}'
+                                          '${article.isPersonal ? ' • Bài riêng' : ''}',
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(
+                                            color: scheme.primary,
+                                            fontWeight: FontWeight.w600,
                                           ),
+                                        ),
+                                        if (article.occasion.isNotEmpty ||
+                                            article.tradition.isNotEmpty) ...[
                                           const SizedBox(height: 4),
                                           Text(
-                                            '${article.category}'
-                                            '${article.isPersonal ? ' • Bài riêng' : ''}',
+                                            <String>[
+                                              if (article.occasion.isNotEmpty)
+                                                article.occasion,
+                                              if (article.tradition.isNotEmpty)
+                                                article.tradition,
+                                            ].join(' • '),
                                             style: theme.textTheme.bodySmall
                                                 ?.copyWith(
-                                                  color: scheme.primary,
-                                                  fontWeight: FontWeight.w600,
-                                                ),
-                                          ),
-                                          if (article.occasion.isNotEmpty ||
-                                              article.tradition.isNotEmpty) ...[
-                                            const SizedBox(height: 4),
-                                            Text(
-                                              <String>[
-                                                if (article.occasion.isNotEmpty)
-                                                  article.occasion,
-                                                if (article
-                                                    .tradition
-                                                    .isNotEmpty)
-                                                  article.tradition,
-                                              ].join(' • '),
-                                              style: theme.textTheme.bodySmall
-                                                  ?.copyWith(
-                                                    color:
-                                                        scheme.onSurfaceVariant,
-                                                  ),
+                                              color: scheme.onSurfaceVariant,
                                             ),
-                                          ],
-                                          const SizedBox(height: 4),
-                                          Text(
-                                            '${article.editorialStatus.label} • '
-                                            '${article.licenseStatus.label}',
-                                            style: theme.textTheme.labelSmall
-                                                ?.copyWith(
-                                                  color:
-                                                      scheme.onSurfaceVariant,
-                                                ),
-                                            maxLines: 2,
-                                            overflow: TextOverflow.ellipsis,
                                           ),
                                         ],
-                                      ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          '${article.editorialStatus.label} • '
+                                          '${article.licenseStatus.label}',
+                                          style: theme.textTheme.labelSmall
+                                              ?.copyWith(
+                                            color: scheme.onSurfaceVariant,
+                                          ),
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ],
                                     ),
-                                    IconButton(
-                                      tooltip:
-                                          isFavorite
-                                              ? 'Bỏ yêu thích'
-                                              : 'Yêu thích',
-                                      onPressed:
-                                          () => _toggleFavorite(article.id),
-                                      icon: Icon(
-                                        isFavorite
-                                            ? Icons.favorite_rounded
-                                            : Icons.favorite_border_rounded,
-                                      ),
+                                  ),
+                                  IconButton(
+                                    tooltip: isFavorite
+                                        ? 'Bỏ yêu thích'
+                                        : 'Yêu thích',
+                                    onPressed: () =>
+                                        _toggleFavorite(article.id),
+                                    icon: Icon(
+                                      isFavorite
+                                          ? Icons.favorite_rounded
+                                          : Icons.favorite_border_rounded,
                                     ),
-                                  ],
-                                ),
-                              );
-                            },
-                          ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
                 ),
               ],
             );

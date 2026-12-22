@@ -123,10 +123,9 @@ class YearView extends ConsumerWidget {
         targetYear > VietnamCalendarEngine.maxYear) {
       return;
     }
-    final day =
-        selected.day
-            .clamp(1, SolarDate.daysInMonth(targetYear, selected.month))
-            .toInt();
+    final day = selected.day
+        .clamp(1, SolarDate.daysInMonth(targetYear, selected.month))
+        .toInt();
     ref.read(selectedDateProvider.notifier).state = SolarDate(
       year: targetYear,
       month: selected.month,
@@ -159,14 +158,12 @@ class _MonthSummaryCard extends StatelessWidget {
     final firstLunar = VietnamCalendarEngine.solarToLunar(firstDay);
     final lastLunar = VietnamCalendarEngine.solarToLunar(lastDay);
 
-    final sameLunarMonth =
-        firstLunar.year == lastLunar.year &&
+    final sameLunarMonth = firstLunar.year == lastLunar.year &&
         firstLunar.month == lastLunar.month &&
         firstLunar.isLeap == lastLunar.isLeap;
-    final lunarRange =
-        sameLunarMonth
-            ? 'Tháng ${firstLunar.month}${firstLunar.isLeap ? ' nhuận' : ''} âm'
-            : '${_shortLunar(firstLunar)} → ${_shortLunar(lastLunar)}';
+    final lunarRange = sameLunarMonth
+        ? 'Tháng ${firstLunar.month}${firstLunar.isLeap ? ' nhuận' : ''} âm'
+        : '${_shortLunar(firstLunar)} → ${_shortLunar(lastLunar)}';
 
     return SurfaceCard(
       onTap: onTap,

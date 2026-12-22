@@ -29,12 +29,12 @@ class FirebaseSyncEngine {
     required SyncSettingsStore settingsStore,
     required FirebaseClientConfig config,
     Random? random,
-  }) : _storage = storage,
-       _auth = auth,
-       _remote = remote,
-       _config = config,
-       _local = FirebaseSyncLocalStore(database, settingsStore),
-       _random = random ?? Random.secure();
+  })  : _storage = storage,
+        _auth = auth,
+        _remote = remote,
+        _config = config,
+        _local = FirebaseSyncLocalStore(database, settingsStore),
+        _random = random ?? Random.secure();
 
   // Cùng khóa Secure Storage với SyncService Cloudflare để giữ nguyên vault và
   // thiết bị khi chuyển sang Firebase.
@@ -423,10 +423,9 @@ class FirebaseSyncEngine {
         'Mã liên kết không đúng, đã hết hạn hoặc đã hết lượt thử.',
       );
     }
-    final joinerName =
-        deviceName != null && deviceName.trim().isNotEmpty
-            ? deviceName.trim()
-            : 'Thiết bị ${identity.deviceId.substring(0, 6)}';
+    final joinerName = deviceName != null && deviceName.trim().isNotEmpty
+        ? deviceName.trim()
+        : 'Thiết bị ${identity.deviceId.substring(0, 6)}';
     final updated = match.link.copyWith(
       attemptsLeft: match.link.attemptsLeft - 1,
       joinerDeviceId: identity.deviceId,
@@ -687,8 +686,7 @@ class FirebaseSyncEngine {
     return const FirebaseSyncStatus(
       state: FirebaseSyncState.notConfigured,
       configured: false,
-      message:
-          'Bản dựng này chưa cấu hình Firebase; ứng dụng vẫn chạy đầy đủ '
+      message: 'Bản dựng này chưa cấu hình Firebase; ứng dụng vẫn chạy đầy đủ '
           'offline. Xem docs/auth/GOOGLE_SIGN_IN.md để cấu hình.',
     );
   }
@@ -777,13 +775,12 @@ class FirebaseSyncEngine {
     final now = _nowMillis();
     _applyVanishedTombstones(localRecords: localRecords, rows: rows, now: now);
 
-    final ids =
-        <String>{
-            ...localRecords.keys,
-            ...rows.keys,
-            ...remoteById.keys,
-          }.toList()
-          ..sort();
+    final ids = <String>{
+      ...localRecords.keys,
+      ...rows.keys,
+      ...remoteById.keys,
+    }.toList()
+      ..sort();
 
     for (final id in ids) {
       await _syncOne(
@@ -824,10 +821,9 @@ class FirebaseSyncEngine {
       if (localRecords.containsKey(row.recordId)) continue;
       if (!SyncRecordTypes.isKnown(row.recordType)) continue;
       final base = row.baseFields;
-      final fields =
-          base['deleted_at'] != null
-              ? base
-              : <String, Object?>{...base, 'deleted_at': now};
+      final fields = base['deleted_at'] != null
+          ? base
+          : <String, Object?>{...base, 'deleted_at': now};
       localRecords[row.recordId] = SyncPlainRecord(
         recordId: row.recordId,
         recordType: row.recordType,
@@ -850,8 +846,7 @@ class FirebaseSyncEngine {
     final recordType =
         local?.recordType ?? row?.recordType ?? remote?.recordType;
     if (recordType == null || !SyncRecordTypes.isKnown(recordType)) return;
-    final entityId =
-        local?.entityId ??
+    final entityId = local?.entityId ??
         row?.entityId ??
         SyncRecordTypes.entityIdFromRecordId(recordId, recordType);
     final baseFields = row?.baseFields;
@@ -865,11 +860,11 @@ class FirebaseSyncEngine {
           'Loại bản ghi trên máy chủ không khớp: $recordId.',
         );
       }
-      remoteFields =
-          (await crypto.decryptRecord(
-            vaultId: identity.vaultId,
-            record: remote,
-          )).fields;
+      remoteFields = (await crypto.decryptRecord(
+        vaultId: identity.vaultId,
+        record: remote,
+      ))
+          .fields;
     }
 
     // 1. Firestore chưa có bản ghi này.
@@ -982,8 +977,7 @@ class FirebaseSyncEngine {
       return;
     }
 
-    final originalLocal =
-        localFields ??
+    final originalLocal = localFields ??
         (baseFields == null
             ? const <String, Object?>{}
             : <String, Object?>{...baseFields, 'deleted_at': now});
@@ -1039,8 +1033,7 @@ class FirebaseSyncEngine {
             merged.fields,
           );
         }
-        final rowChanged =
-            row == null ||
+        final rowChanged = row == null ||
             row.revision != activeRemote.revision ||
             !syncFieldsEqual(row.baseFields, merged.fields);
         if (rowChanged) {
@@ -1073,8 +1066,7 @@ class FirebaseSyncEngine {
       }
 
       final rowRevision = row?.revision ?? 0;
-      final nextRevision =
-          (rowRevision > activeRemote.revision
+      final nextRevision = (rowRevision > activeRemote.revision
               ? rowRevision
               : activeRemote.revision) +
           1;
@@ -1115,11 +1107,11 @@ class FirebaseSyncEngine {
         );
       }
       activeRemote = conflict;
-      activeRemoteFields =
-          (await crypto.decryptRecord(
-            vaultId: identity.vaultId,
-            record: conflict,
-          )).fields;
+      activeRemoteFields = (await crypto.decryptRecord(
+        vaultId: identity.vaultId,
+        record: conflict,
+      ))
+          .fields;
     }
   }
 
@@ -1226,10 +1218,9 @@ class FirebaseSyncEngine {
       identityPublicKey: identityPublicKey,
       exchangePublicKey: exchangePublicKey,
       vaultId: vaultId,
-      vaultKeyBase64:
-          vaultKeyBase64 == null || vaultKeyBase64.isEmpty
-              ? null
-              : vaultKeyBase64,
+      vaultKeyBase64: vaultKeyBase64 == null || vaultKeyBase64.isEmpty
+          ? null
+          : vaultKeyBase64,
     );
   }
 
@@ -1337,10 +1328,9 @@ class FirebaseSyncEngine {
     final wrappedBy = device.keyEnvelopeWrappedBy;
     if (envelope != null) {
       final wrapperId = wrappedBy ?? identity.deviceId;
-      final wrapperKey =
-          wrapperId == identity.deviceId
-              ? identity.exchangePublicKey
-              : await _exchangePublicKeyFor(account, identity, wrapperId);
+      final wrapperKey = wrapperId == identity.deviceId
+          ? identity.exchangePublicKey
+          : await _exchangePublicKeyFor(account, identity, wrapperId);
       final codec = VaultKeyEnvelopeCodec(random: _random);
       try {
         final unwrapped = await codec.unwrap(
@@ -1445,10 +1435,9 @@ class FirebaseSyncEngine {
       vaultId,
       identity.deviceId,
     );
-    final name =
-        deviceName != null && deviceName.trim().isNotEmpty
-            ? deviceName.trim()
-            : existing != null && existing.deviceName.trim().isNotEmpty
+    final name = deviceName != null && deviceName.trim().isNotEmpty
+        ? deviceName.trim()
+        : existing != null && existing.deviceName.trim().isNotEmpty
             ? existing.deviceName
             : 'Thiết bị ${identity.deviceId.substring(0, 6)}';
     await _remote.writeDevice(
@@ -1478,13 +1467,12 @@ class FirebaseSyncEngine {
     for (final device in devices) {
       if (device.revokedAt != null) continue;
       try {
-        final otherKey =
-            device.deviceId == identity.deviceId
-                ? identity.exchangePublicKey
-                : SimplePublicKey(
-                  base64.decode(device.exchangePublicKey),
-                  type: KeyPairType.x25519,
-                );
+        final otherKey = device.deviceId == identity.deviceId
+            ? identity.exchangePublicKey
+            : SimplePublicKey(
+                base64.decode(device.exchangePublicKey),
+                type: KeyPairType.x25519,
+              );
         final envelope = await codec.wrap(
           vaultKeyBytes: vaultKey,
           ownExchangeKeyPair: identity.exchangeKeyPair,
@@ -1554,20 +1542,18 @@ class FirebaseSyncEngine {
     final deviceId = identity.deviceId;
     return SyncDeviceInfo(
       deviceId: deviceId,
-      deviceName:
-          deviceName != null && deviceName.trim().isNotEmpty
-              ? deviceName.trim()
-              : 'Thiết bị ${deviceId.substring(0, 6)}',
+      deviceName: deviceName != null && deviceName.trim().isNotEmpty
+          ? deviceName.trim()
+          : 'Thiết bị ${deviceId.substring(0, 6)}',
       identityPublicKey: base64.encode(identity.identityPublicKey.bytes),
       exchangePublicKey: base64.encode(identity.exchangePublicKey.bytes),
       createdAt: createdAt,
       lastSeenAt: _nowMillis(),
       revokedAt: null,
       keyEnvelope: keyEnvelope,
-      keyEnvelopeWrappedBy:
-          keyEnvelope == null
-              ? null
-              : (keyEnvelopeWrappedBy ?? identity.deviceId),
+      keyEnvelopeWrappedBy: keyEnvelope == null
+          ? null
+          : (keyEnvelopeWrappedBy ?? identity.deviceId),
     );
   }
 
@@ -1707,8 +1693,7 @@ class FirebaseSyncEngine {
   List<int> _randomBytes(int length) =>
       List<int>.generate(length, (_) => _random.nextInt(256));
 
-  String _randomHex(int byteLength) =>
-      _randomBytes(
+  String _randomHex(int byteLength) => _randomBytes(
         byteLength,
       ).map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
 }

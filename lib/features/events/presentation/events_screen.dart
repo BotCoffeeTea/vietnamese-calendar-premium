@@ -80,27 +80,23 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
               ),
             ),
             Expanded(
-              child:
-                  _showUpcoming
-                      ? upcoming.when(
-                        loading: () => const LoadingView(),
-                        error:
-                            (error, _) => ErrorView(
-                              message: 'Không tải được sự kiện: $error',
-                              onRetry:
-                                  () => ref.invalidate(upcomingEventsProvider),
-                            ),
-                        data: (items) => _buildUpcomingList(items, theme),
-                      )
-                      : allEvents.when(
-                        loading: () => const LoadingView(),
-                        error:
-                            (error, _) => ErrorView(
-                              message: 'Không tải được sự kiện: $error',
-                              onRetry: () => ref.invalidate(eventsProvider),
-                            ),
-                        data: (events) => _buildAllList(events, theme),
+              child: _showUpcoming
+                  ? upcoming.when(
+                      loading: () => const LoadingView(),
+                      error: (error, _) => ErrorView(
+                        message: 'Không tải được sự kiện: $error',
+                        onRetry: () => ref.invalidate(upcomingEventsProvider),
                       ),
+                      data: (items) => _buildUpcomingList(items, theme),
+                    )
+                  : allEvents.when(
+                      loading: () => const LoadingView(),
+                      error: (error, _) => ErrorView(
+                        message: 'Không tải được sự kiện: $error',
+                        onRetry: () => ref.invalidate(eventsProvider),
+                      ),
+                      data: (events) => _buildAllList(events, theme),
+                    ),
             ),
           ],
         ),
@@ -111,29 +107,23 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
   List<EventOccurrence> _filterOccurrences(List<EventOccurrence> items) {
     final normalized = _query.trim().toLowerCase();
     if (normalized.isEmpty) return items;
-    return items
-        .where((item) {
-          final text =
-              '${item.event.title} ${item.event.description} '
-                      '${item.event.kind.label} ${item.event.category.label}'
-                  .toLowerCase();
-          return text.contains(normalized);
-        })
-        .toList(growable: false);
+    return items.where((item) {
+      final text = '${item.event.title} ${item.event.description} '
+              '${item.event.kind.label} ${item.event.category.label}'
+          .toLowerCase();
+      return text.contains(normalized);
+    }).toList(growable: false);
   }
 
   List<AppEvent> _filterEvents(List<AppEvent> events) {
     final normalized = _query.trim().toLowerCase();
     if (normalized.isEmpty) return events;
-    return events
-        .where((event) {
-          final text =
-              '${event.title} ${event.description} '
-                      '${event.kind.label} ${event.category.label}'
-                  .toLowerCase();
-          return text.contains(normalized);
-        })
-        .toList(growable: false);
+    return events.where((event) {
+      final text = '${event.title} ${event.description} '
+              '${event.kind.label} ${event.category.label}'
+          .toLowerCase();
+      return text.contains(normalized);
+    }).toList(growable: false);
   }
 
   Widget _buildUpcomingList(List<EventOccurrence> items, ThemeData theme) {
@@ -141,15 +131,13 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
     if (filtered.isEmpty) {
       return EmptyState(
         icon: Icons.event_available_rounded,
-        title:
-            _query.isEmpty
-                ? 'Chưa có sự kiện sắp tới'
-                : 'Không tìm thấy sự kiện',
-        message:
-            _query.isEmpty
-                ? 'Thêm sinh nhật, ngày giỗ, kỷ niệm hoặc nhắc việc để ứng dụng '
-                    'nhắc bạn đúng ngày.'
-                : 'Thử từ khóa khác hoặc xem danh sách tất cả sự kiện.',
+        title: _query.isEmpty
+            ? 'Chưa có sự kiện sắp tới'
+            : 'Không tìm thấy sự kiện',
+        message: _query.isEmpty
+            ? 'Thêm sinh nhật, ngày giỗ, kỷ niệm hoặc nhắc việc để ứng dụng '
+                'nhắc bạn đúng ngày.'
+            : 'Thử từ khóa khác hoặc xem danh sách tất cả sự kiện.',
         action: FilledButton.icon(
           onPressed: _openEditor,
           icon: const Icon(Icons.add_rounded),
@@ -226,10 +214,9 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
         icon: Icons.event_busy_rounded,
         title:
             _query.isEmpty ? 'Chưa có sự kiện nào' : 'Không tìm thấy sự kiện',
-        message:
-            _query.isEmpty
-                ? 'Sự kiện của bạn được lưu trong SQLite và hoạt động offline.'
-                : 'Thử từ khóa khác.',
+        message: _query.isEmpty
+            ? 'Sự kiện của bạn được lưu trong SQLite và hoạt động offline.'
+            : 'Thử từ khóa khác.',
         action: FilledButton.icon(
           onPressed: _openEditor,
           icon: const Icon(Icons.add_rounded),
@@ -322,11 +309,10 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
   Future<void> _openEditor({AppEvent? existing}) async {
     final result = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
-        builder:
-            (_) => EventEditorScreen(
-              event: existing,
-              initialDate: ref.read(selectedDateProvider),
-            ),
+        builder: (_) => EventEditorScreen(
+          event: existing,
+          initialDate: ref.read(selectedDateProvider),
+        ),
       ),
     );
     if (result == true) {

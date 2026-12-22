@@ -241,8 +241,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       ref.invalidate(prayerRecentProvider);
       ref.invalidate(personalPrayerArticlesProvider);
 
-      final AppSettings settings =
-          ref.read(settingsProvider).valueOrNull ??
+      final AppSettings settings = ref.read(settingsProvider).valueOrNull ??
           await ref.read(settingsProvider.future);
       await ref
           .read(reminderSchedulerProvider)

@@ -46,16 +46,19 @@ class ReminderScheduler {
         body: '${event.kind.label} • ${next.display}',
         scheduledAt: reminderAt,
       );
-      await db.insert('reminders', <String, Object?>{
-        'id': 'reminder_${event.id}',
-        'event_id': event.id,
-        'event_source': event.source.name,
-        'minutes_before': event.reminderMinutesBefore,
-        'scheduled_at': reminderAt.millisecondsSinceEpoch,
-        'notification_id': notificationId,
-        'is_enabled': 1,
-        'created_at': now.millisecondsSinceEpoch,
-      }, conflictAlgorithm: ConflictAlgorithm.replace);
+      await db.insert(
+          'reminders',
+          <String, Object?>{
+            'id': 'reminder_${event.id}',
+            'event_id': event.id,
+            'event_source': event.source.name,
+            'minutes_before': event.reminderMinutesBefore,
+            'scheduled_at': reminderAt.millisecondsSinceEpoch,
+            'notification_id': notificationId,
+            'is_enabled': 1,
+            'created_at': now.millisecondsSinceEpoch,
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace);
     }
   }
 }
