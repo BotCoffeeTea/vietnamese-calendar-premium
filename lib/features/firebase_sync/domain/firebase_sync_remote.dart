@@ -8,6 +8,8 @@ import 'firebase_sync_models.dart';
 /// `users/{uid}/vaults/{vaultId}/records/{recordId}`
 /// `users/{uid}/vaults/{vaultId}/syncMetadata/{deviceId}`
 abstract class FirebaseSyncRemote {
+  Future<List<String>> listVaultIds(String uid);
+
   Future<SyncVaultInfo?> readVault(String uid, String vaultId);
 
   Future<void> writeVault(String uid, String vaultId, SyncVaultInfo vault);
@@ -17,6 +19,8 @@ abstract class FirebaseSyncRemote {
     String vaultId,
     String deviceId,
   );
+
+  Future<List<SyncDeviceInfo>> readDevices(String uid, String vaultId);
 
   Future<void> writeDevice(
     String uid,
@@ -43,6 +47,19 @@ abstract class FirebaseSyncRemote {
     String deviceId, {
     required int lastRevision,
   });
+
+  Future<void> writeLink(String uid, String vaultId, SyncLinkInfo link);
+
+  Future<SyncLinkInfo?> readLink(
+    String uid,
+    String vaultId,
+    String linkId,
+  );
+
+  Future<List<SyncLinkInfo>> readLinks(String uid, String vaultId);
+
+  /// Xóa toàn bộ dữ liệu Firestore của một Firebase UID.
+  Future<void> deleteUserData(String uid);
 }
 
 /// Đăng nhập Google tùy chọn (Firebase Authentication).
@@ -55,6 +72,9 @@ abstract class GoogleAccountGateway {
   Future<FirebaseSyncAccount?> signInWithGoogle();
 
   Future<void> signOut();
+
+  /// Xóa tài khoản đăng nhập hiện tại khỏi Firebase Auth/Google.
+  Future<void> deleteAccount();
 }
 
 /// Đọc/ghi thiết lập ứng dụng như một bản ghi đồng bộ.

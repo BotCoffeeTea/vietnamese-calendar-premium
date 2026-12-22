@@ -12,6 +12,7 @@ import '../domain/firebase_sync_models.dart';
 import '../domain/firebase_sync_remote.dart';
 import '../domain/record_crypto.dart';
 import '../domain/record_merge.dart';
+import '../domain/recovery_key.dart';
 import 'firebase_client_config.dart';
 import 'sync_local_store.dart';
 
@@ -124,6 +125,537 @@ class FirebaseSyncEngine {
     } finally {
       _running = false;
     }
+  }
+
+  /// Device ID cục bộ hiện tại (chỉ để hiển thị, không dùng xác thực).
+  Future<String?> currentDeviceId() async {
+    if (!_config.isConfigured) return null;
+    final account = await _safeAccount();
+    if (account == null) return null;
+    final identity = await _ensureIdentity();
+    return identity.deviceId;
+  }
+
+  /// Danh sách thiết bị đã liên kết với vault, thiết bị hiện tại đứng đầu.
+  Future<List<SyncDeviceInfo>> devices() async {
+    if (!_config.isConfigured) return const <SyncDeviceInfo>[];
+    final account = await _safeAccount();
+    if (account == null) return const <SyncDeviceInfo>[];
+    final identity = await _ensureIdentity();
+    final vault = await _remote.readVault(account.uid, identity.vaultId);
+    if (vault == null) return const <SyncDeviceInfo>[];
+    final list = await _remote.readDevices(account.uid, identity.vaultId);
+    list.sort((a, b) {
+      if (a.deviceId == identity.deviceId &&
+          b.deviceId != identity.deviceId) {
+        return -1;
+      }
+      if (b.deviceId == identity.deviceId &&
+          a.deviceId != identity.deviceId) {
+        return 1;
+      }
+      return a.createdAt.compareTo(b.createdAt);
+    });
+    return list;
+  }
+
+  /// Thông tin vault hiện tại (trạng thái khóa khôi phục, thời điểm cập nhật).
+  Future<SyncVaultInfo?> vaultInfo() async {
+    if (!_config.isConfigured) return null;
+    final account = await _safeAccount();
+    if (account == null) return null;
+    final identity = await _ensureIdentity();
+    return _remote.readVault(account.uid, identity.vaultId);
+  }
+
+  /// Tạo/đổi khóa khôi phục mới (CSPRNG 160-bit), wrapper lại vault key và
+  /// envelope cho mọi thiết bị còn hoạt động. Trả khóa dạng hiển thị một lần.
+  Future<String> rotateRecoveryKey() async {
+    final access = await _requireActiveVault();
+    final vault =
+        await _remote.readVault(access.account.uid, access.identity.vaultId);
+    if (vault == null) {
+      throw const FirebaseSyncException(
+        'Chưa có vault trên Firestore để tạo khóa khôi phục.',
+      );
+    }
+    final rawCode = generateFirebaseRecoveryKey(_random);
+    final formatted = formatFirebaseRecoveryKey(rawCode);
+    Map<String, Object?> envelope;
+    try {
+      envelope = await RecoveryKeyEnvelopeCodec(random: _random).wrap(
+        vaultKeyBytes: access.vaultKey,
+        recoveryKey: rawCode,
+      );
+    } on SyncCryptoException catch (error) {
+      throw FirebaseSyncException(error.message);
+    }
+    final now = _nowMillis();
+    await _remote.writeVault(
+      access.account.uid,
+      access.identity.vaultId,
+      SyncVaultInfo(
+        schemaVersion: vault.schemaVersion,
+        cryptoVersion: vault.cryptoVersion,
+        keyEnvelope: vault.keyEnvelope,
+        keyEnvelopeVersion: vault.keyEnvelopeVersion,
+        createdAt: vault.createdAt,
+        updatedAt: now,
+        createdByDeviceId: vault.createdByDeviceId,
+        recoveryKeyEnvelope: envelope,
+        recoveryKeyVersion: (vault.recoveryKeyVersion ?? 0) + 1,
+        recoveryKeyUpdatedAt: now,
+      ),
+    );
+    await _rewrapActiveDevices(
+      account: access.account,
+      identity: access.identity,
+      vaultKey: access.vaultKey,
+    );
+    return formatted;
+  }
+
+  /// Khôi phục vault key trên thiết bị mới bằng khóa khôi phục, sau đó đăng
+  /// ký thiết bị mới (khóa riêng mới). Không dùng deviceId làm bằng chứng.
+  Future<void> recoverWithRecoveryKey(
+    String recoveryKey, {
+    String? deviceName,
+  }) async {
+    if (!_config.isConfigured) {
+      throw const FirebaseSyncException(
+        'Bản dựng này chưa cấu hình Firebase.',
+      );
+    }
+    final account = await _auth.currentAccount();
+    if (account == null) {
+      throw const FirebaseSyncException('Chưa đăng nhập bằng Google.');
+    }
+    final normalized = normalizeFirebaseRecoveryKey(recoveryKey);
+    if (normalized.length != firebaseRecoveryKeyLength) {
+      throw const FirebaseSyncException('Khóa khôi phục không hợp lệ.');
+    }
+    final identity = await _ensureIdentity();
+    final vaultIds = await _remote.listVaultIds(account.uid);
+    String? resolvedVaultId;
+    List<int>? vaultKey;
+    var foundEnvelope = false;
+    for (final vaultId in vaultIds) {
+      final vault = await _remote.readVault(account.uid, vaultId);
+      final envelope = vault?.recoveryKeyEnvelope;
+      if (envelope == null) continue;
+      foundEnvelope = true;
+      try {
+        final clear = await RecoveryKeyEnvelopeCodec(random: _random).unwrap(
+          envelope: envelope,
+          recoveryKey: normalized,
+        );
+        if (clear.length == 32) {
+          resolvedVaultId = vaultId;
+          vaultKey = clear;
+          break;
+        }
+      } on SyncCryptoException {
+        continue;
+      }
+    }
+    if (!foundEnvelope) {
+      throw const FirebaseSyncException(
+        'Vault chưa có khóa khôi phục. Hãy tạo khóa khôi phục trên thiết bị '
+        'đã liên kết trước.',
+      );
+    }
+    if (resolvedVaultId == null || vaultKey == null) {
+      throw const FirebaseSyncException(
+        'Khóa khôi phục không đúng. Hãy kiểm tra lại khóa đã lưu.',
+      );
+    }
+    final previousVaultId = await _storage.read(key: _vaultIdKey);
+    await _storage.write(key: _vaultIdKey, value: resolvedVaultId);
+    await _storage.write(key: _vaultKeyKey, value: base64.encode(vaultKey));
+    if (previousVaultId != null && previousVaultId != resolvedVaultId) {
+      await _local.clearSyncRows();
+    }
+    await _writeSelfDevice(
+      account: account,
+      identity: identity,
+      vaultId: resolvedVaultId,
+      vaultKey: vaultKey,
+      deviceName: deviceName,
+    );
+  }
+
+  /// Thiết bị cũ tạo mã liên kết một lần (CSPRNG, hạn 10 phút, tối đa 5 lượt
+  /// thử). Firestore chỉ lưu băm của mã, không lưu plaintext.
+  Future<FirebaseLinkCode> createLinkCode() async {
+    final access = await _requireActiveVault();
+    final code = generateFirebaseLinkCode(_random);
+    final linkId = _randomHex(16);
+    final now = _nowMillis();
+    final expiresAt = now + const Duration(minutes: 10).inMilliseconds;
+    final link = SyncLinkInfo(
+      linkId: linkId,
+      codeHash: hashFirebaseLinkCode(linkId, code),
+      createdByDeviceId: access.identity.deviceId,
+      createdAt: now,
+      expiresAt: expiresAt,
+      attemptsLeft: 5,
+    );
+    await _remote.writeLink(
+      access.account.uid,
+      access.identity.vaultId,
+      link,
+    );
+    return FirebaseLinkCode(
+      linkId: linkId,
+      code: formatFirebaseLinkCode(code),
+      expiresAt: expiresAt,
+      attemptsLeft: 5,
+    );
+  }
+
+  /// Thiết bị cũ ký challenge của thiết bị mới bằng khóa riêng Ed25519 và
+  /// bọc khóa vault cho public key của thiết bị mới.
+  Future<int> approvePendingLinkJoins() async {
+    final access = await _requireActiveVault();
+    final uid = access.account.uid;
+    final vaultId = access.identity.vaultId;
+    final links = await _remote.readLinks(uid, vaultId);
+    final now = _nowMillis();
+    final codec = VaultKeyEnvelopeCodec(random: _random);
+    var approved = 0;
+    for (final link in links) {
+      if (link.createdByDeviceId != access.identity.deviceId) continue;
+      if (link.joinerDeviceId == null ||
+          link.joinerIdentityPublicKey == null ||
+          link.joinerExchangePublicKey == null ||
+          link.challenge == null) {
+        continue;
+      }
+      if (link.approvedAt != null || link.usedAt != null) continue;
+      if (link.expiresAt < now) continue;
+      try {
+        final joinerExchange = SimplePublicKey(
+          base64.decode(link.joinerExchangePublicKey!),
+          type: KeyPairType.x25519,
+        );
+        final envelope = await codec.wrap(
+          vaultKeyBytes: access.vaultKey,
+          ownExchangeKeyPair: access.identity.exchangeKeyPair,
+          otherExchangePublicKey: joinerExchange,
+          info: _envelopeInfo(vaultId, link.joinerDeviceId!),
+        );
+        final signature = await Ed25519().sign(
+          utf8.encode(
+            firebaseLinkApprovalMessage(
+              linkId: link.linkId,
+              joinerDeviceId: link.joinerDeviceId!,
+              joinerIdentityPublicKey: link.joinerIdentityPublicKey!,
+              joinerExchangePublicKey: link.joinerExchangePublicKey!,
+              challenge: link.challenge!,
+            ),
+          ),
+          keyPair: access.identity.identityKeyPair,
+        );
+        await _remote.writeLink(
+          uid,
+          vaultId,
+          link.copyWith(
+            approverDeviceId: access.identity.deviceId,
+            signature: base64.encode(signature.bytes),
+            encryptedKeyEnvelope: envelope,
+            approvedAt: now,
+          ),
+        );
+        approved += 1;
+      } on FormatException {
+        continue;
+      } on SyncCryptoException {
+        continue;
+      }
+    }
+    return approved;
+  }
+
+  /// Thiết bị mới gửi yêu cầu thêm vào vault bằng mã liên kết một lần.
+  Future<FirebaseLinkJoinRequest> requestLinkJoin(
+    String code, {
+    String? deviceName,
+  }) async {
+    if (!_config.isConfigured) {
+      throw const FirebaseSyncException(
+        'Bản dựng này chưa cấu hình Firebase.',
+      );
+    }
+    final account = await _auth.currentAccount();
+    if (account == null) {
+      throw const FirebaseSyncException('Chưa đăng nhập bằng Google.');
+    }
+    final normalized = normalizeFirebaseLinkCode(code);
+    if (normalized.length != firebaseLinkCodeLength) {
+      throw const FirebaseSyncException(
+        'Mã liên kết gồm $firebaseLinkCodeLength ký tự.',
+      );
+    }
+    final identity = await _ensureIdentity();
+    final now = _nowMillis();
+    final vaultIds = await _remote.listVaultIds(account.uid);
+    final active = <_ActiveLink>[];
+    for (final vaultId in vaultIds) {
+      final links = await _remote.readLinks(account.uid, vaultId);
+      for (final link in links) {
+        if (link.usedAt == null &&
+            link.approvedAt == null &&
+            link.expiresAt >= now &&
+            link.attemptsLeft > 0 &&
+            link.joinerDeviceId == null) {
+          active.add(_ActiveLink(vaultId: vaultId, link: link));
+        }
+      }
+    }
+    _ActiveLink? match;
+    for (final entry in active) {
+      if (hashFirebaseLinkCode(entry.link.linkId, normalized) ==
+          entry.link.codeHash) {
+        match = entry;
+        break;
+      }
+    }
+    if (match == null) {
+      // Trừ lượt thử của mọi mã đang hiệu lực để giới hạn việc dò mã.
+      for (final entry in active) {
+        await _remote.writeLink(
+          account.uid,
+          entry.vaultId,
+          entry.link.copyWith(attemptsLeft: entry.link.attemptsLeft - 1),
+        );
+      }
+      throw const FirebaseSyncException(
+        'Mã liên kết không đúng, đã hết hạn hoặc đã hết lượt thử.',
+      );
+    }
+    final joinerName = deviceName != null && deviceName.trim().isNotEmpty
+        ? deviceName.trim()
+        : 'Thiết bị ${identity.deviceId.substring(0, 6)}';
+    final updated = match.link.copyWith(
+      attemptsLeft: match.link.attemptsLeft - 1,
+      joinerDeviceId: identity.deviceId,
+      joinerDeviceName: joinerName,
+      joinerIdentityPublicKey: base64.encode(identity.identityPublicKey.bytes),
+      joinerExchangePublicKey: base64.encode(identity.exchangePublicKey.bytes),
+      challenge: _randomHex(32),
+    );
+    await _remote.writeLink(account.uid, match.vaultId, updated);
+    return FirebaseLinkJoinRequest(
+      linkId: updated.linkId,
+      vaultId: match.vaultId,
+      expiresAt: updated.expiresAt,
+      attemptsLeft: updated.attemptsLeft,
+    );
+  }
+
+  /// Thiết bị mới kiểm tra chữ ký của thiết bị cũ, giải bọc khóa vault và
+  /// đăng ký thiết bị mới. Trả false nếu thiết bị cũ chưa xác nhận.
+  Future<bool> completeLinkJoin(FirebaseLinkJoinRequest request) async {
+    if (!_config.isConfigured) {
+      throw const FirebaseSyncException(
+        'Bản dựng này chưa cấu hình Firebase.',
+      );
+    }
+    final account = await _auth.currentAccount();
+    if (account == null) {
+      throw const FirebaseSyncException('Chưa đăng nhập bằng Google.');
+    }
+    final identity = await _ensureIdentity();
+    final link =
+        await _remote.readLink(account.uid, request.vaultId, request.linkId);
+    if (link == null) {
+      throw const FirebaseSyncException('Không tìm thấy yêu cầu liên kết.');
+    }
+    if (link.joinerDeviceId != identity.deviceId) {
+      throw const FirebaseSyncException(
+        'Yêu cầu liên kết không thuộc thiết bị này.',
+      );
+    }
+    if (link.usedAt != null) return true;
+    if (link.approvedAt == null) {
+      if (_nowMillis() > link.expiresAt) {
+        throw const FirebaseSyncException('Mã liên kết đã hết hạn.');
+      }
+      return false;
+    }
+    final approverDeviceId = link.approverDeviceId;
+    final signature = link.signature;
+    final envelope = link.encryptedKeyEnvelope;
+    if (approverDeviceId == null || signature == null || envelope == null) {
+      throw const FirebaseSyncException(
+        'Thiết bị cũ chưa xác nhận đầy đủ.',
+      );
+    }
+    final approver = await _remote.readDevice(
+      account.uid,
+      request.vaultId,
+      approverDeviceId,
+    );
+    if (approver == null || approver.revokedAt != null) {
+      throw const FirebaseSyncException(
+        'Thiết bị xác nhận không còn hợp lệ.',
+      );
+    }
+    if (link.joinerIdentityPublicKey == null ||
+        link.joinerExchangePublicKey == null ||
+        link.challenge == null) {
+      throw const FirebaseSyncException(
+        'Yêu cầu liên kết thiếu thông tin xác thực.',
+      );
+    }
+    try {
+      final verified = await Ed25519().verify(
+        utf8.encode(
+          firebaseLinkApprovalMessage(
+            linkId: link.linkId,
+            joinerDeviceId: identity.deviceId,
+            joinerIdentityPublicKey: link.joinerIdentityPublicKey!,
+            joinerExchangePublicKey: link.joinerExchangePublicKey!,
+            challenge: link.challenge!,
+          ),
+        ),
+        signature: Signature(
+          base64.decode(signature),
+          publicKey: SimplePublicKey(
+            base64.decode(approver.identityPublicKey),
+            type: KeyPairType.ed25519,
+          ),
+        ),
+      );
+      if (!verified) {
+        throw const FirebaseSyncException(
+          'Chữ ký xác nhận thiết bị không hợp lệ.',
+        );
+      }
+    } on FormatException {
+      throw const FirebaseSyncException(
+        'Chữ ký xác nhận thiết bị không hợp lệ.',
+      );
+    }
+    List<int> vaultKey;
+    try {
+      vaultKey = await VaultKeyEnvelopeCodec(random: _random).unwrap(
+        envelope: envelope,
+        ownExchangeKeyPair: identity.exchangeKeyPair,
+        otherExchangePublicKey: SimplePublicKey(
+          base64.decode(approver.exchangePublicKey),
+          type: KeyPairType.x25519,
+        ),
+        info: _envelopeInfo(request.vaultId, identity.deviceId),
+      );
+    } on SyncCryptoException catch (error) {
+      throw FirebaseSyncException(error.message);
+    }
+    if (vaultKey.length != 32) {
+      throw const FirebaseSyncException(
+        'Khóa vault trong phong bọc không hợp lệ.',
+      );
+    }
+    final previousVaultId = await _storage.read(key: _vaultIdKey);
+    await _storage.write(key: _vaultIdKey, value: request.vaultId);
+    await _storage.write(key: _vaultKeyKey, value: base64.encode(vaultKey));
+    if (previousVaultId != null && previousVaultId != request.vaultId) {
+      await _local.clearSyncRows();
+    }
+    await _writeSelfDevice(
+      account: account,
+      identity: identity,
+      vaultId: request.vaultId,
+      vaultKey: vaultKey,
+      deviceName: link.joinerDeviceName,
+    );
+    await _remote.writeLink(
+      account.uid,
+      request.vaultId,
+      link.copyWith(usedAt: _nowMillis()),
+    );
+    return true;
+  }
+
+  /// Thu hồi một thiết bị khác; bọc lại envelope cho các thiết bị còn lại.
+  Future<void> revokeDevice(String deviceId) async {
+    final access = await _requireActiveVault();
+    if (deviceId == access.identity.deviceId) {
+      throw const FirebaseSyncException(
+        'Không thu hồi chính thiết bị đang dùng.',
+      );
+    }
+    final target = await _remote.readDevice(
+      access.account.uid,
+      access.identity.vaultId,
+      deviceId,
+    );
+    if (target == null) {
+      throw const FirebaseSyncException(
+        'Không tìm thấy thiết bị trong vault.',
+      );
+    }
+    if (target.revokedAt != null) return;
+    final now = _nowMillis();
+    await _remote.writeDevice(
+      access.account.uid,
+      access.identity.vaultId,
+      SyncDeviceInfo(
+        deviceId: target.deviceId,
+        deviceName: target.deviceName,
+        identityPublicKey: target.identityPublicKey,
+        exchangePublicKey: target.exchangePublicKey,
+        createdAt: target.createdAt,
+        lastSeenAt: target.lastSeenAt,
+        revokedAt: now,
+        keyEnvelope: target.keyEnvelope,
+        keyEnvelopeWrappedBy: target.keyEnvelopeWrappedBy,
+      ),
+    );
+    await _rewrapActiveDevices(
+      account: access.account,
+      identity: access.identity,
+      vaultKey: access.vaultKey,
+    );
+  }
+
+  /// Xóa tài khoản: xóa dữ liệu Firestore theo UID, tài khoản Auth và dữ liệu
+  /// đồng bộ cục bộ (giữ dữ liệu ứng dụng trên máy).
+  Future<void> deleteAccountAndCloudData() async {
+    if (!_config.isConfigured) {
+      throw const FirebaseSyncException(
+        'Bản dựng này chưa cấu hình Firebase.',
+      );
+    }
+    final account = await _auth.currentAccount();
+    if (account == null) {
+      throw const FirebaseSyncException('Chưa đăng nhập bằng Google.');
+    }
+    await _remote.deleteUserData(account.uid);
+    try {
+      await _auth.deleteAccount();
+    } catch (error) {
+      final failure = _translateError(error);
+      throw FirebaseSyncException(failure.message);
+    }
+    await _local.clearLocalSyncData();
+    for (final key in const <String>[
+      _deviceIdKey,
+      _identitySeedKey,
+      _exchangeSeedKey,
+      _vaultIdKey,
+      _vaultKeyKey,
+    ]) {
+      await _storage.delete(key: key);
+    }
+    for (final key in const <String>[
+      _stateMetaKey,
+      _lastSyncMetaKey,
+      _legacyImportedMetaKey,
+    ]) {
+      await _local.deleteMeta(key);
+    }
+    await _persistState(FirebaseSyncState.notSignedIn, null);
   }
 
   /// Khôi phục một phiên bản cũ của bản ghi thành dữ liệu hiện tại.
@@ -758,7 +1290,8 @@ class FirebaseSyncEngine {
       throw const _SyncFailure(
         FirebaseSyncState.cryptoError,
         'Vault đã có trên Firestore nhưng thiết bị này chưa có khóa vault. Cần '
-        'khóa khôi phục hoặc thiết bị đã liên kết để mở khóa trước khi đồng bộ.',
+        'khôi phục bằng khóa khôi phục hoặc mã liên kết thiết bị trước khi '
+        'đồng bộ.',
       );
     }
     final vaultKey = base64.decode(stored);
@@ -774,10 +1307,19 @@ class FirebaseSyncEngine {
     if (device != null && device.revokedAt != null) {
       throw const _SyncFailure(
         FirebaseSyncState.permissionError,
-        'Thiết bị này đã bị thu hồi. Cần xác minh lại thiết bị trước khi đồng bộ.',
+        'Thiết bị này đã bị thu hồi. Cần xác minh lại bằng khóa khôi phục '
+        'hoặc mã liên kết mới trước khi đồng bộ.',
       );
     }
     if (device == null) {
+      final syncRows = await _local.readSyncRows();
+      if (syncRows.isNotEmpty) {
+        throw const _SyncFailure(
+          FirebaseSyncState.permissionError,
+          'Thiết bị này chưa được xác minh lại trong vault. Hãy dùng khóa '
+          'khôi phục hoặc mã liên kết mới trước khi đồng bộ.',
+        );
+      }
       final envelope = await _wrapVaultKey(identity, vaultKey);
       await _remote.writeDevice(
         account.uid,
@@ -794,19 +1336,28 @@ class FirebaseSyncEngine {
 
     final envelope = device.keyEnvelope;
     final wrappedBy = device.keyEnvelopeWrappedBy;
-    if (envelope != null && (wrappedBy == null || wrappedBy == identity.deviceId)) {
+    if (envelope != null) {
+      final wrapperId = wrappedBy ?? identity.deviceId;
+      final wrapperKey = wrapperId == identity.deviceId
+          ? identity.exchangePublicKey
+          : await _exchangePublicKeyFor(account, identity, wrapperId);
       final codec = VaultKeyEnvelopeCodec(random: _random);
-      final unwrapped = await codec.unwrap(
-        envelope: envelope,
-        ownExchangeKeyPair: identity.exchangeKeyPair,
-        otherExchangePublicKey: identity.exchangePublicKey,
-        info: _envelopeInfo(identity.vaultId, identity.deviceId),
-      );
-      if (!_bytesEqual(unwrapped, vaultKey)) {
-        throw const _SyncFailure(
-          FirebaseSyncState.cryptoError,
-          'Khóa vault trên thiết bị không khớp với khóa đã bọc trên Firestore.',
+      try {
+        final unwrapped = await codec.unwrap(
+          envelope: envelope,
+          ownExchangeKeyPair: identity.exchangeKeyPair,
+          otherExchangePublicKey: wrapperKey,
+          info: _envelopeInfo(identity.vaultId, identity.deviceId),
         );
+        if (!_bytesEqual(unwrapped, vaultKey)) {
+          throw const _SyncFailure(
+            FirebaseSyncState.cryptoError,
+            'Khóa vault trên thiết bị không khớp với khóa đã bọc trên '
+            'Firestore.',
+          );
+        }
+      } on SyncCryptoException catch (error) {
+        throw _SyncFailure(FirebaseSyncState.cryptoError, error.message);
       }
     }
     await _remote.writeDevice(
@@ -815,6 +1366,7 @@ class FirebaseSyncEngine {
       _deviceInfo(
         identity,
         createdAt: device.createdAt,
+        deviceName: device.deviceName,
         keyEnvelope: envelope,
         keyEnvelopeWrappedBy: device.keyEnvelopeWrappedBy,
       ),
@@ -822,16 +1374,160 @@ class FirebaseSyncEngine {
     return vaultKey;
   }
 
+  Future<SimplePublicKey> _exchangePublicKeyFor(
+    FirebaseSyncAccount account,
+    _DeviceIdentity identity,
+    String deviceId,
+  ) async {
+    final device =
+        await _remote.readDevice(account.uid, identity.vaultId, deviceId);
+    if (device == null || device.exchangePublicKey.isEmpty) {
+      throw const _SyncFailure(
+        FirebaseSyncState.cryptoError,
+        'Không tìm thấy thiết bị đã bọc khóa vault để kiểm tra.',
+      );
+    }
+    try {
+      return SimplePublicKey(
+        base64.decode(device.exchangePublicKey),
+        type: KeyPairType.x25519,
+      );
+    } on FormatException {
+      throw const _SyncFailure(
+        FirebaseSyncState.cryptoError,
+        'Khóa công khai của thiết bị đã bọc không hợp lệ.',
+      );
+    }
+  }
+
+  Future<_VaultAccess> _requireActiveVault() async {
+    if (!_config.isConfigured) {
+      throw const FirebaseSyncException(
+        'Bản dựng này chưa cấu hình Firebase.',
+      );
+    }
+    final account = await _auth.currentAccount();
+    if (account == null) {
+      throw const FirebaseSyncException('Chưa đăng nhập bằng Google.');
+    }
+    final identity = await _ensureIdentity();
+    try {
+      final vaultKey = await _resolveVaultKey(identity, account);
+      return _VaultAccess(
+        account: account,
+        identity: identity,
+        vaultKey: vaultKey,
+      );
+    } on _SyncFailure catch (failure) {
+      throw FirebaseSyncException(failure.message);
+    } on SyncCryptoException catch (error) {
+      throw FirebaseSyncException(error.message);
+    }
+  }
+
+  Future<void> _writeSelfDevice({
+    required FirebaseSyncAccount account,
+    required _DeviceIdentity identity,
+    required String vaultId,
+    required List<int> vaultKey,
+    String? deviceName,
+  }) async {
+    final existing =
+        await _remote.readDevice(account.uid, vaultId, identity.deviceId);
+    final now = _nowMillis();
+    final envelope =
+        await _wrapVaultKeyFor(identity, vaultKey, vaultId, identity.deviceId);
+    final name = deviceName != null && deviceName.trim().isNotEmpty
+        ? deviceName.trim()
+        : existing != null && existing.deviceName.trim().isNotEmpty
+            ? existing.deviceName
+            : 'Thiết bị ${identity.deviceId.substring(0, 6)}';
+    await _remote.writeDevice(
+      account.uid,
+      vaultId,
+      SyncDeviceInfo(
+        deviceId: identity.deviceId,
+        deviceName: name,
+        identityPublicKey: base64.encode(identity.identityPublicKey.bytes),
+        exchangePublicKey: base64.encode(identity.exchangePublicKey.bytes),
+        createdAt: existing?.createdAt ?? now,
+        lastSeenAt: now,
+        revokedAt: null,
+        keyEnvelope: envelope,
+        keyEnvelopeWrappedBy: identity.deviceId,
+      ),
+    );
+  }
+
+  Future<void> _rewrapActiveDevices({
+    required FirebaseSyncAccount account,
+    required _DeviceIdentity identity,
+    required List<int> vaultKey,
+  }) async {
+    final devices = await _remote.readDevices(account.uid, identity.vaultId);
+    final codec = VaultKeyEnvelopeCodec(random: _random);
+    for (final device in devices) {
+      if (device.revokedAt != null) continue;
+      try {
+        final otherKey = device.deviceId == identity.deviceId
+            ? identity.exchangePublicKey
+            : SimplePublicKey(
+                base64.decode(device.exchangePublicKey),
+                type: KeyPairType.x25519,
+              );
+        final envelope = await codec.wrap(
+          vaultKeyBytes: vaultKey,
+          ownExchangeKeyPair: identity.exchangeKeyPair,
+          otherExchangePublicKey: otherKey,
+          info: _envelopeInfo(identity.vaultId, device.deviceId),
+        );
+        await _remote.writeDevice(
+          account.uid,
+          identity.vaultId,
+          SyncDeviceInfo(
+            deviceId: device.deviceId,
+            deviceName: device.deviceName,
+            identityPublicKey: device.identityPublicKey,
+            exchangePublicKey: device.exchangePublicKey,
+            createdAt: device.createdAt,
+            lastSeenAt: device.lastSeenAt,
+            revokedAt: null,
+            keyEnvelope: envelope,
+            keyEnvelopeWrappedBy: identity.deviceId,
+          ),
+        );
+      } on FormatException {
+        continue;
+      } on SyncCryptoException {
+        continue;
+      }
+    }
+  }
+
   Future<Map<String, Object?>> _wrapVaultKey(
     _DeviceIdentity identity,
     List<int> vaultKey,
+  ) {
+    return _wrapVaultKeyFor(
+      identity,
+      vaultKey,
+      identity.vaultId,
+      identity.deviceId,
+    );
+  }
+
+  Future<Map<String, Object?>> _wrapVaultKeyFor(
+    _DeviceIdentity identity,
+    List<int> vaultKey,
+    String vaultId,
+    String targetDeviceId,
   ) {
     final codec = VaultKeyEnvelopeCodec(random: _random);
     return codec.wrap(
       vaultKeyBytes: vaultKey,
       ownExchangeKeyPair: identity.exchangeKeyPair,
       otherExchangePublicKey: identity.exchangePublicKey,
-      info: _envelopeInfo(identity.vaultId, identity.deviceId),
+      info: _envelopeInfo(vaultId, targetDeviceId),
     );
   }
 
@@ -841,13 +1537,16 @@ class FirebaseSyncEngine {
   SyncDeviceInfo _deviceInfo(
     _DeviceIdentity identity, {
     required int createdAt,
+    String? deviceName,
     Map<String, Object?>? keyEnvelope,
     String? keyEnvelopeWrappedBy,
   }) {
     final deviceId = identity.deviceId;
     return SyncDeviceInfo(
       deviceId: deviceId,
-      deviceName: 'Thiết bị ${deviceId.substring(0, 6)}',
+      deviceName: deviceName != null && deviceName.trim().isNotEmpty
+          ? deviceName.trim()
+          : 'Thiết bị ${deviceId.substring(0, 6)}',
       identityPublicKey: base64.encode(identity.identityPublicKey.bytes),
       exchangePublicKey: base64.encode(identity.exchangePublicKey.bytes),
       createdAt: createdAt,
@@ -1025,6 +1724,25 @@ class _DeviceIdentity {
   final SimplePublicKey exchangePublicKey;
   final String vaultId;
   final String? vaultKeyBase64;
+}
+
+class _VaultAccess {
+  const _VaultAccess({
+    required this.account,
+    required this.identity,
+    required this.vaultKey,
+  });
+
+  final FirebaseSyncAccount account;
+  final _DeviceIdentity identity;
+  final List<int> vaultKey;
+}
+
+class _ActiveLink {
+  const _ActiveLink({required this.vaultId, required this.link});
+
+  final String vaultId;
+  final SyncLinkInfo link;
 }
 
 class _PersistedState {

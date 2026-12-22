@@ -262,6 +262,9 @@ class SyncVaultInfo {
     required this.createdAt,
     required this.updatedAt,
     required this.createdByDeviceId,
+    this.recoveryKeyEnvelope,
+    this.recoveryKeyVersion,
+    this.recoveryKeyUpdatedAt,
   });
 
   final int schemaVersion;
@@ -272,6 +275,13 @@ class SyncVaultInfo {
   final int updatedAt;
   final String createdByDeviceId;
 
+  /// Envelope khóa vault được mã hóa bằng khóa khôi phục (không chứa plaintext).
+  final Map<String, Object?>? recoveryKeyEnvelope;
+  final int? recoveryKeyVersion;
+  final int? recoveryKeyUpdatedAt;
+
+  bool get hasRecoveryKey => recoveryKeyEnvelope != null;
+
   Map<String, Object?> toMap() => <String, Object?>{
         'schemaVersion': schemaVersion,
         'cryptoVersion': cryptoVersion,
@@ -280,6 +290,11 @@ class SyncVaultInfo {
         'createdAt': createdAt,
         'updatedAt': updatedAt,
         'createdByDeviceId': createdByDeviceId,
+        if (recoveryKeyEnvelope != null)
+          'recoveryKeyEnvelope': recoveryKeyEnvelope,
+        if (recoveryKeyVersion != null) 'recoveryKeyVersion': recoveryKeyVersion,
+        if (recoveryKeyUpdatedAt != null)
+          'recoveryKeyUpdatedAt': recoveryKeyUpdatedAt,
       };
 
   factory SyncVaultInfo.fromMap(Map<String, Object?> map) {
@@ -299,6 +314,7 @@ class SyncVaultInfo {
         'Tài liệu vault trên Firestore không hợp lệ.',
       );
     }
+    final recoveryEnvelope = map['recoveryKeyEnvelope'];
     return SyncVaultInfo(
       schemaVersion: schemaVersion.toInt(),
       cryptoVersion: cryptoVersion,
@@ -307,6 +323,11 @@ class SyncVaultInfo {
       createdAt: createdAt.toInt(),
       updatedAt: updatedAt.toInt(),
       createdByDeviceId: createdBy is String ? createdBy : '',
+      recoveryKeyEnvelope: recoveryEnvelope is Map<Object?, Object?>
+          ? _stringKeyed(recoveryEnvelope)
+          : null,
+      recoveryKeyVersion: (map['recoveryKeyVersion'] as num?)?.toInt(),
+      recoveryKeyUpdatedAt: (map['recoveryKeyUpdatedAt'] as num?)?.toInt(),
     );
   }
 }
@@ -382,6 +403,187 @@ class SyncDeviceInfo {
       keyEnvelopeWrappedBy: wrappedBy is String ? wrappedBy : null,
     );
   }
+}
+
+/// Yêu cầu liên kết thiết bị mới lưu trên Firestore (`links/{linkId}`).
+///
+/// Mã liên kết chỉ lưu dạng băm `codeHash`; plaintext mã chỉ hiển thị một lần
+/// trên thiết bị cũ. Thiết bị mới ghi public key + challenge, thiết bị cũ ký
+/// challenge bằng khóa riêng Ed25519 và bọc khóa vault cho thiết bị mới.
+class SyncLinkInfo {
+  const SyncLinkInfo({
+    required this.linkId,
+    required this.codeHash,
+    required this.createdByDeviceId,
+    required this.createdAt,
+    required this.expiresAt,
+    required this.attemptsLeft,
+    this.usedAt,
+    this.joinerDeviceId,
+    this.joinerDeviceName,
+    this.joinerIdentityPublicKey,
+    this.joinerExchangePublicKey,
+    this.challenge,
+    this.approverDeviceId,
+    this.signature,
+    this.encryptedKeyEnvelope,
+    this.approvedAt,
+  });
+
+  final String linkId;
+  final String codeHash;
+  final String createdByDeviceId;
+  final int createdAt;
+  final int expiresAt;
+  final int attemptsLeft;
+  final int? usedAt;
+  final String? joinerDeviceId;
+  final String? joinerDeviceName;
+  final String? joinerIdentityPublicKey;
+  final String? joinerExchangePublicKey;
+  final String? challenge;
+  final String? approverDeviceId;
+  final String? signature;
+  final Map<String, Object?>? encryptedKeyEnvelope;
+  final int? approvedAt;
+
+  SyncLinkInfo copyWith({
+    int? attemptsLeft,
+    int? usedAt,
+    String? joinerDeviceId,
+    String? joinerDeviceName,
+    String? joinerIdentityPublicKey,
+    String? joinerExchangePublicKey,
+    String? challenge,
+    String? approverDeviceId,
+    String? signature,
+    Map<String, Object?>? encryptedKeyEnvelope,
+    int? approvedAt,
+  }) {
+    return SyncLinkInfo(
+      linkId: linkId,
+      codeHash: codeHash,
+      createdByDeviceId: createdByDeviceId,
+      createdAt: createdAt,
+      expiresAt: expiresAt,
+      attemptsLeft: attemptsLeft ?? this.attemptsLeft,
+      usedAt: usedAt ?? this.usedAt,
+      joinerDeviceId: joinerDeviceId ?? this.joinerDeviceId,
+      joinerDeviceName: joinerDeviceName ?? this.joinerDeviceName,
+      joinerIdentityPublicKey:
+          joinerIdentityPublicKey ?? this.joinerIdentityPublicKey,
+      joinerExchangePublicKey:
+          joinerExchangePublicKey ?? this.joinerExchangePublicKey,
+      challenge: challenge ?? this.challenge,
+      approverDeviceId: approverDeviceId ?? this.approverDeviceId,
+      signature: signature ?? this.signature,
+      encryptedKeyEnvelope:
+          encryptedKeyEnvelope ?? this.encryptedKeyEnvelope,
+      approvedAt: approvedAt ?? this.approvedAt,
+    );
+  }
+
+  Map<String, Object?> toMap() => <String, Object?>{
+        'linkId': linkId,
+        'codeHash': codeHash,
+        'createdByDeviceId': createdByDeviceId,
+        'createdAt': createdAt,
+        'expiresAt': expiresAt,
+        'attemptsLeft': attemptsLeft,
+        'usedAt': usedAt,
+        'joinerDeviceId': joinerDeviceId,
+        'joinerDeviceName': joinerDeviceName,
+        'joinerIdentityPublicKey': joinerIdentityPublicKey,
+        'joinerExchangePublicKey': joinerExchangePublicKey,
+        'challenge': challenge,
+        'approverDeviceId': approverDeviceId,
+        'signature': signature,
+        'encryptedKeyEnvelope': encryptedKeyEnvelope,
+        'approvedAt': approvedAt,
+      };
+
+  factory SyncLinkInfo.fromMap(
+    String linkId,
+    Map<String, Object?> map,
+  ) {
+    final codeHash = map['codeHash'];
+    final createdByDeviceId = map['createdByDeviceId'];
+    final createdAt = map['createdAt'];
+    final expiresAt = map['expiresAt'];
+    final attemptsLeft = map['attemptsLeft'];
+    if (codeHash is! String ||
+        createdByDeviceId is! String ||
+        createdAt is! num ||
+        expiresAt is! num ||
+        attemptsLeft is! num) {
+      throw FirebaseSyncFormatException(
+        'Yêu cầu liên kết thiết bị không hợp lệ: $linkId.',
+      );
+    }
+    final envelope = map['encryptedKeyEnvelope'];
+    return SyncLinkInfo(
+      linkId: linkId,
+      codeHash: codeHash,
+      createdByDeviceId: createdByDeviceId,
+      createdAt: createdAt.toInt(),
+      expiresAt: expiresAt.toInt(),
+      attemptsLeft: attemptsLeft.toInt(),
+      usedAt: (map['usedAt'] as num?)?.toInt(),
+      joinerDeviceId: map['joinerDeviceId'] is String
+          ? map['joinerDeviceId']! as String
+          : null,
+      joinerDeviceName: map['joinerDeviceName'] is String
+          ? map['joinerDeviceName']! as String
+          : null,
+      joinerIdentityPublicKey: map['joinerIdentityPublicKey'] is String
+          ? map['joinerIdentityPublicKey']! as String
+          : null,
+      joinerExchangePublicKey: map['joinerExchangePublicKey'] is String
+          ? map['joinerExchangePublicKey']! as String
+          : null,
+      challenge:
+          map['challenge'] is String ? map['challenge']! as String : null,
+      approverDeviceId: map['approverDeviceId'] is String
+          ? map['approverDeviceId']! as String
+          : null,
+      signature:
+          map['signature'] is String ? map['signature']! as String : null,
+      encryptedKeyEnvelope: envelope is Map<Object?, Object?>
+          ? _stringKeyed(envelope)
+          : null,
+      approvedAt: (map['approvedAt'] as num?)?.toInt(),
+    );
+  }
+}
+
+/// Mã liên kết một lần trả về cho thiết bị cũ (plaintext chỉ hiện một lần).
+class FirebaseLinkCode {
+  const FirebaseLinkCode({
+    required this.linkId,
+    required this.code,
+    required this.expiresAt,
+    required this.attemptsLeft,
+  });
+
+  final String linkId;
+  final String code;
+  final int expiresAt;
+  final int attemptsLeft;
+}
+
+/// Yêu cầu đang chờ thiết bị cũ xác nhận trên thiết bị mới.
+class FirebaseLinkJoinRequest {
+  const FirebaseLinkJoinRequest({
+    required this.linkId,
+    required this.vaultId,
+    required this.expiresAt,
+    required this.attemptsLeft,
+  });
+
+  final String linkId;
+  final String vaultId;
+  final int expiresAt;
+  final int attemptsLeft;
 }
 
 /// Kết quả ghi một bản ghi lên Firestore.

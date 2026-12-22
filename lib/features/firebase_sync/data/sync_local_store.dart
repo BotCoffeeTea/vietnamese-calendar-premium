@@ -253,6 +253,18 @@ class FirebaseSyncLocalStore {
     await db.delete('firebase_sync_records');
   }
 
+  /// Xóa dữ liệu đồng bộ cục bộ khi xóa tài khoản (giữ dữ liệu ứng dụng).
+  Future<void> clearLocalSyncData() async {
+    final db = await _database.database;
+    await db.delete('firebase_sync_records');
+    await db.delete('firebase_sync_history');
+    await db.delete(
+      'conflict_records',
+      where: 'entity_type = ?',
+      whereArgs: <Object?>[_conflictEntityType],
+    );
+  }
+
   Future<SyncHistoryEntry> addHistory({
     required String recordId,
     required String recordType,

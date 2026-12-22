@@ -58,6 +58,22 @@ class FirebaseGoogleAccountGateway implements GoogleAccountGateway {
     await FirebaseAuth.instance.signOut();
   }
 
+  @override
+  Future<void> deleteAccount() async {
+    if (!_config.isConfigured) return;
+    await FirebaseBootstrap.ensureInitialized(_config);
+    final user = FirebaseAuth.instance.currentUser;
+    try {
+      await _googleSignIn().signOut();
+    } catch (_) {
+      // Vẫn xóa tài khoản Firebase nếu plugin Google Sign-In lỗi.
+    }
+    if (user != null) {
+      await user.delete();
+    }
+    await FirebaseAuth.instance.signOut();
+  }
+
   GoogleSignIn _googleSignIn() {
     final serverClientId = _config.serverClientId;
     return GoogleSignIn(

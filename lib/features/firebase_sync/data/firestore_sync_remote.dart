@@ -42,6 +42,17 @@ class FirestoreSyncRemote implements FirebaseSyncRemote {
   }
 
   @override
+  Future<List<String>> listVaultIds(String uid) async {
+    final db = await _db();
+    final snapshot = await db
+        .collection('users')
+        .doc(uid)
+        .collection('vaults')
+        .get();
+    return snapshot.docs.map((doc) => doc.id).toList(growable: false);
+  }
+
+  @override
   Future<SyncVaultInfo?> readVault(String uid, String vaultId) async {
     final db = await _db();
     final snapshot = await _vaultRef(db, uid, vaultId).get();
@@ -74,6 +85,20 @@ class FirestoreSyncRemote implements FirebaseSyncRemote {
     final data = snapshot.data();
     if (!snapshot.exists || data == null) return null;
     return SyncDeviceInfo.fromMap(_plain(data));
+  }
+
+  @override
+  Future<List<SyncDeviceInfo>> readDevices(
+    String uid,
+    String vaultId,
+  ) async {
+    final db = await _db();
+    final snapshot = await _vaultRef(db, uid, vaultId).collection('devices').get();
+    final devices = <SyncDeviceInfo>[];
+    for (final doc in snapshot.docs) {
+      devices.add(SyncDeviceInfo.fromMap(_plain(doc.data())));
+    }
+    return devices;
   }
 
   @override
@@ -147,5 +172,72 @@ class FirestoreSyncRemote implements FirebaseSyncRemote {
       },
       SetOptions(merge: true),
     );
+  }
+
+  @override
+  Future<void> writeLink(
+    String uid,
+    String vaultId,
+    SyncLinkInfo link,
+  ) async {
+    final db = await _db();
+    await _vaultRef(db, uid, vaultId)
+        .collection('links')
+        .doc(link.linkId)
+        .set(link.toMap());
+  }
+
+  @override
+  Future<SyncLinkInfo?> readLink(
+    String uid,
+    String vaultId,
+    String linkId,
+  ) async {
+    final db = await _db();
+    final snapshot = await _vaultRef(db, uid, vaultId)
+        .collection('links')
+        .doc(linkId)
+        .get();
+    final data = snapshot.data();
+    if (!snapshot.exists || data == null) return null;
+    return SyncLinkInfo.fromMap(linkId, _plain(data));
+  }
+
+  @override
+  Future<List<SyncLinkInfo>> readLinks(String uid, String vaultId) async {
+    final db = await _db();
+    final snapshot = await _vaultRef(db, uid, vaultId).collection('links').get();
+    final links = <SyncLinkInfo>[];
+    for (final doc in snapshot.docs) {
+      links.add(SyncLinkInfo.fromMap(doc.id, _plain(doc.data())));
+    }
+    return links;
+  }
+
+  @override
+  Future<void> deleteUserData(String uid) async {
+    final db = await _db();
+    final vaults = await db
+        .collection('users')
+        .doc(uid)
+        .collection('vaults')
+        .get();
+    for (final vaultDoc in vaults.docs) {
+      for (final subcollection in const <String>[
+        'devices',
+        'records',
+        'syncMetadata',
+        'links',
+      ]) {
+        final docs = await vaultDoc.reference.collection(subcollection).get();
+        for (final doc in docs.docs) {
+          await doc.reference.delete();
+        }
+      }
+      await vaultDoc.reference.delete();
+    }
+    final userRef = db.collection('users').doc(uid);
+    final userSnapshot = await userRef.get();
+    if (userSnapshot.exists) await userRef.delete();
   }
 }
