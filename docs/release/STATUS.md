@@ -1,12 +1,13 @@
 # Trạng thái triển khai
 
-Cập nhật theo trạng thái mã nguồn tại commit `ca46645` trên nhánh `main`.
-CI `#31` thành công trên commit đó: Flutter analyze + 68 test Flutter (63 test cũ
-+ 5 test mới cho xuất hành/hướng Tài Thần, Hỷ Thần) và 13 test backend. Trước đó
-CI `#29` xác nhận 59 test Flutter + 4 test văn khấn riêng/nhóm tra cứu, và CI
-`#27` xác nhận 59 test Flutter và 13 test backend cho bước lịch pháp/golden.
-CI `#22`–`#26` trước đó xác nhận 47 test Flutter, Firebase sync và chuỗi sửa
-lỗi biên dịch của kho lịch pháp.
+Cập nhật theo trạng thái mã nguồn tại commit `c0c8ab5` trên nhánh `main`.
+CI `#36` thành công trên commit đó: Flutter analyze + 70 test Flutter (68 test
+cũ + 2 test mới cho XChaCha20-Poly1305/UUID/tombstone và nhắc việc) và 13 test
+backend. Firebase Emulator `#4` thành công trên commit đó: smoke test Auth +
+Firestore Emulator. Trước đó CI `#35` và Firebase Emulator `#3` thành công trên
+`398c305` (cùng mã chức năng), CI `#31` xác nhận 68 test Flutter cho xuất hành,
+CI `#29` xác nhận 63 test Flutter cho văn khấn, và CI `#27` xác nhận 59 test
+Flutter + 13 test backend cho lịch pháp/golden.
 Android Build `#5` trên `04f2301` đã thành công; chưa build lại APK/AAB kể từ
 khi thêm plugin Firebase. iOS Build `#1` trên `0f0ac7b` là bản iOS đã xác minh;
 iOS Build `#2` trên `04f2301` thất bại trước khi chạy do runner macOS không
@@ -19,10 +20,11 @@ nhận job (lỗi hạ tầng).
 | Repository, nhánh, quyền truy cập | DONE | Repo công khai `BotCoffeeTea/vietnamese-calendar-premium`; nhánh `main`; mã nguồn kiểm chứng ở commit `2b01eda`. |
 | Kiến trúc, tài liệu kỹ thuật | DONE | `docs/architecture/*`, `docs/calendar/*`, `docs/security/*`, `docs/sync/FIRESTORE_SYNC.md`, `docs/auth/GOOGLE_SIGN_IN.md`, `docs/migration/CLOUDFLARE_TO_FIREBASE.md`, `docs/testing/ANDROID_IOS_SYNC_TESTS.md`, `docs/database/DATABASE.md`. |
 | Flutter analyze | DONE | CI `#22` thành công; chỉ còn info/warning không chặn. |
-| Unit + widget tests | DONE | 47 test Flutter pass trong CI `#22`: 36 test trước (Calendar Engine, Can Chi, tiết khí, lịch vạn niên, ngày lễ, lặp năm nhuần, SQLite, sao lưu, 100 bài văn khấn, thời tiết, E2EE sync Cloudflare, smoke test giao diện) + 11 test đồng bộ Firebase (`test/firebase_sync_test.dart`). |
-| Backend syntax + API tests | DONE | CI `#22` job `backend-test` thành công: 13 test (`node --test`) cho xác thực đầu vào và Worker API với D1 giả. Chưa chạy trên D1 thật. |
-| Đăng nhập Google + Firebase Auth | PARTIAL | Mã nguồn + test với cổng đăng nhập giả trong CI `#22` (chưa đăng nhập, hủy đăng nhập, đăng xuất, lỗi xác thực, thiếu cấu hình). Cần Firebase project, OAuth client Android/iOS, SHA fingerprint và kiểm thử hộp thoại Google trên thiết bị thật. |
-| Đồng bộ Firestore E2EE | PARTIAL | Sync Engine hai chiều + mã hóa AES-256-GCM theo bản ghi (AAD gắn vault/record/loại/schema) + bọc khóa vault X25519/HKDF + hợp nhất ba chiều theo trường + lịch sử xung đột/khôi phục + tombstone + nhập vault Cloudflare cũ: 11 test pass trong CI `#22` với Firestore giả. Chưa chạy Firebase Emulator, chưa deploy Firestore thật, chưa kiểm thử hai thiết bị thật. |
+| Unit + widget tests | DONE | 70 test Flutter pass trong CI `#36` (trong đó 13 test đồng bộ Firebase trong `test/firebase_sync_test.dart`, gồm mã hóa AES-256-GCM/XChaCha20-Poly1305, UUID/tombstone, nhắc việc, xung đột/khôi phục, nhập vault Cloudflare cũ và cấu hình emulator) + 13 test backend. |
+| Backend syntax + API tests | DONE | CI `#36` job `backend-test` thành công: 13 test (`node --test`) cho xác thực đầu vào và Worker API với D1 giả. Chưa chạy trên D1 thật. |
+| Đăng nhập Google + Firebase Auth | PARTIAL | Mã nguồn + test với cổng đăng nhập giả (chưa đăng nhập, hủy đăng nhập, đăng xuất, lỗi xác thực, thiếu cấu hình) và chế độ Firebase Emulator (Auth emulator tạo tài khoản/đăng nhập lại, kiểm tra UID ổn định trong Firebase Emulator `#4`). Cần Firebase project, OAuth client Android/iOS, SHA fingerprint và kiểm thử hộp thoại Google trên thiết bị thật. |
+| Đồng bộ Firestore E2EE | DONE (mức lõi) | Sync Engine hai chiều cho sự kiện/lịch (`calendar_events` + `personal_events`), nhắc việc (`reminders`), ghi chú, yêu thích, lịch sử đọc và cài đặt; mã hóa từng bản ghi AES-256-GCM hoặc XChaCha20-Poly1305 (AAD gắn vault/record/loại/schema) + UUID/tombstone + bọc khóa vault X25519/HKDF (Ed25519 lưu khóa danh tính) + hợp nhất ba chiều theo trường + lịch sử xung đột/khôi phục + tombstone + nhập vault Cloudflare cũ; 13 test pass trong CI `#36` với Firestore giả. Firebase Emulator `#4` smoke test Auth + Firestore Emulator pass (đúng đường dẫn `users/{uid}/vaults/{vaultId}/records/{recordId}` và trường bản mã). Chưa deploy Firestore thật, chưa kiểm thử hộp thoại Google thật hay đồng bộ hai thiết bị Android/iOS thật. |
+| Firebase Emulator (Auth + Firestore) | DONE (mức lõi) | `firebase.json`, cấu hình `FIREBASE_USE_EMULATOR`/host/port trong `FirebaseClientConfig`, `FirebaseBootstrap` gọi `useAuthEmulator` + `useFirestoreEmulator`; workflow `firebase-emulator.yml` chạy smoke test Auth (tạo/đăng nhập lại, UID ổn định) và Firestore (ghi/đọc/xóa bản ghi theo đường dẫn ứng dụng): chạy `#4` thành công. Chưa chạy Google Sign-In thật trên emulator/thiết bị. |
 | Khóa khôi phục / liên kết thiết bị mới / thu hồi từ UI | NOT STARTED | Thuộc bước roadmap kế tiếp; hiện `SyncEngine` chỉ đọc `revokedAt` của thiết bị. Vault đã có mà thiết bị chưa có khóa vault → trạng thái “Lỗi mã hóa/giải mã”. |
 | Android APK + AAB | DONE (bản cũ) | Android Build `#5` thành công trên `04f2301`, artifact `lich-viet-apk` 25.7 MB (sha256 `f3a4b8d7bfa8e348ac663e6f4ce57bde3acc00fc9de4edeb6c67da6cd6aaaa1f`) và `lich-viet-aab` 26 MB (sha256 `42c51a5c17040a465ef42b9d3591b9f4ae7e662a4fece7699feb940a9a24c9ad`): <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/50807724097> Chưa build lại sau khi thêm Firebase/Google Sign-In. |
 | iOS build (không mã hóa ký) | PARTIAL | iOS Build `#1` trên `0f0ac7b` thành công, artifact `lich-viet-ios-app` 23.7 MB: <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/50785296662>. iOS Build `#2` trên `04f2301` thất bại trước khi chạy: runner không nhận job / lỗi hạ tầng: <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/50807853403> Chưa có build iOS nào trên mã từ `951d69b` trở về sau (gồm plugin Firebase). |
@@ -42,7 +44,7 @@ nhận job (lỗi hạ tầng).
 | Vị trí tự động | PARTIAL | `geolocator` + quyền manifest/Info.plist đã cấu hình; chưa kiểm thử permission flow trên thiết bị. |
 | Đồng bộ Cloudflare cũ | PARTIAL | Giữ nguyên mã cũ; Worker kiểm tra thành viên vault + 13 test backend pass trong CI `#22`. Chưa deploy Worker/D1 thật; `fetchLegacyPayload()` mới chỉ kiểm tra gián tiếp qua luồng nhập với nguồn giả. |
 | Cloudflare Worker/D1 | BLOCKED (triển khai) | Code + migration + test với D1 giả; cần tài khoản Cloudflare và `database_id` thật. Repo không chứa credentials. |
-| Firebase Security Rules + App Check | NOT STARTED | Thuộc bước roadmap kế tiếp; chưa có `firestore.rules` hay test Emulator. |
+| Firebase Security Rules + App Check | NOT STARTED | Thuộc bước roadmap kế tiếp; chưa có `firestore.rules`; workflow `firebase-emulator.yml` đã sẵn sàng để bổ sung test Security Rules/App Check. |
 | Android/iOS signing phát hành | BLOCKED | Chưa có keystore/certificate/provisioning; APK/AAB trước đây dùng debug signing; iOS build là bản không mã hóa ký. |
 | GitHub Release | NOT STARTED | Workflow `release.yml` có sẵn nhưng chưa tạo tag `v1.0.0`/release vì chưa có phê duyệt phát hành. |
 | Integration test trên thiết bị | NOT RUN | Đã viết `integration_test/app_test.dart`; CI hiện chạy unit/widget trên Linux. |
@@ -51,17 +53,17 @@ nhận job (lỗi hạ tầng).
 ## Ghi chú từ build
 
 - Android build trước đây thành công với `minSdk 24`, `compileSdk 36`, Kotlin plugin `2.2.20`.
-- Đã thêm `firebase_core ^4.15.2`, `firebase_auth ^6.7.1`, `cloud_firestore ^6.10.2`, `google_sign_in ^6.3.0`; CI `#22` đã chạy `flutter pub get`, `flutter analyze` và 47 test trên các phiên bản này. Chưa build APK/AAB/iOS lại kể từ đó.
-- Android/iOS không dùng Gradle plugin `google-services`; Firebase khởi tạo từ Dart bằng `--dart-define-from-file=firebase_config.json` (xem `firebase_config.example.json`).
+- Đã thêm `firebase_core ^4.15.2`, `firebase_auth ^6.7.1`, `cloud_firestore ^6.10.2`, `google_sign_in ^6.3.0`; CI `#36` đã chạy `flutter pub get`, `flutter analyze` và 70 test trên các phiên bản này; Firebase Emulator `#3`/`#4` đã chạy smoke test Auth + Firestore. Chưa build APK/AAB/iOS lại kể từ đó.
+- Android/iOS không dùng Gradle plugin `google-services`; Firebase khởi tạo từ Dart bằng `--dart-define-from-file=firebase_config.json` (xem `firebase_config.example.json`); có thể chạy với Firebase Emulator bằng `FIREBASE_USE_EMULATOR=true` (xem `firebase.json` và `docs/architecture/FIREBASE_ARCHITECTURE.md`).
 - Android có cảnh báo NDK 26.3 trong khi một số plugin khuyến nghị NDK 27.0.12077973; build vẫn thành công. Có thể nâng `ndkVersion` lên 27.0.12077973 trong bước bootstrap nếu muốn hết cảnh báo.
 - Format check trong CI đang ở chế độ báo cáo (`continue-on-error`), không chặn build; CI `#22` có annotation lỗi không chặn ở bước `Format check (report only)` (exit code 1). Nên chạy `dart format lib test integration_test` trước khi phát hành chính thức.
 - iOS build không có mã hóa ký; chưa thể phát hành App Store nếu chưa có certificate/provisioning. Nếu dùng App Store và giữ Google Sign-In, cần kiểm tra Guideline 4.8 về “Sign in with Apple”.
 
 ## Việc còn lại
 
-1. Triển khai Worker + D1 thật (Cloudflare) và Firebase project thật; chạy end-to-end trên hai thiết bị thật.
+1. Triển khai Worker + D1 thật (Cloudflare) và Firebase project thật; chạy end-to-end trên hai thiết bị thật; kiểm thử hộp thoại Google Sign-In thật và xác nhận đồng bộ Android/iOS trước khi xóa mã Cloudflare.
 2. Bước roadmap kế tiếp: quản lý thiết bị, khóa khôi phục, liên kết thiết bị mới, thu hồi từ UI, xóa tài khoản.
-3. Bước roadmap kế tiếp: `firestore.rules`, Firebase App Check và test bằng Firebase Emulator Suite trong CI.
+3. Bước roadmap kế tiếp: `firestore.rules`, Firebase App Check và test bằng Firebase Emulator Suite trong CI (đã có sẵn workflow `firebase-emulator.yml`).
 4. Build lại Android APK/AAB và iOS trên mã có plugin Firebase để xác nhận biên dịch.
 5. Bổ sung chứng minh sở hữu khóa riêng khi đăng ký/đăng nhập và chữ ký cho thao tác đồng bộ.
 6. Hiệu đính văn hóa/ngôn ngữ 100 bài văn khấn và đối chiếu nguồn in cụ thể (đã có `docs/content/*`, nguồn người dùng cung cấp chưa đối chiếu); bổ sung bài cho nhóm Thanh Minh/Đoan Ngọ nếu có nguồn; đưa bài riêng vào đồng bộ Firestore E2EE nếu muốn dùng đa thiết bị; bổ sung sao tốt/xấu, 28 Tú và xác minh thuật toán giờ xuất hành Lý Thuần Phong nếu có nguồn đã kiểm chứng.
