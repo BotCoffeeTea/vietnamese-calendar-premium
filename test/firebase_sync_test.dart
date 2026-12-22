@@ -1959,7 +1959,8 @@ void main() {
         remote.devices[vaultKey]![deviceB]!.keyEnvelope,
       );
       final envelopeC = remote.devices[vaultKey]![deviceC]!.keyEnvelope;
-      final wrappedByC = remote.devices[vaultKey]![deviceC]!.keyEnvelopeWrappedBy;
+      final wrappedByC =
+          remote.devices[vaultKey]![deviceC]!.keyEnvelopeWrappedBy;
 
       await a.engine.rotateVaultKey();
 
