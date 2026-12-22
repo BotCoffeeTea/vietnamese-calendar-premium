@@ -68,6 +68,39 @@ nguồn hiện ghi **tên tài liệu truyền thống**, chưa đối chiếu b
   tính Tú cho từng ngày; màn hình chi tiết ngày hiển thị danh mục 28 Tú và ghi
   rõ trạng thái này. Không nhầm với 28 sao trong Tử Vi Đẩu Số.
 
+## Giờ xuất hành và hướng Tài Thần, Hỷ Thần
+
+- Dữ liệu: `assets/data/lich_phap/xuat_hanh.json` (nguồn trong
+  `assets/data/lich_phap/sources.json`, đã thêm nguồn `ly_thuan_phong`).
+- Bốn hệ thống được tách riêng trong dữ liệu và trong thẻ “Xuất hành” của màn
+  hình chi tiết ngày:
+  1. **Giờ hoàng đạo / hắc đạo**: bảng 12 giờ theo địa chi ngày đã có (6 giờ
+     hoàng đạo, 6 giờ hắc đạo); giao diện hiển thị đủ 12 giờ và ghi tên hệ
+     thống.
+  2. **Giờ xuất hành sáu trạng thái**: Đại An (大安), Lưu Niên (流連), Tốc Hỷ
+     (速喜), Xích Khẩu (赤口), Tiểu Cát (小吉), Không Vong (空亡). Mỗi trạng
+     thái có ý nghĩa, quan niệm tốt/xấu, cách tính, chu kỳ, việc phù hợp, nguồn,
+     độ tin cậy và ghi chú dị bản. **Chưa xác minh thuật toán Lý Thuần Phong**:
+     `status = unverified`, giao diện ghi “Chưa xác minh thuật toán”; không gán
+     trạng thái cho giờ cụ thể và không tự tạo công thức.
+  3. **Hướng Tài Thần theo thiên can ngày**: bảng 10 can (Giáp → Quý), mỗi
+     hướng có ý nghĩa, quan niệm, cách tính, chu kỳ, việc phù hợp, nguồn.
+  4. **Hướng Hỷ Thần theo thiên can ngày**: bảng 10 can, cùng đủ trường như
+     hướng Tài Thần.
+- Bảng hướng trong `xuat_hanh.json` khớp với bảng `AlmanacRules` hiện có; test
+  kiểm tra cho đủ 10 can.
+- Hệ quy chiếu: hướng la bàn truyền thống theo 8 phương, tra theo thiên can
+  ngày; không phải hướng theo bản đồ hay GPS. Giao diện ghi rõ can ngày và hệ
+  quy chiếu.
+- Giao diện hiển thị tên hệ thống, trạng thái dữ liệu, ghi chú tham khảo; ghi
+  rõ hướng Tài Thần/Hỷ Thần không thay cho giờ tốt và không thay thế an toàn
+  giao thông, thời tiết, sức khỏe hay lịch trình thực tế.
+- Tra cứu xuất hành theo 7 mục đích: Cầu tài, Cầu hỷ, Công việc, Gặp đối tác,
+  Đi xa, Khai trương, Nhập trạch; kết quả hiển thị giờ hoàng đạo hôm nay,
+  hướng phù hợp (nếu có), ghi chú tham khảo và nguồn theo từng bảng.
+- Test: `test/xuat_hanh_test.dart` kiểm tra 4 hệ thống, 6 trạng thái, 20 hướng
+  khớp `AlmanacRules`, 7 mục đích và việc không tự tạo công thức.
+
 ## Màn hình chi tiết ngày
 
 `lib/features/calendar/presentation/day_detail_content.dart` có thẻ “Lớp lịch

@@ -49,3 +49,4 @@ flutter:
     - assets/data/lich_phap/truc.json
     - assets/data/lich_phap/nhi_thap_bat_tu.json
     - assets/data/lich_phap/sao.json
+    - assets/data/lich_phap/xuat_hanh.json

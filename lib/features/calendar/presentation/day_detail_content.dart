@@ -13,6 +13,7 @@ import '../domain/solar_date.dart';
 import '../domain/vietnam_calendar_engine.dart';
 import '../../events/domain/event_models.dart';
 import '../../events/domain/event_occurrence.dart';
+import 'xuat_hanh_card.dart';
 
 class DayDetailContent extends ConsumerWidget {
   const DayDetailContent({
@@ -100,49 +101,6 @@ class DayDetailContent extends ConsumerWidget {
                     ),
                 ],
               ),
-              const SizedBox(height: 18),
-              Text(
-                'Giờ hoàng đạo',
-                style: theme.textTheme.titleMedium,
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final hour in almanac.auspiciousHours)
-                    _SoftChip(
-                      label: '${hour.branchName} • ${hour.timeRange}',
-                      color: scheme.secondaryContainer,
-                      foreground: scheme.onSecondaryContainer,
-                    ),
-                ],
-              ),
-              const SizedBox(height: 18),
-              Text(
-                'Hướng xuất hành',
-                style: theme.textTheme.titleMedium,
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: _InfoTile(
-                      label: almanac.hyThan.name,
-                      value: almanac.hyThan.direction,
-                      icon: Icons.explore_outlined,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _InfoTile(
-                      label: almanac.taiThan.name,
-                      value: almanac.taiThan.direction,
-                      icon: Icons.savings_outlined,
-                    ),
-                  ),
-                ],
-              ),
               const SizedBox(height: 14),
               Text(
                 almanac.disclaimer,
@@ -153,6 +111,8 @@ class DayDetailContent extends ConsumerWidget {
             ],
           ),
         ),
+        const SizedBox(height: 18),
+        XuatHanhCard(date: date),
         const SizedBox(height: 18),
         SurfaceCard(
           child: Column(

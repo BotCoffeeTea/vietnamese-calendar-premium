@@ -15,10 +15,16 @@
       "note": "Tên tài liệu lịch pháp truyền thống; chưa đối chiếu bản in hay bản dịch cụ thể trong bản này."
     },
     {
+      "id": "ly_thuan_phong",
+      "title": "Lý Thuần Phong – hệ giờ xuất hành sáu trạng thái (truyền thống)",
+      "kind": "traditional_rule",
+      "note": "Tên hệ thống giờ xuất hành sáu trạng thái được dùng phổ biến trong lịch truyền thống; bản này ghi nhận tên sáu trạng thái và ý nghĩa tham khảo, chưa xác minh thuật toán/mốc khởi đầu và chưa đối chiếu bản in cụ thể."
+    },
+    {
       "id": "lich_phap_vn",
       "title": "Quy tắc lịch pháp Việt Nam (truyền thống)",
       "kind": "traditional_rule",
-      "note": "Tháng lệnh theo tiết khí, 12 thần ngày hoàng đạo/hắc đạo, Nguyệt Phá, Tuế Phá, Tam Sát, Thiên Mã: quy tắc phổ biến trong lịch vạn niên Việt Nam; chưa đối chiếu bản in cụ thể."
+      "note": "Tháng lệnh theo tiết khí, 12 thần ngày hoàng đạo/hắc đạo, Nguyệt Phá, Tuế Phá, Tam Sát, Thiên Mã, giờ hoàng đạo/hắc đạo và hướng Tài Thần/Hỷ Thần: quy tắc phổ biến trong lịch vạn niên Việt Nam; chưa đối chiếu bản in cụ thể."
     }
   ],
   "licenseStatus": "Tự biên soạn từ tên gọi và quy tắc truyền thống, chưa đối chiếu bản in; xem docs/calendar/LICH_PHAP.md."

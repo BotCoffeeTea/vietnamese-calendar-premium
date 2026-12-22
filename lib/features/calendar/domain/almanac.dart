@@ -236,6 +236,12 @@ class AlmanacRules {
     ),
   ];
 
+  static String hyThanDirectionForCan(int canIndex) =>
+      _hyThanDirections[canIndex % 10];
+
+  static String taiThanDirectionForCan(int canIndex) =>
+      _taiThanDirections[canIndex % 10];
+
   static AlmanacInfo build({
     required SolarDate solar,
     required LunarDate lunar,
@@ -277,11 +283,11 @@ class AlmanacRules {
       hours: hours,
       hyThan: DirectionInfo(
         name: 'Hỷ thần',
-        direction: _hyThanDirections[dayCanChi.canIndex],
+        direction: hyThanDirectionForCan(dayCanChi.canIndex),
       ),
       taiThan: DirectionInfo(
         name: 'Tài thần',
-        direction: _taiThanDirections[dayCanChi.canIndex],
+        direction: taiThanDirectionForCan(dayCanChi.canIndex),
       ),
       disclaimer: almanacDisclaimer,
       monthBranchByTietKhi: CanChi.chis[monthBranchTietKhi % 12],

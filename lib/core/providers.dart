@@ -4,6 +4,7 @@ import '../features/calendar/domain/calendar_view_mode.dart';
 import '../features/calendar/domain/lich_phap_catalog.dart';
 import '../features/calendar/domain/lich_phap_engine.dart';
 import '../features/calendar/domain/solar_date.dart';
+import '../features/calendar/domain/xuat_hanh.dart';
 import '../features/events/data/event_repository.dart';
 import '../features/events/data/reminder_scheduler.dart';
 import '../features/events/domain/event_models.dart';
@@ -129,6 +130,10 @@ final lichPhapDayProvider =
     FutureProvider.family<LichPhapDayInfo, SolarDate>((ref, date) async {
   final catalog = await ref.watch(lichPhapCatalogProvider.future);
   return LichPhapDayInfo.compute(solar: date, catalog: catalog);
+});
+
+final xuatHanhCatalogProvider = FutureProvider<XuatHanhCatalog>((ref) async {
+  return XuatHanhCatalog.load();
 });
 
 final calendarViewModeProvider =

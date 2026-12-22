@@ -7,6 +7,12 @@
 - Phân loại ngày tốt/xấu theo Trực (tham khảo).
 - 6 giờ hoàng đạo theo bảng 12 giờ phụ thuộc địa chi ngày.
 - Hướng Hỷ thần và Tài thần theo thiên can ngày.
+- Bốn hệ thống xuất hành được tách riêng trong thẻ “Xuất hành” của màn hình
+  chi tiết ngày: giờ hoàng đạo/hắc đạo (bảng 12 giờ), giờ xuất hành sáu trạng
+  thái (chỉ ý nghĩa tham khảo, chưa xác minh thuật toán Lý Thuần Phong, chưa
+  gán cho giờ cụ thể), hướng Tài Thần và hướng Hỷ Thần theo thiên can ngày;
+  kèm tra cứu theo 7 mục đích và nguồn theo từng bảng. Xem
+  `docs/calendar/LICH_PHAP.md`.
 - Can Chi ngày, tháng, năm.
 
 ## Thông tin chưa triển khai
@@ -14,6 +20,9 @@
 - Sao tốt/xấu chi tiết theo từng ngày: chưa có bộ dữ liệu đã kiểm chứng, nên
   ứng dụng không hiển thị để tránh tạo cảm giác chính xác giả.
 - Hướng Hạc thần: chưa đưa vào vì bảng nguồn không thống nhất.
+- Thuật toán giờ xuất hành sáu trạng thái Lý Thuần Phong: chưa xác minh nên
+  chỉ hiển thị tên, ý nghĩa và ghi rõ “chưa xác minh”; không gán trạng thái
+  cho giờ cụ thể.
 - Các bảng theo tuổi, theo việc chuyên sâu: chưa triển khai.
 
 ## Ghi chú tín ngưỡng
