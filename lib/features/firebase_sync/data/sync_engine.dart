@@ -1346,6 +1346,7 @@ class FirebaseSyncEngine {
     }
     for (final row in (await _local.readSyncRows(vaultId)).values) {
       if (row.revision > maxRevision) maxRevision = row.revision;
+      if (row.updatedAt > maxUpdatedAt) maxUpdatedAt = row.updatedAt;
     }
     await _remote.writeSyncMetadata(
       account.uid,
