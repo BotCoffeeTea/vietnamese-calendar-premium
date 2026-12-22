@@ -117,11 +117,21 @@ hay chưa), khóa khôi phục, mã liên kết, sao lưu/phục hồi (mở `Ba
   `encryptedKeyEnvelope`, `approvedAt`. Thiết bị mới kiểm tra chữ ký bằng public
   key của thiết bị cũ (chưa bị thu hồi), giải bọc khóa, đăng ký thiết bị và đánh
   dấu `usedAt`; `deviceId` một mình không đủ xác thực.
-- **Thu hồi thiết bị**: đánh dấu `revokedAt` trên thiết bị khác, bọc lại envelope
-  cho các thiết bị còn lại. Thiết bị bị thu hồi nhận `permissionError` khi đồng
-  bộ (kể cả sau khi offline rồi online lại); nếu thiếu tài liệu thiết bị mà local
-  còn trạng thái đồng bộ thì không tự đăng ký lại, phải xác minh mới bằng khóa
-  khôi phục hoặc mã liên kết.
+- **Thu hồi thiết bị**: đánh dấu `revokedAt` trên thiết bị khác rồi tự động xoay
+  khóa vault (khóa 256-bit mới, mã hóa lại toàn bộ bản ghi, bọc envelope mới chỉ
+  cho các thiết bị chưa bị thu hồi, tăng `keyEnvelopeVersion`, lưu lịch sử
+  `source: 'rotation'`). Thiết bị bị thu hồi chỉ còn khóa cũ trong Secure
+  Storage và envelope cũ trên Firestore nên không giải mã được các bản ghi mới;
+  nó nhận `permissionError` khi đồng bộ (kể cả sau khi offline rồi online lại)
+  và không ghi đè được khóa/envelope vì `_resolveVaultKey` chặn trước khi ghi;
+  nếu thiếu tài liệu thiết bị mà local còn trạng thái đồng bộ thì không tự đăng
+  ký lại, phải xác minh mới bằng khóa khôi phục hoặc mã liên kết (nhận khóa
+  mới). Mất mạng giữa chừng giữ dữ liệu local, journal xoay khóa còn lại và lần
+  đồng bộ sau tự hoàn tất. Thiết bị mới liên kết bằng mã liên kết nhận khóa mới
+  trực tiếp; thiết bị mới khôi phục bằng khóa khôi phục nhận khóa mới nếu khóa
+  khôi phục được tạo/đổi sau khi xoay (vì `recoveryKeyEnvelope` không tự bọc
+  lại). Giới hạn: chữ ký Ed25519 chưa được Firestore Rules xác minh phía máy
+  chủ.
 - **Đổi khóa khôi phục / thu hồi** dùng lại envelope có thể được thiết bị khác
   bọc (`keyEnvelopeWrappedBy`); khi đồng bộ, thiết bị giải bọc bằng public key
   của thiết bị đã bọc để kiểm tra khóa vault local.
@@ -153,10 +163,12 @@ hay chưa), khóa khôi phục, mã liên kết, sao lưu/phục hồi (mở `Ba
   journal đang có thay vì tạo khóa khác. Dữ liệu local không bị mất.
 - Giới hạn: chỉ một luồng xoay khóa từ một thiết bị (không có khóa phân tán
   giữa nhiều thiết bị); `recoveryKeyEnvelope` không được bọc lại vì không có
-  plaintext khóa khôi phục — nên tạo/đổi khóa khôi phục mới sau khi xoay (khóa
-  khôi phục cũ chỉ mở được khóa vault trước đó); trong lúc xoay khóa dở dang,
-  thiết bị khác có thể gặp lỗi mã hóa tạm thời tới khi xoay xong; Security
-  Rules hiện có đã cho phép (không đổi rules).
+  plaintext khóa khôi phục — nên tạo/đổi khóa khôi phục mới sau khi xoay/thu hồi
+  (khóa khôi phục cũ chỉ mở được khóa vault trước đó và thiết bị mới dùng khóa
+  khôi phục cũ sẽ nhận khóa cũ); trong lúc xoay khóa dở dang, thiết bị khác có
+  thể gặp lỗi mã hóa tạm thời tới khi xoay xong; chữ ký Ed25519 chưa được
+  Firestore Rules xác minh phía máy chủ; Security Rules hiện có đã cho phép
+  (không đổi rules).
 
 ## Nhiều vault cho một tài khoản
 

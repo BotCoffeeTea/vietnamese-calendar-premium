@@ -56,13 +56,16 @@ Không dẫn xuất khóa từ Gmail, Firebase UID hay access token Google.
   đã bọc (`keyEnvelopeWrappedBy`) và so với khóa local; không khớp → trạng thái
   “Lỗi mã hóa/giải mã” (trừ khi vault đã tăng `keyEnvelopeVersion` và khóa giải
   bọc khác khóa local — khi đó thiết bị nhận khóa mới sau xoay khóa vault).
-- Đổi khóa khôi phục hoặc thu hồi thiết bị: thiết bị đang dùng bọc lại envelope
-  cho mọi thiết bị còn hoạt động (kể cả envelope tự bọc của mình).
+- Thu hồi thiết bị tự động xoay khóa vault (xem mục dưới) nên thiết bị bị thu
+  hồi không nhận envelope mới và chỉ còn khóa cũ. Đổi khóa khôi phục bọc lại
+  envelope cho mọi thiết bị còn hoạt động (kể cả envelope tự bọc của mình).
 
 ## Xoay khóa vault
 
 - Người dùng bấm “Xoay khóa vault” trên màn hình tài khoản (có hộp thoại xác
-  nhận). Engine sinh khóa vault 256-bit mới từ CSPRNG (khác khóa cũ), ghi journal
+  nhận), hoặc thu hồi một thiết bị khác (ứng dụng tự động xoay khóa ngay sau khi
+  đánh dấu `revokedAt`; thiết bị bị thu hồi được đánh dấu trước nên không nhận
+  envelope mới). Engine sinh khóa vault 256-bit mới từ CSPRNG (khác khóa cũ), ghi journal
   xoay khóa vào Secure Storage trước khi ghi Firestore.
 - Toàn bộ bản ghi hiện có (sự kiện, nhắc việc, ghi chú, yêu thích, lịch sử, bài
   văn khấn riêng, cài đặt) được giải mã bằng khóa cũ, mã hóa lại bằng khóa mới
@@ -84,13 +87,16 @@ Không dẫn xuất khóa từ Gmail, Firebase UID hay access token Google.
   đồng bộ sau (hoặc bấm xoay khóa lại) hoàn tất các bản ghi còn lại, bọc lại
   envelope thiết bị và cập nhật vault; dữ liệu local không bị mất.
 - Thiết bị bị thu hồi vẫn giữ khóa cũ trong Secure Storage và envelope cũ trên
-  Firestore nhưng bị chặn đồng bộ bởi `revokedAt`; muốn xác minh lại phải dùng
-  khóa khôi phục mới hoặc mã liên kết (nhận khóa hiện tại).
+  Firestore nhưng không nhận envelope mới, không giải mã được các bản ghi mới và
+  bị chặn đồng bộ bởi `revokedAt` (gồm cả không ghi đè khóa/envelope); muốn
+  xác minh lại phải dùng khóa khôi phục mới hoặc mã liên kết (nhận khóa hiện
+  tại).
 - Giới hạn: lần xoay khóa vault không bọc lại `recoveryKeyEnvelope` vì không có
   plaintext khóa khôi phục; người dùng nên tạo/đổi khóa khôi phục mới sau khi
-  xoay khóa vault (khóa khôi phục cũ chỉ mở được khóa vault trước đó). Không có
-  khóa phân tán giữa nhiều thiết bị; hai thiết bị xoay khóa cùng lúc có thể gây
-  lỗi mã hóa tạm thời.
+  xoay khóa vault hoặc thu hồi thiết bị (khóa khôi phục cũ chỉ mở được khóa
+  vault trước đó). Chữ ký Ed25519 chưa được Firestore Rules xác minh phía máy
+  chủ. Không có khóa phân tán giữa nhiều thiết bị; hai thiết bị xoay khóa cùng
+  lúc có thể gây lỗi mã hóa tạm thời.
 
 ## Nhiều vault trên một UID
 
@@ -169,12 +175,15 @@ Không dẫn xuất khóa từ Gmail, Firebase UID hay access token Google.
   Security Rules không xác minh chữ ký và không biết request đến từ thiết bị
   nào (thiết bị bị thu hồi vẫn đọc/xóa được tài liệu của chính UID). App Check
   giúp giảm client giả mạo nhưng chưa được cưỡng chế trong repo.
-- **Xoay khóa vault**: đã có xoay khóa vault (sinh khóa mới, mã hóa lại toàn bộ
-  bản ghi, bọc lại envelope cho thiết bị còn hoạt động, tăng `keyEnvelopeVersion`,
-  lưu lịch sử và journal hoàn tất khi mất mạng); thiết bị bị thu hồi vẫn giữ
-  envelope cũ và khóa cũ, bị chặn đồng bộ bởi `revokedAt` do client kiểm tra;
-  chưa có server code cưỡng chế; `recoveryKeyEnvelope` không được bọc lại khi
-  xoay khóa vault nên cần tạo/đổi khóa khôi phục mới sau khi xoay.
+- **Thu hồi thiết bị tự xoay khóa vault**: thu hồi thiết bị tự động xoay khóa
+  vault (sinh khóa mới, mã hóa lại toàn bộ bản ghi, bọc lại envelope cho thiết
+  bị còn hoạt động, tăng `keyEnvelopeVersion`, lưu lịch sử và journal hoàn tất
+  khi mất mạng). Thiết bị bị thu hồi vẫn giữ envelope cũ và khóa cũ nên không
+  giải mã được bản ghi mới; nó bị chặn đồng bộ bởi `revokedAt` do client kiểm
+  tra và không ghi đè được khóa/envelope, nhưng chưa có server code cưỡng chế
+  (rules chưa xác minh chữ ký Ed25519). `recoveryKeyEnvelope` không được bọc
+  lại khi xoay khóa vault nên cần tạo/đổi khóa khôi phục mới sau khi xoay/thu
+  hồi (khóa khôi phục cũ chỉ mở được khóa vault trước đó).
 - **Thiết bị bị thu hồi chưa được xóa khỏi danh sách**; chỉ đánh dấu
   `revokedAt`, vẫn hiển thị trong danh sách thiết bị.
 - **Chống rollback**: nếu `revision` trên Firestore nhỏ hơn `base` local,

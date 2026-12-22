@@ -64,13 +64,16 @@
   thời điểm, đã thu hồi), khóa khôi phục hiển thị một lần có xác nhận đã lưu,
   thêm thiết bị mới bằng khóa khôi phục hoặc mã liên kết một lần (CSPRNG, hạn
   10 phút, tối đa 5 lượt thử, thiết bị cũ ký challenge Ed25519), thu hồi thiết
-  bị và bọc lại envelope, sao lưu/phục hồi, đăng xuất, xóa tài khoản cùng dữ
-  liệu Firestore theo UID.
+  bị (tự động xoay khóa vault), sao lưu/phục hồi, đăng xuất, xóa tài khoản cùng
+  dữ liệu Firestore theo UID.
 - Xoay khóa vault: sinh khóa vault 256-bit mới, mã hóa lại toàn bộ bản ghi
   (kể cả bài văn khấn riêng), bọc lại envelope cho thiết bị còn hoạt động,
   tăng `keyEnvelopeVersion`, lưu lịch sử `source: 'rotation'` để khôi phục và
-  tự hoàn tất khi mất mạng/đóng app; thiết bị bị thu hồi giữ khóa cũ và bị
-  chặn đồng bộ.
+  tự hoàn tất khi mất mạng/đóng app; thu hồi thiết bị tự động xoay khóa vault
+  nên thiết bị bị thu hồi chỉ còn khóa cũ, không giải mã được dữ liệu mới,
+  không đồng bộ được và không ghi đè được khóa/envelope; thiết bị mới liên kết
+  bằng mã liên kết hoặc khôi phục bằng khóa khôi phục (tạo sau khi xoay) nhận
+  khóa mới.
 - Nhật ký hoạt động đồng bộ: màn hình trong Cài đặt → Đồng bộ Firebase hiển
   thị thời điểm đồng bộ gần nhất, trạng thái, số bản ghi chờ/xung đột, số vault,
   thiết bị hiện tại, App Check bật/debug, lỗi gần đây đã phân loại và lịch sử
@@ -124,15 +127,17 @@
   bật Enforcement App Check trên Firebase Console và chưa kiểm thử thật trên
   thiết bị. Rules không xác minh chữ ký Ed25519 phía máy chủ; thiết bị bị thu
   hồi vẫn đọc/xóa được tài liệu của chính UID cho tới khi token Firebase Auth
-  bị thu hồi. Phục hồi bằng khóa khôi phục, thu hồi thiết bị, mã liên kết, xoay
-  khóa vault và xóa tài khoản mới có test đơn vị với Firestore giả/Firebase
-  Emulator, chưa chạy trên thiết bị thật. Màn hình nhật ký đồng bộ/chẩn đoán
-  mới có test đơn vị dữ liệu, chưa có widget test UI hay kiểm thử trên thiết bị
-  thật. Xoay khóa vault không bọc lại
+  bị thu hồi. Phục hồi bằng khóa khôi phục, thu hồi thiết bị (tự động xoay khóa
+  vault), mã liên kết, xoay khóa vault và xóa tài khoản mới có test đơn vị với
+  Firestore giả/Firebase Emulator, chưa chạy trên thiết bị thật. Màn hình nhật
+  ký đồng bộ/chẩn đoán mới có test đơn vị dữ liệu, chưa có widget test UI hay
+  kiểm thử trên thiết bị thật. Xoay khóa vault/thu hồi thiết bị không bọc lại
   `recoveryKeyEnvelope` (không có plaintext khóa khôi phục) nên cần tạo/đổi khóa
-  khôi phục mới sau khi xoay; thiết bị bị thu hồi vẫn giữ khóa cũ nhưng bị chặn
-  đồng bộ bởi `revokedAt`; chưa có khóa phân tán nên hai thiết bị xoay khóa
-  cùng lúc có thể gặp lỗi mã hóa tạm thời. Nhiều vault mới có test đơn vị/
+  khôi phục mới sau khi xoay/thu hồi (khóa khôi phục cũ chỉ mở được khóa vault
+  trước đó); thiết bị bị thu hồi chỉ còn khóa cũ, không giải mã được bản ghi
+  mới và bị chặn đồng bộ bởi `revokedAt` (không ghi đè được khóa/envelope);
+  chưa có khóa phân tán nên hai thiết bị xoay khóa cùng lúc có thể gặp lỗi mã
+  hóa tạm thời. Nhiều vault mới có test đơn vị/
   migration và test Security Rules trên emulator, chưa có widget test UI hay
   kiểm thử trên thiết bị thật; tạo/đổi tên/xóa vault cần mạng; dữ liệu ứng dụng
   trên máy dùng chung giữa các vault; vault chưa có khóa trên thiết bị cần khóa

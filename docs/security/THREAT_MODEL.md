@@ -137,27 +137,30 @@ Google ID token -> Xác định UID; Firestore Security Rules tin UID này
 
 ## Bằng chứng kiểm thử đã có
 
-Trên commit `283278e`:
+Trên commit `3008f8d`:
 
-- Firebase Emulator `#57`:
-  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51075423259>
+- Firebase Emulator `#60`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51089817851>
   — smoke test Auth + Firestore và 26/26 test Firestore Security Rules pass
   (0 fail, gồm `recordType = prayer`, tên vault, nhiều vault và truy vấn
   `updatedAt`) với `firebase` ^13.5.1, `@firebase/rules-unit-testing` 6.0.0,
   Node 24, Java 25.
-- CI `#89`:
-  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51075423220>
+- CI `#92`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51089817959>
   — `flutter analyze` (120 info/warning không chặn), bước `Format check` bắt buộc,
-  149 test Flutter (gồm 9 test lịch âm năm, 6 test tìm ngày tốt theo việc,
-  27 test đồng bộ Firebase, 4 test Tổng quan hôm nay, 13 test bộ lọc sự kiện
-  trong tab Lịch, 19 test nhắc lịch theo múi giờ, 13 test lọc/sắp xếp sự kiện
-  trong tab Sự kiện) và 13 test backend pass.
-- Security Audit `#49`:
-  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51075423077>
+  151 test Flutter (gồm 2 test thu hồi thiết bị tự xoay khóa vault, 9 test lịch
+  âm năm, 6 test tìm ngày tốt theo việc, 29 test đồng bộ Firebase, 4 test Tổng
+  quan hôm nay, 13 test bộ lọc sự kiện trong tab Lịch, 19 test nhắc lịch theo
+  múi giờ, 13 test lọc/sắp xếp sự kiện trong tab Sự kiện) và 13 test backend
+  pass.
+- Security Audit `#52`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51089817801>
   — `tool/security_check.py` (secret, phụ thuộc, giấy phép/nguồn dữ liệu) pass,
   `npm audit` pass, Flutter và backend tests pass.
 
-Trước đó trên commit `b757d5a`: CI `#85` (140 test Flutter), Security Audit `#45`
+Trước đó trên commit `283278e`: CI `#89` (149 test Flutter), Security Audit `#49`
+và Firebase Emulator `#57` đã pass; trên commit `b757d5a`: CI `#85` (140 test
+Flutter), Security Audit `#45`
 và Firebase Emulator `#53` đã pass; trên commit `86af6a9`: CI `#79` (134 test
 Flutter), Security Audit `#39` và Firebase Emulator `#47`; trên `2c3ef40`:
 CI `#75` (121 test Flutter), Security Audit `#35`
@@ -195,16 +198,18 @@ Google Sign-In thật hay đồng bộ trên hai thiết bị thật.
    nằm trên Firestore; bảo vệ dựa vào Firebase Auth UID, App Check và các khóa
    riêng trong Secure Storage. Thiết bị mới có thể yêu cầu tham gia vault bằng
    mã liên kết; chưa có chứng minh sở hữu khóa riêng phía máy chủ.
-6. **Revocation và xoay khóa vault**: đã có xoay khóa vault (khóa mới, mã hóa
-   lại bản ghi, bọc lại envelope cho thiết bị còn hoạt động, tăng
-   `keyEnvelopeVersion`) nên thiết bị bị thu hồi chỉ còn khóa cũ (đã có trước
-   đó) và envelope cũ; nó vẫn đọc được lịch sử cũ nếu đã từng có khóa đó và bị
-   chặn đồng bộ bởi `revokedAt` do client kiểm tra. `recoveryKeyEnvelope`
-   không được bọc lại khi xoay khóa vault (không có plaintext khóa khôi phục),
-   nên khóa khôi phục cũ chỉ mở được khóa vault trước đó và người dùng cần
-   tạo/đổi khóa khôi phục mới. Trong lúc xoay khóa dở dang, thiết bị khác có
-   thể gặp lỗi mã hóa tạm thời; chưa có khóa phân tán nên hai thiết bị xoay
-   khóa cùng lúc có thể xung đột.
+6. **Revocation và xoay khóa vault**: thu hồi thiết bị tự động xoay khóa vault
+   (khóa mới, mã hóa lại bản ghi, bọc lại envelope cho thiết bị còn hoạt động,
+   tăng `keyEnvelopeVersion`, lưu lịch sử) nên thiết bị bị thu hồi chỉ còn khóa
+   cũ (đã có trước đó) và envelope cũ; nó không giải mã được bản ghi mới, chỉ
+   đọc được lịch sử cũ nếu đã từng có khóa đó, và bị chặn đồng bộ bởi
+   `revokedAt` do client kiểm tra (không ghi đè được khóa/envelope). Chữ ký
+   Ed25519 của phê duyệt thiết bị mới không được Firestore Rules xác minh phía
+   máy chủ. `recoveryKeyEnvelope` không được bọc lại khi xoay khóa vault (không
+   có plaintext khóa khôi phục) nên khóa khôi phục cũ chỉ mở được khóa trước đó,
+   người dùng cần tạo/đổi khóa khôi phục mới sau khi thu hồi/xoay. Trong lúc
+   xoay khóa dở dang, thiết bị khác có thể gặp lỗi mã hóa tạm thời; chưa có khóa
+   phân tán nên hai thiết bị xoay khóa cùng lúc có thể xung đột.
 7. **Không chống rollback máy chủ / phát lại hoàn toàn**: rules ngăn hạ
    `revision` qua đường client hợp lệ, nhưng người có quyền ghi Firestore (ví dụ
    chủ project) vẫn có thể khôi phục ảnh chụp cũ; chưa có bằng chứng công khai
