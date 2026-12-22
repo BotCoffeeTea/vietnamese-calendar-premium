@@ -22,7 +22,8 @@ thật, chưa có kiểm thử xâm nhập độc lập.
 | Vault key (256-bit) | Secure Storage (`sync_vault_key`) | Dùng chung với SyncService Cloudflare để giữ nguyên vault khi chuyển đổi; xoay khóa vault thì thay bằng khóa mới |
 | Vault key version | Secure Storage (`sync_vault_key_version`) | Phiên bản `keyEnvelopeVersion` khớp với khóa vault local |
 | Journal xoay khóa vault | Secure Storage (`sync_vault_key_rotation_pending`) | JSON `{vaultId, oldKey, newKey, oldVersion, newVersion, startedAt}` để hoàn tất xoay khóa sau khi mất mạng/đóng app |
-| Vault ID | Secure Storage (`sync_vault_id`) | 128-bit ngẫu nhiên |
+| Vault ID | Secure Storage (`sync_vault_id`) + sổ vault `sync_vault_registry_<uid>` | 128-bit ngẫu nhiên; mỗi UID có thể có nhiều vault, mỗi vault có khóa/envelope riêng |
+| Vault name | Firestore `vaults/{vaultId}.name` (tùy chọn) | Tên hiển thị do người dùng đặt (1..80 ký tự); vault cũ chưa có tên hiển thị “Vault chính” |
 | Device key (Ed25519 + X25519) | Secure Storage (`sync_identity_seed`, `sync_exchange_seed`) | Cùng khóa với Cloudflare cũ; khóa Ed25519 ký challenge duyệt thiết bị mới |
 | Device ID | `sha256(identity public key)` lấy 16 byte đầu | Không được dùng làm bằng chứng xác thực |
 | Key envelope | Firestore `vaults/{vaultId}.encryptedKeyEnvelope` + `devices/{deviceId}.encryptedKeyEnvelope` | Bọc vault key cho từng thiết bị, không chứa plaintext; có thể được thiết bị khác bọc lại (`keyEnvelopeWrappedBy`); khi xoay khóa vault được bọc lại bằng khóa mới cho mọi thiết bị còn hoạt động |
@@ -90,6 +91,26 @@ Không dẫn xuất khóa từ Gmail, Firebase UID hay access token Google.
   xoay khóa vault (khóa khôi phục cũ chỉ mở được khóa vault trước đó). Không có
   khóa phân tán giữa nhiều thiết bị; hai thiết bị xoay khóa cùng lúc có thể gây
   lỗi mã hóa tạm thời.
+
+## Nhiều vault trên một UID
+
+- Mỗi vault dưới `users/{uid}/vaults/{vaultId}` có khóa vault 256-bit, envelope,
+  danh sách thiết bị, bản ghi và metadata riêng; không dùng chung khóa vault
+  giữa các vault. Tạo vault mới sinh `vaultId` + khóa ngẫu nhiên mới và bọc
+  envelope cho thiết bị hiện tại.
+- Thiết bị lưu khóa/phiên bản/tên gần đúng của từng vault đã biết trong Secure
+  Storage (`sync_vault_registry_<uid>`); khóa vault hiện tại vẫn nằm ở
+  `sync_vault_key`/`sync_vault_id` để tương thích. Chọn vault chỉ đổi khóa hiện
+  tại local; không cần gửi plaintext khóa lên Firestore.
+- Tên vault là trường `name` tùy chọn trên vault doc (1..80 ký tự); vault cũ
+  không có `name` vẫn hợp lệ và hiển thị “Vault chính”. Xóa vault xóa toàn bộ
+  subcollection (thiết bị, bản ghi, metadata, mã liên kết) rồi xóa vault doc,
+  sau khi người dùng xác nhận đã có khóa khôi phục hoặc mã liên kết.
+- Mỗi vault có bản chụp sync/lịch sử/xung đột local riêng (schema SQLite v4,
+  cột `vault_id`); dữ liệu ứng dụng trên thiết bị vẫn dùng chung.
+- Giới hạn: thiết bị chưa có khóa của vault do thiết bị khác tạo phải nhận khóa
+  bằng khóa khôi phục/mã liên kết trước khi giải mã; tạo/đổi tên/xóa vault cần
+  mạng; journal xoay khóa vault hiện chỉ một vault đang chờ.
 
 ## Khóa khôi phục và thêm thiết bị mới
 

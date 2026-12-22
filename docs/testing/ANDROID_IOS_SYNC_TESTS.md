@@ -55,6 +55,10 @@ Các tình huống đã có bằng chứng trong CI:
 21. Nhật ký hoạt động/chẩn đoán: lưu lần đồng bộ thành công và lỗi phân loại,
     chẩn đoán có thời điểm/trạng thái/bộ đếm/vault/thiết bị/App Check, báo cáo
     sao chép không chứa khóa hay nội dung, xóa khi xóa tài khoản.
+22. Nhiều vault: tạo vault mới có khóa/bản ghi riêng, chọn vault (kể cả offline),
+    đổi tên giữ nguyên khóa/envelope, xóa vault sau xác nhận, xóa vault hiện tại
+    tự chọn vault còn lại, bản ghi sync local theo từng vault (schema v4) và
+    không mất dữ liệu local khi lỗi mạng.
 
 Ngoài ra workflow `firebase-emulator.yml` chạy smoke test với Firebase Emulator
 thật (Auth + Firestore): tạo tài khoản, đăng nhập lại kiểm tra UID ổn định,
@@ -84,6 +88,9 @@ Các tình huống bắt buộc theo đặc tả nhưng chưa có bằng chứng
 - Màn hình nhật ký đồng bộ/chẩn đoán trên thiết bị thật, gồm trạng thái
   tải/lỗi/rỗng và sao chép chẩn đoán (đã có test đơn vị dữ liệu chẩn đoán, chưa
   có widget test UI).
+- Màn hình danh sách vault (tạo/chọn/đổi tên/xóa) trên thiết bị thật và hai
+  thiết bị cùng UID với nhiều vault (đã có test đơn vị engine/migration; chưa có
+  widget test UI).
 - Đồng bộ bài văn khấn riêng giữa hai thiết bị thật (đã có test đơn vị với
   Firestore giả và kiểm tra `recordType = prayer` trong test Security Rules).
 - Xóa tài khoản Firebase Auth thật và kiểm tra dữ liệu Firestore bị xóa theo UID.

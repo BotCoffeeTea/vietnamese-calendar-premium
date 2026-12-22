@@ -157,6 +157,39 @@ hay chưa), khóa khôi phục, mã liên kết, sao lưu/phục hồi (mở `Ba
   thiết bị khác có thể gặp lỗi mã hóa tạm thời tới khi xoay xong; Security
   Rules hiện có đã cho phép (không đổi rules).
 
+## Nhiều vault cho một tài khoản
+
+- Mỗi Firebase UID có thể có nhiều vault độc lập dưới `users/{uid}/vaults/{vaultId}`:
+  mỗi vault có khóa vault, `encryptedKeyEnvelope`, danh sách thiết bị, bản ghi,
+  `syncMetadata` và mã liên kết riêng. Vault cũ chưa đặt tên vẫn dùng mặc định
+  một vault và hiển thị “Vault chính”.
+- Màn hình `FirebaseSyncVaultsScreen` mở từ Cài đặt → Đồng bộ Firebase → “Quản
+  lý vault”: thẻ vault hiển thị tên, số thiết bị, thời gian cập nhật tương đối
+  và dấu “Vault hiện tại”; có nút nổi tạo vault, hộp thoại đổi tên, hộp thoại
+  xóa có checkbox xác nhận đã có khóa khôi phục/mã liên kết, cảnh báo mất khóa,
+  trạng thái tải/lỗi/rỗng, tiếng Việt, sáng/tối.
+- Tạo vault mới: sinh `vaultId` và khóa vault 256-bit mới từ CSPRNG, bọc
+  envelope cho thiết bị này, ghi vault (kèm `name`) + thiết bị lên Firestore rồi
+  chọn làm vault hiện tại; nếu ghi thiết bị lỗi thì dọn vault dở dang. Chọn vault
+  chỉ đổi khóa/vault hiện tại local (không cần mạng) từ sổ vault lưu trong Secure
+  Storage (`sync_vault_registry_<uid>`). Đổi tên cập nhật trường `name` trên
+  vault, giữ nguyên khóa/envelope. Xóa vault xóa các subcollection
+  (`devices`, `records`, `syncMetadata`, `links`) rồi xóa vault doc; nếu xóa
+  vault hiện tại thì tự chọn vault còn lại hoặc để lần đồng bộ sau tạo vault
+  mặc định mới; xóa dữ liệu đồng bộ local của vault đó.
+- SQLite schema v4 thêm `vault_id` vào `firebase_sync_records` (khóa chính
+  ghép `vault_id, record_id`), `firebase_sync_history`, `conflict_records` để
+  mỗi vault có bản chụp đồng bộ/lịch sử/xung đột riêng; bản ghi cũ được giữ
+  với `vault_id = ''` và gán vào vault hiện tại ở lần dùng đầu tiên. Dữ liệu ứng
+  dụng trên máy (sự kiện, ghi chú, văn khấn…) vẫn là một thư viện chung của
+  thiết bị; khi chọn vault khác, lần đồng bộ sau sẽ mã hóa và đẩy dữ liệu đó
+  vào vault đang chọn.
+- Giới hạn: tạo/đổi tên/xóa vault cần mạng (báo lỗi và giữ nguyên dữ liệu local
+  khi offline); danh sách vault offline chỉ gồm các vault đã biết trên thiết bị;
+  vault do thiết bị khác tạo mà thiết bị này chưa có khóa sẽ hiện “chưa có khóa”
+  và cần khóa khôi phục/mã liên kết để mở; journal xoay khóa vault hiện vẫn chỉ
+  một vault đang chờ; chưa có widget test UI hay kiểm thử trên thiết bị thật.
+
 ## Nhật ký hoạt động và chẩn đoán
 
 - Màn hình `FirebaseSyncDiagnosticsScreen` mở từ mục “Nhật ký hoạt động” trong

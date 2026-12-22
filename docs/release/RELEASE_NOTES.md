@@ -43,6 +43,11 @@
   thiết bị hiện tại, App Check bật/debug, lỗi gần đây đã phân loại và lịch sử
   các lần đồng bộ gần đây; có làm mới, sao chép chẩn đoán không chứa token,
   khóa hay plaintext, và trạng thái tải/lỗi/rỗng.
+- Nhiều vault cho một tài khoản: danh sách vault (tên, số thiết bị, thời điểm
+  cập nhật, dấu vault hiện tại), tạo vault mới với khóa riêng, chọn vault kể cả
+  khi offline, đổi tên và xóa vault khỏi Firestore sau khi xác nhận đã có khóa
+  khôi phục/mã liên kết; giữ mặc định một vault cho người dùng hiện tại và
+  không chặn ứng dụng offline.
 - Bảo vệ Firestore: `firestore.rules` mặc định từ chối, chỉ chủ UID đã xác thực
   được đọc/ghi dưới `users/{uid}`, kiểm tra kiểu/kích thước/trường bắt buộc,
   trường quản trị bất biến, revision bản ghi tăng đúng 1, vòng đời mã liên kết;

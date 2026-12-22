@@ -33,11 +33,15 @@ chung chung. Không đọc được dữ liệu của UID khác vì mọi `match
 - `encryptedKeyEnvelope` chỉ gồm `algorithm`, `nonce`, `ciphertext`, `mac`;
   `algorithm = x25519-hkdf-sha256-aes-256-gcm-v1`; các giá trị base64 có giới
   hạn (`nonce` ≤ 64, `ciphertext` ≤ 256, `mac` ≤ 128 ký tự).
-- Tùy chọn: `recoveryKeyEnvelope` (cùng 4 khóa, `algorithm =
+- Tùy chọn: `name` (chuỗi 1..80 ký tự, có thể bỏ trống với vault cũ);
+  `recoveryKeyEnvelope` (cùng 4 khóa, `algorithm =
   hkdf-sha256-aes-256-gcm-recovery-v1`), `recoveryKeyVersion`,
   `recoveryKeyUpdatedAt`; nếu có envelope khôi phục thì phải có đủ phiên bản và
   thời điểm, `recoveryKeyUpdatedAt <= updatedAt`.
-- Không có trường lạ (`hasOnly`).
+- Không có trường lạ (`hasOnly`). Mỗi UID có thể có nhiều vault độc lập dưới
+  `users/{uid}/vaults/{vaultId}`; đổi tên vault chỉ cập nhật `name` và
+  `updatedAt` (không đổi khóa/envelope); chủ UID được xóa vault cùng các
+  subcollection của vault đó.
 - Khi tạo: `createdAt == updatedAt`.
 - Khi cập nhật: `createdAt`, `createdByDeviceId`, `schemaVersion`,
   `cryptoVersion` bất biến; `updatedAt` không giảm;
