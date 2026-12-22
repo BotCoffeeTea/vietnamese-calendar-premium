@@ -7,6 +7,7 @@ import '../../settings/domain/app_settings.dart';
 import '../../settings/presentation/backup_screen.dart';
 import '../../settings/presentation/settings_controller.dart';
 import '../domain/firebase_sync_models.dart';
+import 'firebase_sync_diagnostics_screen.dart';
 
 /// Màn hình Đăng nhập Google và đồng bộ Firestore E2EE (tùy chọn).
 class FirebaseSyncScreen extends ConsumerStatefulWidget {
@@ -133,6 +134,34 @@ class _FirebaseSyncScreenState extends ConsumerState<FirebaseSyncScreen> {
                           ),
                         ),
                       ],
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  const SectionTitle(
+                    title: 'Nhật ký hoạt động',
+                    subtitle: 'Chẩn đoán đồng bộ, lỗi gần đây và lịch sử',
+                  ),
+                  const SizedBox(height: 10),
+                  SurfaceCard(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    child: ListTile(
+                      leading: const Icon(Icons.receipt_long_outlined),
+                      title: const Text('Nhật ký đồng bộ & chẩn đoán'),
+                      subtitle: const Text(
+                        'Thời điểm, trạng thái, số bản ghi, App Check và lịch sử',
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () {
+                        Navigator.of(context).push<void>(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                const FirebaseSyncDiagnosticsScreen(),
+                          ),
+                        );
+                      },
                     ),
                   ),
                   const SizedBox(height: 18),

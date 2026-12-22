@@ -610,6 +610,240 @@ enum FirebaseSyncState {
   error,
 }
 
+extension FirebaseSyncStateLabels on FirebaseSyncState {
+  String get label {
+    switch (this) {
+      case FirebaseSyncState.notConfigured:
+        return 'Chưa cấu hình Firebase';
+      case FirebaseSyncState.notSignedIn:
+        return 'Chưa đăng nhập';
+      case FirebaseSyncState.signedIn:
+        return 'Đã đăng nhập, chưa đồng bộ';
+      case FirebaseSyncState.connecting:
+        return 'Đang kết nối…';
+      case FirebaseSyncState.syncing:
+        return 'Đang đồng bộ…';
+      case FirebaseSyncState.synced:
+        return 'Đã đồng bộ';
+      case FirebaseSyncState.waitingForNetwork:
+        return 'Chờ Internet';
+      case FirebaseSyncState.authError:
+        return 'Lỗi xác thực';
+      case FirebaseSyncState.permissionError:
+        return 'Lỗi quyền truy cập';
+      case FirebaseSyncState.cryptoError:
+        return 'Lỗi mã hóa/giải mã';
+      case FirebaseSyncState.conflict:
+        return 'Có xung đột dữ liệu';
+      case FirebaseSyncState.quotaExceeded:
+        return 'Vượt hạn mức Firebase';
+      case FirebaseSyncState.error:
+        return 'Lỗi đồng bộ';
+    }
+  }
+}
+
+/// Một lần đồng bộ hoặc lỗi đồng bộ đã được phân loại trong nhật ký local.
+class SyncActivityEntry {
+  const SyncActivityEntry({
+    required this.timestamp,
+    required this.state,
+    this.message,
+  });
+
+  final int timestamp;
+  final FirebaseSyncState state;
+  final String? message;
+
+  bool get isError =>
+      state == FirebaseSyncState.authError ||
+      state == FirebaseSyncState.permissionError ||
+      state == FirebaseSyncState.cryptoError ||
+      state == FirebaseSyncState.quotaExceeded ||
+      state == FirebaseSyncState.error;
+
+  bool get isWarning =>
+      state == FirebaseSyncState.waitingForNetwork ||
+      state == FirebaseSyncState.conflict ||
+      state == FirebaseSyncState.notConfigured;
+
+  bool get isSuccess => state == FirebaseSyncState.synced;
+
+  String get category {
+    switch (state) {
+      case FirebaseSyncState.synced:
+        return 'success';
+      case FirebaseSyncState.waitingForNetwork:
+        return 'network';
+      case FirebaseSyncState.authError:
+        return 'auth';
+      case FirebaseSyncState.permissionError:
+        return 'permission';
+      case FirebaseSyncState.cryptoError:
+        return 'crypto';
+      case FirebaseSyncState.conflict:
+        return 'conflict';
+      case FirebaseSyncState.quotaExceeded:
+        return 'quota';
+      case FirebaseSyncState.notConfigured:
+        return 'config';
+      case FirebaseSyncState.notSignedIn:
+      case FirebaseSyncState.signedIn:
+      case FirebaseSyncState.connecting:
+      case FirebaseSyncState.syncing:
+        return 'info';
+      case FirebaseSyncState.error:
+        return 'other';
+    }
+  }
+
+  String get categoryLabel {
+    switch (category) {
+      case 'success':
+        return 'Thành công';
+      case 'network':
+        return 'Mạng';
+      case 'auth':
+        return 'Xác thực';
+      case 'permission':
+        return 'Quyền truy cập';
+      case 'crypto':
+        return 'Mã hóa';
+      case 'conflict':
+        return 'Xung đột';
+      case 'quota':
+        return 'Hạn mức';
+      case 'config':
+        return 'Cấu hình';
+      case 'info':
+        return 'Thông tin';
+      default:
+        return 'Khác';
+    }
+  }
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'timestamp': timestamp,
+        'state': state.name,
+        if (message != null && message!.isNotEmpty) 'message': message,
+      };
+
+  static SyncActivityEntry? fromJson(Object? raw) {
+    if (raw is! Map<Object?, Object?>) return null;
+    final timestamp = raw['timestamp'];
+    final stateName = raw['state'];
+    if (timestamp is! num || stateName is! String) return null;
+    FirebaseSyncState? state;
+    for (final value in FirebaseSyncState.values) {
+      if (value.name == stateName) {
+        state = value;
+        break;
+      }
+    }
+    if (state == null) return null;
+    final messageRaw = raw['message'];
+    return SyncActivityEntry(
+      timestamp: timestamp.toInt(),
+      state: state,
+      message: messageRaw is String && messageRaw.isNotEmpty
+          ? messageRaw
+          : null,
+    );
+  }
+}
+
+/// Dữ liệu chẩn đoán đồng bộ đã tổng hợp, không chứa token hay khóa bí mật.
+class FirebaseSyncDiagnostics {
+  const FirebaseSyncDiagnostics({
+    required this.status,
+    required this.activity,
+    required this.vaultCount,
+    required this.deviceCount,
+    required this.currentDeviceId,
+    required this.currentDeviceName,
+    required this.appCheckEnabled,
+    required this.appCheckDebug,
+    required this.generatedAt,
+  });
+
+  final FirebaseSyncStatus status;
+  final List<SyncActivityEntry> activity;
+  final int vaultCount;
+  final int deviceCount;
+  final String? currentDeviceId;
+  final String? currentDeviceName;
+  final bool appCheckEnabled;
+  final bool appCheckDebug;
+  final int generatedAt;
+
+  List<SyncActivityEntry> get recentErrors => activity
+      .where((entry) => entry.isError)
+      .take(5)
+      .toList(growable: false);
+
+  String get appCheckLabel {
+    if (!appCheckEnabled) return 'Đang tắt';
+    if (appCheckDebug) return 'Đang bật (debug provider)';
+    return 'Đang bật (Play Integrity/DeviceCheck)';
+  }
+
+  String get currentDeviceLabel {
+    final name = currentDeviceName;
+    if (name != null && name.trim().isNotEmpty) return name.trim();
+    final id = currentDeviceId;
+    if (id == null || id.isEmpty) return 'Chưa có';
+    final short = id.length > 6 ? id.substring(0, 6) : id;
+    return 'Thiết bị $short';
+  }
+
+  String toDiagnosticText() {
+    final buffer = StringBuffer()
+      ..writeln('Chẩn đoán đồng bộ Firebase - Lịch Việt Nam Premium')
+      ..writeln('Tạo lúc: ${_formatDiagnosticDate(generatedAt)}')
+      ..writeln('Trạng thái: ${status.label}')
+      ..writeln('Cấu hình Firebase: ${status.configured ? 'có' : 'chưa'}')
+      ..writeln('Đăng nhập: ${status.signedIn ? 'có' : 'chưa'}')
+      ..writeln(
+        'Đồng bộ gần nhất: ${status.lastSyncAt == null ? 'chưa đồng bộ' : _formatDiagnosticDate(status.lastSyncAt!.millisecondsSinceEpoch)}',
+      )
+      ..writeln('Bản ghi chờ đẩy: ${status.pendingRecords}')
+      ..writeln('Xung đột đã ghi: ${status.conflictCount}')
+      ..writeln('Số vault: $vaultCount')
+      ..writeln('Thiết bị hiện tại: $currentDeviceLabel')
+      ..writeln('Số thiết bị: $deviceCount')
+      ..writeln('App Check: $appCheckLabel');
+    final statusMessage = status.message;
+    if (statusMessage != null && statusMessage.isNotEmpty) {
+      buffer.writeln('Ghi chú trạng thái: $statusMessage');
+    }
+    buffer
+      ..writeln('Không gồm mã App Check, khóa, token hay dữ liệu cá nhân.')
+      ..writeln('Lịch sử đồng bộ gần đây:');
+    if (activity.isEmpty) {
+      buffer.writeln('- Chưa có lần đồng bộ nào.');
+    } else {
+      for (final entry in activity) {
+        final message = entry.message;
+        buffer.writeln(
+          '- ${_formatDiagnosticDate(entry.timestamp)} | '
+          '${entry.state.label} | ${entry.categoryLabel}'
+          '${message == null || message.isEmpty ? '' : ' | $message'}',
+        );
+      }
+    }
+    return buffer.toString();
+  }
+}
+
+String _formatDiagnosticDate(int millis) {
+  final value = DateTime.fromMillisecondsSinceEpoch(millis);
+  final hour = value.hour.toString().padLeft(2, '0');
+  final minute = value.minute.toString().padLeft(2, '0');
+  final day = value.day.toString().padLeft(2, '0');
+  final month = value.month.toString().padLeft(2, '0');
+  return '$hour:$minute $day/$month/${value.year}';
+}
+
 class FirebaseSyncStatus {
   const FirebaseSyncStatus({
     required this.state,
@@ -639,36 +873,7 @@ class FirebaseSyncStatus {
 
   bool get signedIn => uid != null;
 
-  String get label {
-    switch (state) {
-      case FirebaseSyncState.notConfigured:
-        return 'Chưa cấu hình Firebase';
-      case FirebaseSyncState.notSignedIn:
-        return 'Chưa đăng nhập';
-      case FirebaseSyncState.signedIn:
-        return 'Đã đăng nhập, chưa đồng bộ';
-      case FirebaseSyncState.connecting:
-        return 'Đang kết nối…';
-      case FirebaseSyncState.syncing:
-        return 'Đang đồng bộ…';
-      case FirebaseSyncState.synced:
-        return 'Đã đồng bộ';
-      case FirebaseSyncState.waitingForNetwork:
-        return 'Chờ Internet';
-      case FirebaseSyncState.authError:
-        return 'Lỗi xác thực';
-      case FirebaseSyncState.permissionError:
-        return 'Lỗi quyền truy cập';
-      case FirebaseSyncState.cryptoError:
-        return 'Lỗi mã hóa/giải mã';
-      case FirebaseSyncState.conflict:
-        return 'Có xung đột dữ liệu';
-      case FirebaseSyncState.quotaExceeded:
-        return 'Vượt hạn mức Firebase';
-      case FirebaseSyncState.error:
-        return 'Lỗi đồng bộ';
-    }
-  }
+  String get label => state.label;
 }
 
 /// Dòng trạng thái đồng bộ địa phương của một bản ghi.

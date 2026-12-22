@@ -2199,6 +2199,103 @@ void main() {
     },
   );
 
+  test(
+    'nhật ký hoạt động đồng bộ: lưu lần đồng bộ, lỗi phân loại và chẩn đoán không chứa khóa',
+    () async {
+      final remote = _FakeSyncRemote();
+      final a = await createDevice(remote, uid: _uid);
+      await a.events.save(buildEvent(title: 'Nội dung riêng tư'));
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+
+      var diagnostics = await a.engine.diagnostics();
+      expect(diagnostics.status.state, FirebaseSyncState.synced);
+      expect(diagnostics.status.lastSyncAt, isNotNull);
+      expect(diagnostics.status.pendingRecords, 0);
+      expect(diagnostics.status.conflictCount, 0);
+      expect(diagnostics.vaultCount, 1);
+      expect(diagnostics.deviceCount, 1);
+      expect(diagnostics.currentDeviceId, isNotNull);
+      expect(diagnostics.currentDeviceName, isNotNull);
+      expect(diagnostics.appCheckEnabled, isTrue);
+      expect(diagnostics.appCheckDebug, isFalse);
+      expect(diagnostics.activity, isNotEmpty);
+      expect(diagnostics.activity.first.state, FirebaseSyncState.synced);
+      expect(diagnostics.activity.first.isSuccess, isTrue);
+      expect(diagnostics.recentErrors, isEmpty);
+
+      remote.nextError = const _FakeFirebaseError('permission-denied');
+      expect(
+        (await a.engine.sync()).state,
+        FirebaseSyncState.permissionError,
+      );
+      remote.offline = true;
+      expect(
+        (await a.engine.sync()).state,
+        FirebaseSyncState.waitingForNetwork,
+      );
+      remote.offline = false;
+
+      diagnostics = await a.engine.diagnostics();
+      expect(
+        diagnostics.activity.first.state,
+        FirebaseSyncState.waitingForNetwork,
+      );
+      expect(diagnostics.activity.first.isWarning, isTrue);
+      final permission = diagnostics.activity.firstWhere(
+        (entry) => entry.state == FirebaseSyncState.permissionError,
+      );
+      expect(permission.isError, isTrue);
+      expect(permission.category, 'permission');
+      expect(permission.categoryLabel, 'Quyền truy cập');
+      expect(diagnostics.recentErrors.first.category, 'permission');
+      expect(diagnostics.recentErrors.first.message, isNotNull);
+
+      final vaultKey = (await a.storage.read(key: 'sync_vault_key'))!;
+      final identitySeed = (await a.storage.read(key: 'sync_identity_seed'))!;
+      final report = diagnostics.toDiagnosticText();
+      expect(report, contains('Chẩn đoán đồng bộ Firebase'));
+      expect(report, contains('Trạng thái: Chờ Internet'));
+      expect(report, contains('Bản ghi chờ đẩy:'));
+      expect(report, contains('Xung đột đã ghi:'));
+      expect(report, contains('Số vault: 1'));
+      expect(report, contains('Thiết bị hiện tại:'));
+      expect(
+        report,
+        contains('App Check: Đang bật (Play Integrity/DeviceCheck)'),
+      );
+      expect(report, contains('Lỗi quyền truy cập'));
+      expect(report, contains('Quyền truy cập'));
+      expect(report, isNot(contains(vaultKey)));
+      expect(report, isNot(contains(identitySeed)));
+      expect(report, isNot(contains('Nội dung riêng tư')));
+
+      const debugDiagnostics = FirebaseSyncDiagnostics(
+        status: FirebaseSyncStatus(
+          state: FirebaseSyncState.synced,
+          configured: true,
+        ),
+        activity: <SyncActivityEntry>[],
+        vaultCount: 1,
+        deviceCount: 1,
+        currentDeviceId: 'abcdef123456',
+        currentDeviceName: null,
+        appCheckEnabled: true,
+        appCheckDebug: true,
+        generatedAt: 0,
+      );
+      expect(debugDiagnostics.appCheckLabel, 'Đang bật (debug provider)');
+      expect(debugDiagnostics.currentDeviceLabel, 'Thiết bị abcdef');
+
+      await a.engine.deleteAccountAndCloudData();
+      diagnostics = await a.engine.diagnostics();
+      expect(diagnostics.activity, isEmpty);
+      expect(diagnostics.vaultCount, 0);
+      expect(diagnostics.currentDeviceId, isNull);
+
+      await a.close();
+    },
+  );
+
   test('cấu hình client Firebase thiếu trường thì chưa sẵn sàng', () {
     const complete = FirebaseClientConfig(
       projectId: 'lich-viet',

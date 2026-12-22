@@ -11,7 +11,9 @@ class FirebaseSyncLocalStore {
   FirebaseSyncLocalStore(this._database, this._settings);
 
   static const String _conflictEntityType = 'firebase_record';
+  static const String activityMetaKey = 'firebase_sync_activity_log';
   static const int historyLimitPerRecord = 20;
+  static const int activityLimit = 20;
 
   final AppDatabase _database;
   final SyncSettingsStore _settings;
@@ -327,6 +329,7 @@ class FirebaseSyncLocalStore {
       where: 'entity_type = ?',
       whereArgs: <Object?>[_conflictEntityType],
     );
+    await deleteMeta(activityMetaKey);
   }
 
   Future<SyncHistoryEntry> addHistory({
@@ -521,6 +524,39 @@ class FirebaseSyncLocalStore {
       // Bỏ qua bản ghi xung đột hỏng.
     }
     return null;
+  }
+
+  Future<List<SyncActivityEntry>> recentActivity({
+    int limit = activityLimit,
+  }) async {
+    final raw = await readMeta(activityMetaKey);
+    if (raw == null || raw.isEmpty) return const <SyncActivityEntry>[];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const <SyncActivityEntry>[];
+      final entries = <SyncActivityEntry>[];
+      for (final item in decoded) {
+        final entry = SyncActivityEntry.fromJson(item);
+        if (entry != null) entries.add(entry);
+      }
+      entries.sort((a, b) => b.timestamp.compareTo(a.timestamp));
+      return entries.take(limit).toList(growable: false);
+    } catch (_) {
+      return const <SyncActivityEntry>[];
+    }
+  }
+
+  Future<void> addActivity(
+    SyncActivityEntry entry, {
+    int limit = activityLimit,
+  }) async {
+    final existing = await recentActivity(limit: limit);
+    final next = <SyncActivityEntry>[entry, ...existing];
+    if (next.length > limit) next.removeRange(limit, next.length);
+    await writeMeta(
+      activityMetaKey,
+      jsonEncode(next.map((item) => item.toJson()).toList(growable: false)),
+    );
   }
 
   Future<String?> readMeta(String key) async {

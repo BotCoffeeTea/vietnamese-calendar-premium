@@ -103,6 +103,7 @@ class FirebaseSyncEngine {
       final account = await _auth.currentAccount();
       if (account == null) {
         await _persistState(FirebaseSyncState.notSignedIn, null);
+        await _recordActivity(FirebaseSyncState.notSignedIn, null);
         return _statusFor(null);
       }
       await _persistState(FirebaseSyncState.connecting, null);
@@ -132,10 +133,12 @@ class FirebaseSyncEngine {
       );
       await _local.writeMeta(_lastSyncMetaKey, '${_nowMillis()}');
       await _persistState(FirebaseSyncState.synced, null);
+      await _recordActivity(FirebaseSyncState.synced, null);
       return _statusFor(account);
     } catch (error) {
       final failure = _translateError(error);
       await _persistState(failure.state, failure.message);
+      await _recordActivity(failure.state, failure.message);
       return _statusFor(await _safeAccount());
     } finally {
       _running = false;
@@ -778,10 +781,77 @@ class FirebaseSyncEngine {
     return DateTime.fromMillisecondsSinceEpoch(millis);
   }
 
+  /// Nhật ký các lần đồng bộ gần đây (mới nhất trước).
+  Future<List<SyncActivityEntry>> recentActivity({int limit = 20}) =>
+      _local.recentActivity(limit: limit);
+
+  /// Tổng hợp trạng thái, bộ đếm, App Check và thiết bị hiện tại cho chẩn
+  /// đoán; không đọc hay trả về token, khóa hay plaintext.
+  Future<FirebaseSyncDiagnostics> diagnostics() async {
+    final status = await this.status();
+    final activity = await _local.recentActivity();
+    var vaultCount = 0;
+    var deviceCount = 0;
+    String? currentDeviceId;
+    String? currentDeviceName;
+    if (_config.isConfigured && status.uid != null) {
+      try {
+        final account = await _safeAccount();
+        if (account != null) {
+          final identity = await _ensureIdentity();
+          currentDeviceId = identity.deviceId;
+          try {
+            final vaultIds = await _remote.listVaultIds(account.uid);
+            vaultCount = vaultIds.length;
+          } catch (_) {
+            // Hiển thị vault local nếu không đọc được danh sách vault.
+          }
+          if (vaultCount == 0) vaultCount = 1;
+          try {
+            final devices = await _remote.readDevices(
+              account.uid,
+              identity.vaultId,
+            );
+            deviceCount = devices.length;
+            for (final device in devices) {
+              if (device.deviceId == identity.deviceId) {
+                currentDeviceName = device.deviceName;
+                break;
+              }
+            }
+          } catch (_) {
+            // Không đọc được danh sách thiết bị khi offline.
+          }
+          if (deviceCount == 0) deviceCount = 1;
+          if (currentDeviceName == null || currentDeviceName.trim().isEmpty) {
+            final shortId = identity.deviceId.length > 6
+                ? identity.deviceId.substring(0, 6)
+                : identity.deviceId;
+            currentDeviceName = 'Thiết bị $shortId';
+          }
+        }
+      } catch (_) {
+        // Chẩn đoán không được làm hỏng màn hình khi Firebase lỗi.
+      }
+    }
+    return FirebaseSyncDiagnostics(
+      status: status,
+      activity: activity,
+      vaultCount: vaultCount,
+      deviceCount: deviceCount,
+      currentDeviceId: currentDeviceId,
+      currentDeviceName: currentDeviceName,
+      appCheckEnabled: _config.appCheckEnabled,
+      appCheckDebug: _config.appCheckDebug,
+      generatedAt: _nowMillis(),
+    );
+  }
+
   /// Xóa trạng thái đồng bộ Firestore sau khi nhập vault Cloudflare cũ.
   Future<void> resetLocalSyncState() async {
     await _local.clearSyncRows();
     await _storage.delete(key: _pendingVaultRotationKey);
+    await _local.deleteMeta(FirebaseSyncLocalStore.activityMetaKey);
     await _local.writeMeta(_legacyImportedMetaKey, '${_nowMillis()}');
   }
 
@@ -2066,6 +2136,29 @@ class FirebaseSyncEngine {
         'startedAt': rotation.startedAt,
       }),
     );
+  }
+
+  Future<void> _recordActivity(
+    FirebaseSyncState state,
+    String? message,
+  ) async {
+    try {
+      final trimmed = message?.trim();
+      final safeMessage = trimmed == null || trimmed.isEmpty
+          ? null
+          : trimmed.length > 300
+              ? trimmed.substring(0, 300)
+              : trimmed;
+      await _local.addActivity(
+        SyncActivityEntry(
+          timestamp: _nowMillis(),
+          state: state,
+          message: safeMessage,
+        ),
+      );
+    } catch (_) {
+      // Ghi nhật ký lỗi không được làm hỏng đồng bộ.
+    }
   }
 
   Future<void> _persistState(FirebaseSyncState state, String? message) async {
