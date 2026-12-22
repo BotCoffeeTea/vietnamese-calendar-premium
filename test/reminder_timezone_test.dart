@@ -581,7 +581,7 @@ void main() {
       expect(gateway.scheduled.single.scheduledAt, expected);
       expect(
         gateway.scheduled.single.body,
-        contains(ReminderTimezoneMode.device.fullLabel()),
+        contains(ReminderTimezoneMode.device.fullLabel(now: now)),
       );
       final db = await appDb.database;
       final rows = await db.query('reminders');
@@ -614,11 +614,11 @@ void main() {
       );
       await scheduler.syncAll(enabled: true);
       expect(gateway.scheduled, hasLength(1));
+      expect(gateway.scheduled.single.title, 'Giỗ cụ nội');
       expect(
         gateway.scheduled.single.scheduledAt,
         DateTime.utc(2025, 2, 7, 1, 0),
       );
-      expect(gateway.scheduled.single.body, contains('Giỗ cụ nội'));
     });
 
     test('tắt thông báo thì xóa nhắc và không lập lịch', () async {
