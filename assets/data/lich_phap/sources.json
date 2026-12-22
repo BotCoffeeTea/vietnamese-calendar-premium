@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-22",
+  "sources": [
+    {
+      "id": "ngoc_hap",
+      "title": "Ngọc Hạp Thông Thư",
+      "kind": "traditional_text",
+      "note": "Tên tài liệu lịch pháp truyền thống được người dùng nêu trong đặc tả; bản này ghi nhận tên và quy tắc phổ biến, chưa đối chiếu bản in cụ thể."
+    },
+    {
+      "id": "hiep_ky",
+      "title": "Hiệp Kỷ Biện Phương Thư",
+      "kind": "traditional_text",
+      "note": "Tên tài liệu lịch pháp truyền thống; chưa đối chiếu bản in hay bản dịch cụ thể trong bản này."
+    },
+    {
+      "id": "lich_phap_vn",
+      "title": "Quy tắc lịch pháp Việt Nam (truyền thống)",
+      "kind": "traditional_rule",
+      "note": "Tháng lệnh theo tiết khí, 12 thần ngày hoàng đạo/hắc đạo, Nguyệt Phá, Tuế Phá, Tam Sát, Thiên Mã: quy tắc phổ biến trong lịch vạn niên Việt Nam; chưa đối chiếu bản in cụ thể."
+    }
+  ],
+  "licenseStatus": "Tự biên soạn từ tên gọi và quy tắc truyền thống, chưa đối chiếu bản in; xem docs/calendar/LICH_PHAP.md."
+}

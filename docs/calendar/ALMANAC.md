@@ -21,3 +21,15 @@
 Mọi thông tin ngày tốt/xấu, giờ hoàng đạo, hướng xuất hành là thông tin tham
 khảo theo lệ truyền thống, không phải tư vấn khoa học, pháp lý, tài chính hay
 y tế. Người dùng nên ưu tiên an toàn, thời tiết và sự chuẩn bị thực tế.
+
+
+
+## Trực theo tiết khí và kho lịch pháp
+
+Từ khi có kho lịch pháp (`assets/data/lich_phap/`), Trực được tính theo tháng
+lệnh **tiết khí** (tháng Dần bắt đầu từ Lập Xuân) thay vì mặc định theo tháng
+âm lịch; dị bản tháng âm lịch vẫn được lưu và hiển thị khi khác nhau. Màn hình
+chi tiết ngày tách từng lớp (tháng lệnh, Trực, 12 thần ngày hoàng đạo/hắc đạo,
+Nhị Thập Bát Tú, cát tinh, hung tinh) và đánh giá theo 9 mục đích mà không cộng
+điểm. Chi tiết, nguồn, công thức đã triển khai và giới hạn: xem
+`docs/calendar/LICH_PHAP.md`.

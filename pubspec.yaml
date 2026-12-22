@@ -45,3 +45,7 @@ flutter:
     - assets/data/prayers.json
     - assets/data/prayers_extra_1.json
     - assets/data/prayers_extra_2.json
+    - assets/data/lich_phap/sources.json
+    - assets/data/lich_phap/truc.json
+    - assets/data/lich_phap/nhi_thap_bat_tu.json
+    - assets/data/lich_phap/sao.json

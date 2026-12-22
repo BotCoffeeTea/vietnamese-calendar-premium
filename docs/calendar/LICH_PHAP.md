@@ -1,0 +1,132 @@
+# Kho lịch pháp (Trực, Nhị Thập Bát Tú, sao tốt/xấu)
+
+Trạng thái: đã có kho dữ liệu + công thức cho một số quy tắc + test đơn vị và
+golden tests; **chưa đối chiếu bản in** bất kỳ tài liệu nào và nhiều công thức
+còn để trạng thái chưa xác minh (không tự bịa công thức).
+
+## Kho dữ liệu
+
+Các tệp trong `assets/data/lich_phap/`:
+
+| Tệp | Nội dung |
+| --- | --- |
+| `sources.json` | Danh mục nguồn tham khảo (Ngọc Hạp Thông Thư, Hiệp Kỷ Biện Phương Thư, quy tắc lịch pháp Việt Nam truyền thống) |
+| `truc.json` | 12 Trực (Kiến → Bế): tên, Hán Việt, ý nghĩa, việc nên làm/kiêng, phương pháp tính, nguồn, độ tin cậy, dị bản |
+| `nhi_thap_bat_tu.json` | 28 Tú: thứ tự, tên, Hán tự, phương vị (Đông/Bắc/Tây/Nam), ngũ hành, chu kỳ 28 ngày, trạng thái mốc khởi đầu |
+| `sao.json` | Cát tinh (22), hung tinh (20), 12 thần ngày hoàng đạo/hắc đạo, và các quy tắc tính đã triển khai |
+
+Mỗi bản ghi có: `id` ổn định, `name`, `hanViet`, `aliases`, `meaning`,
+`classification`, `goodFor`, `avoid`, `formula` (null nếu chưa có công thức),
+`calculationMethod`/quy tắc, `sources`, `confidence`, `variantNotes`,
+`license`, `version`. Không dùng một website thương mại làm nguồn duy nhất; các
+nguồn hiện ghi **tên tài liệu truyền thống**, chưa đối chiếu bản in cụ thể.
+
+## Trực theo tiết khí (đã sửa quy tắc)
+
+- Tháng lệnh (月建) tính theo **tiết khí**: Lập Xuân → tháng Dần, Kinh Trập →
+  Mão, Thanh Minh → Thìn, Lập Hạ → Tỵ, Mang Chủng → Ngọ, Tiểu Thử → Mùi, Lập
+  Thu → Thân, Bạch Lộ → Dậu, Hàn Lộ → Tuất, Lập Đông → Hợi, Đại Tuyết → Tý,
+  Tiểu Hàn → Sửu.
+- Công thức: `Trực = (chi ngày − chi tháng lệnh + 12) mod 12` (0 = Kiến).
+- `VietnamCalendarEngine.monthBranchByTietKhi` dùng cùng quy ước ngày với
+  `solarTermsForYear` (kinh độ mặt trời tại nửa đêm giờ Việt Nam của ngày kế
+  tiếp), nên ngày bắt đầu tiết khí thuộc tháng mới. Thuật toán thiên văn gần
+  đúng của Calendar Engine có thể lệch một ngày sát nửa đêm (giới hạn đã biết).
+- **Dị bản**: một số bảng lấy tháng âm lịch (mùng Một đổi tháng). Ứng dụng tính
+  theo tiết khí làm nguồn chính, đồng thời lưu `trucByLunarMonth`; khi hai cách
+  khác nhau (ví dụ 2024-02-04 Lập Xuân: tiết khí là Trực Thành, tháng âm lịch là
+  Trực Thu), màn hình chi tiết ngày hiển thị cả hai và ghi rõ khác biệt.
+- `AlmanacInfo.truc` (dùng ở lịch tháng/tuần và tiện ích tra cứu) nay theo tiết
+  khí; `AlmanacInfo.monthBranchByTietKhi` và `trucByLunarMonth` cho biết thêm
+  tháng lệnh và dị bản.
+
+## Công thức đã triển khai (`LichPhapEngine.knownFormulas`)
+
+| Mã công thức | Sao/thần | Quy tắc | Loại |
+| --- | --- | --- | --- |
+| `day_officer_by_month` | 12 thần ngày | Từ chi tháng lệnh: `start = (2 × (chi tháng mod 6) + 8) mod 12` là ngày Thanh Long; lần lượt Thanh Long, Minh Đường, Thiên Hình, Chu Tước, Kim Quỹ, Thiên Đức, Bạch Hổ, Ngọc Đường, Thiên Lao, Huyền Vũ, Tư Mệnh, Câu Trần. Hoàng đạo: Thanh Long, Minh Đường, Kim Quỹ, Thiên Đức, Ngọc Đường, Tư Mệnh | hoàng đạo/hắc đạo |
+| `day_chi_chong_month` | Nguyệt Phá (月破) | `chi ngày = (chi tháng lệnh + 6) mod 12` | hung tinh |
+| `day_chi_chong_year` | Tuế Phá (歲破) | `chi ngày = (chi năm + 6) mod 12` | hung tinh |
+| `tam_sat_by_year` | Tam Sát (三煞) | Theo nhóm tam hợp của chi năm: Thân–Tý–Thìn → Tỵ–Ngọ–Mùi; Dần–Ngọ–Tuất → Hợi–Tý–Sửu; Hợi–Mão–Mùi → Thân–Dậu–Tuất; Tỵ–Dậu–Sửu → Dần–Mão–Thìn | hung tinh |
+| `thien_ma_by_month_triad` | Thiên Mã (天馬) | Theo nhóm tam hợp của chi tháng: Thân–Tý–Thìn → ngày Dần; Dần–Ngọ–Tuất → ngày Thân; Tỵ–Dậu–Sửu → ngày Hợi; Hợi–Mão–Mùi → ngày Tỵ | cát tinh |
+
+- Mọi công thức trên ghi `confidence: needs_verification` vì chưa đối chiếu bản
+  in; ghi rõ trong UI là dữ liệu tham khảo.
+- Các sao còn lại trong `sao.json` có `formula: null`: chỉ ghi tên, Hán tự,
+  phân loại, nguồn; **không được tính** cho từng ngày và không tự bịa công thức.
+- Không trộn trường phái: các sao trùng tên nhưng khác hệ thống được tách id và
+  ghi chú (ví dụ `cat_thien_duc` của tháng khác `than_thien_duc` của 12 thần
+  ngày; `hung_thien_hinh` khác `than_thien_hinh`).
+
+## Nhị Thập Bát Tú
+
+- 28 bản ghi đủ tên, Hán tự, phương vị và ngũ hành: 7 Tú phương Đông (Thanh
+  Long: Giác → Cơ), 7 Tú phương Bắc (Huyền Vũ: Đẩu → Bích), 7 Tú phương Tây
+  (Bạch Hổ: Khuê → Sâm), 7 Tú phương Nam (Chu Tước: Tỉnh → Chẩn).
+- Chu kỳ 28 ngày đã biết, nhưng **mốc khởi đầu** (ngày nào là Tú Giác) chưa
+  được xác minh trong bản này (`anchorStatus: unverified`), nên ứng dụng chưa
+  tính Tú cho từng ngày; màn hình chi tiết ngày hiển thị danh mục 28 Tú và ghi
+  rõ trạng thái này. Không nhầm với 28 sao trong Tử Vi Đẩu Số.
+
+## Màn hình chi tiết ngày
+
+`lib/features/calendar/presentation/day_detail_content.dart` có thẻ “Lớp lịch
+pháp” tách từng lớp:
+
+1. Tháng lệnh (tiết khí).
+2. Trực (tiết khí) kèm dị bản tháng âm lịch khi khác.
+3. 12 thần ngày (hoàng đạo/hắc đạo).
+4. Nhị Thập Bát Tú (trạng thái chưa xác minh mốc + danh mục 28 Tú).
+5. Cát tinh đã xác minh công thức.
+6. Hung tinh đã xác minh công thức.
+7. (Các lớp âm dương, Can Chi, tiết khí, giờ hoàng đạo, Hướng Tài/Hỷ Thần nằm ở
+   các thẻ khác của cùng màn hình.)
+8. Theo 9 mục đích: cưới hỏi, khai trương, động thổ, nhập trạch, xuất hành, an
+   táng, cầu an, ký kết, giao dịch.
+
+Quy tắc hiển thị và ưu tiên (không cộng điểm):
+
+- Mỗi mục đích liệt kê từng yếu tố thuận/kỵ kèm lớp, bản ghi, công thức và
+  nguồn; không có điểm tổng hợp.
+- Thứ tự xem xét: (1) yếu tố kỵ đã có công thức theo tháng/năm (Nguyệt Phá, Tuế
+  Phá, Tam Sát) và điều kiện kiêng của Trực; (2) 12 thần ngày hoàng đạo/hắc
+  đạo; (3) cát tinh đã có công thức (Thiên Mã).
+- Khi cát tinh và hung tinh cùng xuất hiện, nhãn là “Có xung đột” và cả hai
+  nhóm yếu tố đều được hiển thị (ví dụ 2024-02-14: Thiên Mã và Nguyệt Phá cùng
+  ngày).
+
+## Golden tests
+
+- `test/calendar_golden_test.dart`:
+  - 27 mốc Tết Nguyên Đán 2000–2026 (nguồn: lịch Tết công bố phổ biến) — khớp
+    chính xác và round-trip.
+  - Mốc 1967–1968: kiểm tra quy tắc múi giờ (UTC+8 trước 1968, UTC+7 từ 1968),
+    round-trip các ngày quanh mốc, và **ghi lại khác biệt nguồn** về mùng 1 Tết
+    Mậu Thân: lichviet.app ghi 29/1/1968; Báo Quân đội nhân dân và Wikipedia
+    tiếng Việt ghi 30/1/1968 (ngày 29/1 là 30 tháng Chạp); một bài viết ghi
+    31/1/1968. Golden test ghi cả ba mốc và chỉ yêu cầu Calendar Engine chọn
+    đúng một mốc nằm trong danh sách đó, kèm kiểm tra ngày liền trước (tháng
+    Chạp 1967) và ngày liền sau (mùng 2 Tết 1968).
+  - 1800–2199: round-trip dương ↔ âm cho ngày đầu/cuối mỗi năm và mọi tháng âm
+    (ngày 1, kể cả tháng nhuận), tháng đủ 12 tháng, tối đa một tháng nhuận/năm;
+    mỗi năm có 24 tiết khí đúng thứ tự (Tiểu Hàn đầu năm, Đông Chí cuối năm).
+  - Tiết khí 2024: kiểm tra Lập Xuân, Xuân Phân, Hạ Chí, Thu Phân, Đông Chí
+    với sai số một ngày.
+- `test/lich_phap_test.dart`: kiểm tra kho dữ liệu (đủ 12/28/22/20/12 bản ghi,
+  ID duy nhất, đủ trường, nguồn tồn tại, công thức đã khai báo), tháng lệnh
+  theo tiết khí, dị bản Trực, 12 thần ngày, các sao đã triển khai, 9 mục đích và
+  nhãn xung đột, trạng thái chưa xác minh của 28 Tú.
+
+## Giới hạn đã biết
+
+- Chưa đối chiếu bản in Ngọc Hạp Thông Thư / Hiệp Kỷ Biện Phương Thư; mọi bản
+  ghi để `confidence: needs_verification`.
+- Chưa có công thức cho phần lớn sao tốt/xấu; chỉ 4 sao và 12 thần ngày được
+  tính.
+- Chưa xác minh mốc khởi đầu chu kỳ 28 Tú nên chưa tính Tú theo ngày.
+- Quy tắc múi giờ lịch sử theo đặc tả sản phẩm (UTC+8/UTC+7), không phải mô
+  hình lịch sử chi tiết; nguồn lịch trước 1968 có thể ghi khác một ngày.
+- Thuật toán thiên văn gần đúng có thể lệch ngày sát nửa đêm; golden tests tiết
+  khí 2024 cho sai số một ngày.
+- Dữ liệu tín ngưỡng/ngày tốt xấu luôn là tham khảo, không phải tư vấn khoa học
+  hay pháp lý.

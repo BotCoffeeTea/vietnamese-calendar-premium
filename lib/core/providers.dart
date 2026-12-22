@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/calendar/domain/calendar_view_mode.dart';
+import '../features/calendar/domain/lich_phap_catalog.dart';
+import '../features/calendar/domain/lich_phap_engine.dart';
 import '../features/calendar/domain/solar_date.dart';
 import '../features/events/data/event_repository.dart';
 import '../features/events/data/reminder_scheduler.dart';
@@ -118,6 +120,16 @@ final reminderSchedulerProvider = Provider<ReminderScheduler>((ref) {
 
 final selectedDateProvider =
     StateProvider<SolarDate>((ref) => _today());
+
+final lichPhapCatalogProvider = FutureProvider<LichPhapCatalog>((ref) {
+  return LichPhapCatalog.load();
+});
+
+final lichPhapDayProvider =
+    FutureProvider.family<LichPhapDayInfo, SolarDate>((ref, date) async {
+  final catalog = await ref.watch(lichPhapCatalogProvider.future);
+  return LichPhapDayInfo.compute(solar: date, catalog: catalog);
+});
 
 final calendarViewModeProvider =
     StateProvider<CalendarViewMode>((ref) => CalendarViewMode.month);

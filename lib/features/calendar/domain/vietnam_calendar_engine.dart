@@ -404,7 +404,42 @@ class VietnamCalendarEngine {
 
   static AlmanacInfo almanacFor(SolarDate solar) {
     final lunar = solarToLunar(solar);
-    return AlmanacRules.build(solar: solar, lunar: lunar);
+    return AlmanacRules.build(
+      solar: solar,
+      lunar: lunar,
+      monthBranchByTietKhi: monthBranchByTietKhi(solar),
+    );
+  }
+
+  /// Chi tháng lệnh (月建) theo tiết khí của một ngày dương lịch.
+  ///
+  /// Quy tắc: tháng Dần bắt đầu từ tiết khí Lập Xuân (315°), mỗi tiết khí
+  /// "tiết" (không phải trung khí) cách nhau 30° mở một tháng, lần lượt Mão,
+  /// Thìn, …, Tý, Sửu. Cùng quy ước với [solarTermsForYear]: tiết khí được
+  /// tính theo ngày (kinh độ mặt trời tại nửa đêm giờ Việt Nam của ngày kế
+  /// tiếp), nên ngày bắt đầu tiết khí thuộc tháng mới.
+  static int monthBranchByTietKhi(SolarDate solar) {
+    if (!isSupportedSolarDate(solar)) {
+      throw RangeError('Ngày ngoài phạm vi hỗ trợ: $solar');
+    }
+    final timeZone = timeZoneOffsetForYear(solar.year);
+    final longitude = sunLongitudeDegrees(solar.julianDay + 1, timeZone);
+    final position = ((longitude - 315) % 360 + 360) % 360 ~/ 30;
+    return (2 + position) % 12;
+  }
+
+  /// Chỉ số Trực (0 = Kiến … 11 = Bế) của ngày theo tháng lệnh tiết khí.
+  static int trucIndexByTietKhi(SolarDate solar) {
+    final monthBranch = monthBranchByTietKhi(solar);
+    final dayChi = CanChi.forSolarDate(solar).chiIndex;
+    return (dayChi - monthBranch + 12) % 12;
+  }
+
+  /// Chỉ số Trực theo dị bản tháng âm lịch (mùng Một đổi tháng).
+  static int trucIndexByLunarMonth(SolarDate solar, LunarDate lunar) {
+    final dayChi = CanChi.forSolarDate(solar).chiIndex;
+    final monthBranch = (lunar.month + 1) % 12;
+    return (dayChi - monthBranch + 12) % 12;
   }
 
   static List<SolarDate> daysInSolarMonth(int year, int month) {

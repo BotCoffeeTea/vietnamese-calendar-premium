@@ -6,6 +6,8 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/surface_card.dart';
 import '../domain/almanac.dart';
 import '../domain/holidays.dart';
+import '../domain/lich_phap_catalog.dart';
+import '../domain/lich_phap_engine.dart';
 import '../domain/lunar_date.dart';
 import '../domain/solar_date.dart';
 import '../domain/vietnam_calendar_engine.dart';
@@ -64,7 +66,9 @@ class DayDetailContent extends ConsumerWidget {
                   Expanded(
                     child: _InfoTile(
                       label: 'Ngày tốt/xấu',
-                      value: almanac.truc.isGood ? 'Ngày tốt' : 'Ngày xấu',
+                      value: almanac.truc.isGood
+                          ? 'Tốt (theo Trực)'
+                          : 'Xấu (theo Trực)',
                       icon: almanac.truc.isGood
                           ? Icons.thumb_up_alt_outlined
                           : Icons.warning_amber_rounded,
@@ -188,6 +192,8 @@ class DayDetailContent extends ConsumerWidget {
             ],
           ),
         ),
+        const SizedBox(height: 18),
+        _LichPhapLayersCard(date: date),
         if (holidays.isNotEmpty) ...[
           const SizedBox(height: 18),
           SurfaceCard(
@@ -515,6 +521,300 @@ class _CanChiCard extends StatelessWidget {
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LichPhapLayersCard extends ConsumerWidget {
+  const _LichPhapLayersCard({required this.date});
+
+  final SolarDate date;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final info = ref.watch(lichPhapDayProvider(date));
+    return SurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SectionTitle(
+            title: 'Lớp lịch pháp',
+            subtitle:
+                'Tách từng lớp; dữ liệu tham khảo có nguồn, chưa đối chiếu bản in',
+          ),
+          const SizedBox(height: 12),
+          info.when(
+            loading: () => const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Center(child: CircularProgressIndicator()),
+            ),
+            error: (error, _) => Text(
+              'Không tải được kho lịch pháp: $error',
+              style: theme.textTheme.bodySmall,
+            ),
+            data: (day) => _LichPhapLayersBody(day: day),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LichPhapLayersBody extends StatelessWidget {
+  const _LichPhapLayersBody({required this.day});
+
+  final LichPhapDayInfo day;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final truc = day.truc;
+    final thanNgay = day.thanNgay;
+    final catalog = day.catalog;
+    final sourceNames =
+        catalog.sources.map((source) => source.title).join(', ');
+    final noteStyle = theme.textTheme.bodySmall?.copyWith(
+      color: scheme.onSurfaceVariant,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _InfoTile(
+          label: 'Tháng lệnh (tiết khí)',
+          value: 'Tháng ${day.monthBranchByTietKhi}',
+          icon: Icons.eco_outlined,
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Tháng lệnh tính theo tiết khí: tháng Dần bắt đầu từ Lập Xuân; mỗi '
+          'tiết khí “tiết” cách nhau 30° mở một tháng.',
+          style: noteStyle,
+        ),
+        const SizedBox(height: 10),
+        _InfoTile(
+          label: 'Trực (tiết khí)',
+          value: truc == null ? 'Không có dữ liệu' : truc.label,
+          icon: Icons.auto_awesome_outlined,
+        ),
+        if (day.trucDiffersFromLunarMonth) ...[
+          const SizedBox(height: 6),
+          Text(
+            'Dị bản tháng âm lịch: ${day.trucByLunarMonth} (tháng '
+            '${day.monthBranchLunar}). Một số bảng lấy mùng Một đổi tháng nên '
+            'lệch một Trực gần tiết khí; ứng dụng tính theo tiết khí và ghi '
+            'lại khác biệt.',
+            style: theme.textTheme.bodySmall?.copyWith(color: scheme.error),
+          ),
+        ],
+        if (truc != null) ...[
+          const SizedBox(height: 6),
+          Text(truc.meaning, style: theme.textTheme.bodySmall),
+          const SizedBox(height: 6),
+          Text(
+            'Phương pháp: ${catalog.trucCalculationMethod}',
+            style: noteStyle,
+          ),
+        ],
+        const SizedBox(height: 10),
+        _InfoTile(
+          label: '12 thần ngày',
+          value: thanNgay == null
+              ? 'Không có dữ liệu'
+              : '${thanNgay.name} (${thanNgay.hanViet}) — '
+                  '${day.isHoangDao ? 'hoàng đạo' : 'hắc đạo'}',
+          icon: day.isHoangDao
+              ? Icons.wb_sunny_outlined
+              : Icons.nightlight_outlined,
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Hoàng đạo/hắc đạo ở đây là 12 thần ngày theo tháng lệnh tiết khí, '
+          'khác với giờ hoàng đạo của ngày.',
+          style: noteStyle,
+        ),
+        const SizedBox(height: 10),
+        _InfoTile(
+          label: 'Nhị Thập Bát Tú',
+          value: day.tuComputed
+              ? 'Đã tính'
+              : 'Chưa xác minh mốc chu kỳ 28 ngày nên chưa tính',
+          icon: Icons.nights_stay_outlined,
+        ),
+        const SizedBox(height: 6),
+        Text(catalog.tuCalculationMethod, style: noteStyle),
+        const SizedBox(height: 4),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () => _showTuList(context, catalog),
+            icon: const Icon(Icons.list_alt_rounded),
+            label: const Text('Xem 28 Tú'),
+          ),
+        ),
+        const SizedBox(height: 6),
+        _InfoTile(
+          label: 'Cát tinh',
+          value: _hitNames(
+            day.catHits,
+            'Không có cát tinh nào trong danh mục đã xác minh công thức',
+          ),
+          icon: Icons.star_outline_rounded,
+        ),
+        const SizedBox(height: 8),
+        _InfoTile(
+          label: 'Hung tinh',
+          value: _hitNames(
+            day.hungHits,
+            'Không có hung tinh nào trong danh mục đã xác minh công thức',
+          ),
+          icon: Icons.warning_amber_rounded,
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Chỉ các sao có công thức đã triển khai mới được tính; các sao khác '
+          'trong kho dữ liệu đang ghi trạng thái chưa xác minh công thức.',
+          style: noteStyle,
+        ),
+        const SizedBox(height: 14),
+        Text('Theo từng mục đích', style: theme.textTheme.titleMedium),
+        const SizedBox(height: 6),
+        Text(day.priorityRule, style: noteStyle),
+        const SizedBox(height: 10),
+        for (final evaluation in day.purposes)
+          _PurposeBlock(evaluation: evaluation),
+        const SizedBox(height: 12),
+        Text(
+          'Nguồn: $sourceNames — ${catalog.licenseStatus}',
+          style: noteStyle,
+        ),
+      ],
+    );
+  }
+
+  String _hitNames(List<LichPhapEntry> entries, String emptyText) {
+    if (entries.isEmpty) return emptyText;
+    return entries
+        .map((entry) => '${entry.label}: ${entry.meaning}')
+        .join('\n');
+  }
+
+  void _showTuList(BuildContext context, LichPhapCatalog catalog) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        final theme = Theme.of(dialogContext);
+        return AlertDialog(
+          title: const Text('Nhị Thập Bát Tú'),
+          content: SizedBox(
+            width: double.maxFinite,
+            height: 420,
+            child: ListView(
+              children: [
+                Text(
+                  catalog.tuCalculationMethod,
+                  style: theme.textTheme.bodySmall,
+                ),
+                const SizedBox(height: 8),
+                for (final entry in catalog.nhiThapBatTu)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      '${entry.order ?? ''}. ${entry.label} • '
+                      '${entry.direction ?? ''} • ${entry.element ?? ''}',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ),
+                const SizedBox(height: 8),
+                Text(
+                  catalog.tuVariantNotes,
+                  style: theme.textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Đóng'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _PurposeBlock extends StatelessWidget {
+  const _PurposeBlock({required this.evaluation});
+
+  final LichPhapPurposeEvaluation evaluation;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final hasNegative = evaluation.verdict == 'co_yeu_to_ky' ||
+        evaluation.verdict == 'xung_dot';
+    final hasPositive = evaluation.verdict == 'thuan_loi' ||
+        evaluation.verdict == 'xung_dot';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  evaluation.purpose.label,
+                  style: theme.textTheme.titleSmall,
+                ),
+              ),
+              _SoftChip(
+                label: evaluation.verdict == 'xung_dot'
+                    ? 'Có xung đột'
+                    : evaluation.verdict == 'thuan_loi'
+                        ? 'Có yếu tố thuận'
+                        : evaluation.verdict == 'co_yeu_to_ky'
+                            ? 'Có yếu tố kỵ'
+                            : 'Chưa đủ dữ liệu',
+                color: hasNegative
+                    ? scheme.errorContainer
+                    : hasPositive
+                        ? scheme.primaryContainer
+                        : scheme.secondaryContainer,
+                foreground: hasNegative
+                    ? scheme.onErrorContainer
+                    : hasPositive
+                        ? scheme.onPrimaryContainer
+                        : scheme.onSecondaryContainer,
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            evaluation.verdictLabel,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          for (final factor in evaluation.factors)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                '${factor.kind == LichPhapFactorKind.positive ? '＋' : '－'} '
+                '[${factor.layer}] ${factor.text}',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: factor.kind == LichPhapFactorKind.positive
+                      ? scheme.primary
+                      : scheme.error,
+                ),
+              ),
+            ),
         ],
       ),
     );

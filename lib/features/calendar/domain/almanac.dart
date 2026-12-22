@@ -55,6 +55,8 @@ class AlmanacInfo {
     required this.hyThan,
     required this.taiThan,
     required this.disclaimer,
+    required this.monthBranchByTietKhi,
+    required this.trucByLunarMonth,
   });
 
   final SolarDate solarDate;
@@ -67,6 +69,14 @@ class AlmanacInfo {
   final DirectionInfo hyThan;
   final DirectionInfo taiThan;
   final String disclaimer;
+
+  /// Chi tháng lệnh theo tiết khí (tháng Dần bắt đầu từ Lập Xuân).
+  final String monthBranchByTietKhi;
+
+  /// Tên Trực theo dị bản tháng âm lịch (mùng Một đổi tháng).
+  final String trucByLunarMonth;
+
+  bool get trucDiffersFromLunarMonth => trucByLunarMonth != truc.name;
 
   List<HourSlot> get auspiciousHours =>
       hours.where((hour) => hour.isAuspicious).toList(growable: false);
@@ -229,6 +239,7 @@ class AlmanacRules {
   static AlmanacInfo build({
     required SolarDate solar,
     required LunarDate lunar,
+    int? monthBranchByTietKhi,
   }) {
     final dayCanChi = CanChi.forSolarDate(solar);
     final monthCanChi = CanChi.forLunarMonth(
@@ -237,8 +248,13 @@ class AlmanacRules {
     );
     final yearCanChi = CanChi.forLunarYear(lunar.year);
 
-    final monthBranch = (lunar.month + 1) % 12;
-    final trucIndex = (dayCanChi.chiIndex - monthBranch + 12) % 12;
+    // Trực theo tháng lệnh tiết khí (nguồn chính); dị bản tháng âm lịch được
+    // giữ lại để hiển thị khi khác nhau.
+    final monthBranchTietKhi =
+        monthBranchByTietKhi ?? (lunar.month + 1) % 12;
+    final trucIndex = (dayCanChi.chiIndex - monthBranchTietKhi + 12) % 12;
+    final monthBranchLunar = (lunar.month + 1) % 12;
+    final trucIndexLunar = (dayCanChi.chiIndex - monthBranchLunar + 12) % 12;
 
     final group = dayCanChi.chiIndex % 6;
     final auspiciousBranches = _auspiciousHourBranches[group];
@@ -268,6 +284,8 @@ class AlmanacRules {
         direction: _taiThanDirections[dayCanChi.canIndex],
       ),
       disclaimer: almanacDisclaimer,
+      monthBranchByTietKhi: CanChi.chis[monthBranchTietKhi % 12],
+      trucByLunarMonth: _truc[trucIndexLunar].name,
     );
   }
 }
