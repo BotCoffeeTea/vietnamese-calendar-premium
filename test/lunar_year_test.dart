@@ -6,7 +6,6 @@ import 'package:vietnamese_calendar_premium/core/providers.dart';
 import 'package:vietnamese_calendar_premium/features/calendar/domain/calendar_view_mode.dart';
 import 'package:vietnamese_calendar_premium/features/calendar/domain/holidays.dart';
 import 'package:vietnamese_calendar_premium/features/calendar/domain/lunar_year_overview.dart';
-import 'package:vietnamese_calendar_premium/features/calendar/domain/solar_date.dart';
 import 'package:vietnamese_calendar_premium/features/calendar/domain/vietnam_calendar_engine.dart';
 import 'package:vietnamese_calendar_premium/features/calendar/presentation/lunar_year_screen.dart';
 import 'package:vietnamese_calendar_premium/features/calendar/presentation/year_view.dart';
