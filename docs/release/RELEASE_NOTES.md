@@ -21,6 +21,14 @@
   cũng ghi múi giờ và có ghi chú giải thích; lựa chọn múi giờ chỉ lưu trên
   thiết bị, không thêm/sửa dữ liệu sự kiện/nhắc, bản ghi đồng bộ Firestore
   hay lịch âm đã tính.
+- Lọc và sắp xếp sự kiện trong tab Sự kiện: lọc theo loại (giỗ, sinh nhật, kỷ
+  niệm, việc cần làm), theo nguồn (lịch âm, lịch dương, cá nhân) và theo nhóm
+  bằng mô hình bộ lọc của tab Lịch; sắp xếp theo lần xuất hiện gần nhất, ngày
+  tạo hoặc tiêu đề (so tiêu đề tiếng Việt bỏ dấu, đ→d, không phân biệt hoa
+  thường); hiển thị số sự kiện khớp và nút xóa lọc; giữ lựa chọn lọc khi
+  chuyển giữa “Sắp tới” và “Tất cả”; lựa chọn lọc/sắp xếp chỉ lưu trên thiết
+  bị (khóa SharedPreferences riêng), không nằm trong bản ghi cài đặt đồng bộ
+  E2EE và không đổi dữ liệu sự kiện/nhắc.
 - Thư viện văn khấn 100 bài đã biên tập, có metadata nguồn/quyền sử dụng;
   cấu trúc dữ liệu mới (giới thiệu, hướng dẫn lễ vật, nội dung, giải thích,
   nguồn tham khảo, trạng thái biên tập/quyền), 20 nhóm tra cứu, bài văn khấn
@@ -126,7 +134,9 @@
   scheduler với SQLite thật và widget test trên Linux, chưa kiểm thử giao thông
   báo thật trên thiết bị; nếu đổi múi giờ khi ứng dụng đóng hẳn, nhắc theo giờ
   thiết bị chỉ được tính lại ở lần mở ứng dụng kế tiếp; lựa chọn múi giờ lưu
-  cục bộ theo thiết bị.
+  cục bộ theo thiết bị. Bộ lọc và sắp xếp sự kiện trong tab Sự kiện mới có test
+  đơn vị và widget test trên Linux, chưa kiểm thử trên thiết bị thật; lựa chọn
+  lọc/sắp xếp lưu cục bộ theo thiết bị.
 - Chữ ký Ed25519 được lưu nhưng Worker hiện xác thực bằng bearer token.
 - iOS build trong CI là bản không mã hóa ký (chưa có certificate/provisioning).
 - Integration test cần thiết bị/emulator; CI chạy unit/widget tests trên Linux.

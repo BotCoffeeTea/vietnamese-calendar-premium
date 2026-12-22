@@ -137,29 +137,31 @@ Google ID token -> Xác định UID; Firestore Security Rules tin UID này
 
 ## Bằng chứng kiểm thử đã có
 
-Trên commit `2c3ef40`:
+Trên commit `86af6a9`:
 
-- Firebase Emulator `#43`:
-  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51049405156>
+- Firebase Emulator `#47`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51065271128>
   — smoke test Auth + Firestore và 26/26 test Firestore Security Rules pass
   (0 fail, gồm `recordType = prayer`, tên vault, nhiều vault và truy vấn
   `updatedAt`) với `firebase` ^13.5.1, `@firebase/rules-unit-testing` 6.0.0,
   Node 24, Java 25.
-- CI `#75`:
-  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51049405405>
-  — `flutter analyze` (110 info/warning không chặn), bước `Format check` bắt buộc,
-  121 test Flutter (gồm 27 test đồng bộ Firebase, 4 test Tổng quan hôm nay,
-  13 test bộ lọc sự kiện trong tab Lịch, 19 test nhắc lịch theo múi giờ) và
-  13 test backend pass.
-- Security Audit `#35`:
-  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51049405329>
+- CI `#79`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51065271243>
+  — `flutter analyze` (120 info/warning không chặn), bước `Format check` bắt buộc,
+  134 test Flutter (gồm 27 test đồng bộ Firebase, 4 test Tổng quan hôm nay,
+  13 test bộ lọc sự kiện trong tab Lịch, 19 test nhắc lịch theo múi giờ,
+  13 test lọc/sắp xếp sự kiện trong tab Sự kiện) và 13 test backend pass.
+- Security Audit `#39`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51065271185>
   — `tool/security_check.py` (secret, phụ thuộc, giấy phép/nguồn dữ liệu) pass,
   `npm audit` pass, Flutter và backend tests pass.
 
-Trước đó trên commit `b7cd2cf`: CI `#70` (102 test Flutter), Security Audit `#30`
-và Firebase Emulator `#38` đã pass; trên `36eded4`: CI `#66` (89 test Flutter),
-Security Audit `#26` và Firebase Emulator `#34`; trên `4b3f149`: CI `#62`
-(85 test Flutter), Security Audit `#22` và Firebase Emulator `#30`.
+Trước đó trên commit `2c3ef40`: CI `#75` (121 test Flutter), Security Audit `#35`
+và Firebase Emulator `#43` đã pass; trên `b7cd2cf`: CI `#70` (102 test Flutter),
+Security Audit `#30` và Firebase Emulator `#38`; trên `36eded4`: CI `#66`
+(89 test Flutter), Security Audit `#26` và Firebase Emulator `#34`; trên
+`4b3f149`: CI `#62` (85 test Flutter), Security Audit `#22` và Firebase
+Emulator `#30`.
 
 Các bằng chứng này chứng minh rules biên dịch và hoạt động đúng trên emulator
 với các kịch bản kiểm thử trong `tool/firestore_rules_test.mjs`; chúng **không**
