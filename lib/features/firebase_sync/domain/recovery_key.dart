@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart' as crypto;
 import 'package:cryptography/cryptography.dart';
 
 import 'firebase_sync_models.dart';
+import 'record_crypto.dart';
 
 const String firebaseRecoveryKeyAlgorithm =
     'hkdf-sha256-aes-256-gcm-recovery-v1';

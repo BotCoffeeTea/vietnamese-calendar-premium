@@ -917,6 +917,7 @@ class _FirebaseSyncScreenState extends ConsumerState<FirebaseSyncScreen> {
       if (result.state == FirebaseSyncState.synced) {
         await _refreshAfterDataChange();
       }
+      await _load();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(_resultMessage(result))),
@@ -932,6 +933,7 @@ class _FirebaseSyncScreenState extends ConsumerState<FirebaseSyncScreen> {
       if (result.state == FirebaseSyncState.synced) {
         await _refreshAfterDataChange();
       }
+      await _load();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(_resultMessage(result))),
