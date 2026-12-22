@@ -47,6 +47,11 @@ Các tình huống đã có bằng chứng trong CI:
     chỉ có bản mã), xóa mềm lan tombstone, hợp nhất ba chiều theo trường, xung
     đột cùng trường có lịch sử/khôi phục và giữ nguyên khi offline/chưa cấu
     hình/đăng xuất.
+20. Xoay khóa vault: mã hóa lại mọi bản ghi bằng khóa mới, tăng revision, giữ
+    lịch sử `source: 'rotation'` và khôi phục được; thiết bị còn hoạt động nhận
+    khóa mới, thiết bị bị thu hồi giữ khóa cũ và bị chặn; mất mạng giữa chừng
+    giữ dữ liệu local và tự hoàn tất khi đồng bộ lại; sau khi xoay cần tạo/đổi
+    khóa khôi phục mới vì `recoveryKeyEnvelope` không được bọc lại.
 
 Ngoài ra workflow `firebase-emulator.yml` chạy smoke test với Firebase Emulator
 thật (Auth + Firestore): tạo tài khoản, đăng nhập lại kiểm tra UID ổn định,
@@ -55,10 +60,10 @@ và các trường bản mã; sau đó chạy bộ test Firestore Security Rules
 (`tool/firestore_rules_test.mjs`) kiểm tra các trường hợp được phép/từ chối,
 dữ liệu sai kiểu, thiếu/thừa trường, sửa trường quản trị, vượt kích thước,
 thiết bị chưa đăng ký/bị thu hồi và vòng đời mã liên kết (xem
-`docs/security/FIRESTORE_RULES.md`). Bằng chứng: Firebase Emulator `#14`
-(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51015710144>)
+`docs/security/FIRESTORE_RULES.md`). Bằng chứng: Firebase Emulator `#19`
+(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51022683770>)
 pass smoke test và 23/23 test Security Rules (0 fail, gồm `recordType = prayer`)
-trên commit `d6c4117`.
+trên commit `32d47b6`.
 
 ## Chưa kiểm thử (cần thiết bị thật)
 
@@ -71,6 +76,8 @@ Các tình huống bắt buộc theo đặc tả nhưng chưa có bằng chứng
 - Cài lại ứng dụng; phục hồi bằng khóa khôi phục/chuyển khóa thiết bị trên
   thiết bị thật (đã có test đơn vị với Firestore giả; chưa chạy trên thiết bị).
 - Thu hồi thiết bị khác từ giao diện trên thiết bị thật (đã có test đơn vị).
+- Xoay khóa vault trên hai thiết bị thật, kể cả mất mạng giữa chừng, thiết bị bị
+  thu hồi và tạo/đổi khóa khôi phục sau khi xoay (đã có test đơn vị).
 - Đồng bộ bài văn khấn riêng giữa hai thiết bị thật (đã có test đơn vị với
   Firestore giả và kiểm tra `recordType = prayer` trong test Security Rules).
 - Xóa tài khoản Firebase Auth thật và kiểm tra dữ liệu Firestore bị xóa theo UID.

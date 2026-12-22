@@ -19,11 +19,13 @@ thật, chưa có kiểm thử xâm nhập độc lập.
 
 | Khóa | Nơi lưu | Ghi chú |
 | --- | --- | --- |
-| Vault key (256-bit) | Secure Storage (`sync_vault_key`) | Dùng chung với SyncService Cloudflare để giữ nguyên vault khi chuyển đổi |
+| Vault key (256-bit) | Secure Storage (`sync_vault_key`) | Dùng chung với SyncService Cloudflare để giữ nguyên vault khi chuyển đổi; xoay khóa vault thì thay bằng khóa mới |
+| Vault key version | Secure Storage (`sync_vault_key_version`) | Phiên bản `keyEnvelopeVersion` khớp với khóa vault local |
+| Journal xoay khóa vault | Secure Storage (`sync_vault_key_rotation_pending`) | JSON `{vaultId, oldKey, newKey, oldVersion, newVersion, startedAt}` để hoàn tất xoay khóa sau khi mất mạng/đóng app |
 | Vault ID | Secure Storage (`sync_vault_id`) | 128-bit ngẫu nhiên |
 | Device key (Ed25519 + X25519) | Secure Storage (`sync_identity_seed`, `sync_exchange_seed`) | Cùng khóa với Cloudflare cũ; khóa Ed25519 ký challenge duyệt thiết bị mới |
 | Device ID | `sha256(identity public key)` lấy 16 byte đầu | Không được dùng làm bằng chứng xác thực |
-| Key envelope | Firestore `vaults/{vaultId}.encryptedKeyEnvelope` + `devices/{deviceId}.encryptedKeyEnvelope` | Bọc vault key cho từng thiết bị, không chứa plaintext; có thể được thiết bị khác bọc lại (`keyEnvelopeWrappedBy`) |
+| Key envelope | Firestore `vaults/{vaultId}.encryptedKeyEnvelope` + `devices/{deviceId}.encryptedKeyEnvelope` | Bọc vault key cho từng thiết bị, không chứa plaintext; có thể được thiết bị khác bọc lại (`keyEnvelopeWrappedBy`); khi xoay khóa vault được bọc lại bằng khóa mới cho mọi thiết bị còn hoạt động |
 | Recovery key | **Không lưu plaintext**; envelope trên `vaults/{vaultId}.recoveryKeyEnvelope` | Khóa 160-bit CSPRNG, hiển thị một lần, có xác nhận đã lưu; bọc vault key bằng HKDF-SHA-256 + AES-256-GCM; đổi khóa thì tạo envelope mới |
 
 Không dẫn xuất khóa từ Gmail, Firebase UID hay access token Google.
@@ -51,9 +53,43 @@ Không dẫn xuất khóa từ Gmail, Firebase UID hay access token Google.
 - Thiết bị tạo vault tự bọc khóa cho mình (`keyEnvelopeWrappedBy = deviceId`).
 - Khi đồng bộ, nếu envelope tồn tại, thiết bị giải bọc bằng khóa của thiết bị
   đã bọc (`keyEnvelopeWrappedBy`) và so với khóa local; không khớp → trạng thái
-  “Lỗi mã hóa/giải mã”.
+  “Lỗi mã hóa/giải mã” (trừ khi vault đã tăng `keyEnvelopeVersion` và khóa giải
+  bọc khác khóa local — khi đó thiết bị nhận khóa mới sau xoay khóa vault).
 - Đổi khóa khôi phục hoặc thu hồi thiết bị: thiết bị đang dùng bọc lại envelope
   cho mọi thiết bị còn hoạt động (kể cả envelope tự bọc của mình).
+
+## Xoay khóa vault
+
+- Người dùng bấm “Xoay khóa vault” trên màn hình tài khoản (có hộp thoại xác
+  nhận). Engine sinh khóa vault 256-bit mới từ CSPRNG (khác khóa cũ), ghi journal
+  xoay khóa vào Secure Storage trước khi ghi Firestore.
+- Toàn bộ bản ghi hiện có (sự kiện, nhắc việc, ghi chú, yêu thích, lịch sử, bài
+  văn khấn riêng, cài đặt) được giải mã bằng khóa cũ, mã hóa lại bằng khóa mới
+  và ghi bằng giao dịch với `revision = revision cũ + 1`; giữ nguyên UUID,
+  `recordType`, `tombstone`, `deletedAt`; mỗi bản ghi cũ được lưu vào lịch sử
+  với `source = 'rotation'` để khôi phục được.
+- Sau khi mã hóa lại bản ghi, engine bọc khóa mới cho mọi thiết bị còn hoạt
+  động (`revokedAt == null`) và ghi envelope thiết bị (`keyEnvelopeWrappedBy =
+  deviceId` đang xoay); thiết bị bị thu hồi không được bọc lại.
+- Cuối cùng engine cập nhật `encryptedKeyEnvelope` của vault bằng khóa mới, tăng
+  `keyEnvelopeVersion`, cập nhật `updatedAt` (không giảm) và giữ nguyên các
+  trường bất biến (`createdAt`, `createdByDeviceId`, `schemaVersion`,
+  `cryptoVersion`, trường khôi phục).
+- Thiết bị còn hoạt động khác khi đồng bộ sẽ thấy `keyEnvelopeVersion` trên
+  Firestore lớn hơn phiên bản local, giải bọc khóa mới và thay khóa/phiên bản
+  local; nếu envelope chưa kịp bọc lại trong lúc đang xoay khóa thì tiếp tục
+  dùng khóa cũ cho tới khi xoay xong.
+- Mất mạng hoặc đóng app giữa chừng: journal trong Secure Storage cho phép lần
+  đồng bộ sau (hoặc bấm xoay khóa lại) hoàn tất các bản ghi còn lại, bọc lại
+  envelope thiết bị và cập nhật vault; dữ liệu local không bị mất.
+- Thiết bị bị thu hồi vẫn giữ khóa cũ trong Secure Storage và envelope cũ trên
+  Firestore nhưng bị chặn đồng bộ bởi `revokedAt`; muốn xác minh lại phải dùng
+  khóa khôi phục mới hoặc mã liên kết (nhận khóa hiện tại).
+- Giới hạn: lần xoay khóa vault không bọc lại `recoveryKeyEnvelope` vì không có
+  plaintext khóa khôi phục; người dùng nên tạo/đổi khóa khôi phục mới sau khi
+  xoay khóa vault (khóa khôi phục cũ chỉ mở được khóa vault trước đó). Không có
+  khóa phân tán giữa nhiều thiết bị; hai thiết bị xoay khóa cùng lúc có thể gây
+  lỗi mã hóa tạm thời.
 
 ## Khóa khôi phục và thêm thiết bị mới
 
@@ -112,9 +148,12 @@ Không dẫn xuất khóa từ Gmail, Firebase UID hay access token Google.
   Security Rules không xác minh chữ ký và không biết request đến từ thiết bị
   nào (thiết bị bị thu hồi vẫn đọc/xóa được tài liệu của chính UID). App Check
   giúp giảm client giả mạo nhưng chưa được cưỡng chế trong repo.
-- **Chưa xoay khóa vault** (chỉ xoay khóa khôi phục và bọc lại envelope); thiết
-  bị bị thu hồi vẫn giữ khóa vault đã có trước đó, bị chặn đồng bộ bởi
-  `revokedAt` do client kiểm tra; chưa có server code cưỡng chế.
+- **Xoay khóa vault**: đã có xoay khóa vault (sinh khóa mới, mã hóa lại toàn bộ
+  bản ghi, bọc lại envelope cho thiết bị còn hoạt động, tăng `keyEnvelopeVersion`,
+  lưu lịch sử và journal hoàn tất khi mất mạng); thiết bị bị thu hồi vẫn giữ
+  envelope cũ và khóa cũ, bị chặn đồng bộ bởi `revokedAt` do client kiểm tra;
+  chưa có server code cưỡng chế; `recoveryKeyEnvelope` không được bọc lại khi
+  xoay khóa vault nên cần tạo/đổi khóa khôi phục mới sau khi xoay.
 - **Thiết bị bị thu hồi chưa được xóa khỏi danh sách**; chỉ đánh dấu
   `revokedAt`, vẫn hiển thị trong danh sách thiết bị.
 - **Chống rollback**: nếu `revision` trên Firestore nhỏ hơn `base` local,

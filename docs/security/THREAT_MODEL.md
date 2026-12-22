@@ -94,6 +94,11 @@ Google ID token -> Xác định UID; Firestore Security Rules tin UID này
   thực; kiểm tra kiểu/kích thước/trường bắt buộc; trường bất biến; quan hệ
   vault → thiết bị → bản ghi/metadata/links; revision tăng đúng 1 khi cập nhật
   bản ghi; `tombstone` khớp `deletedAt`; liên kết một lần có TTL và lượt thử.
+- **Xoay khóa vault**: sinh khóa vault 256-bit mới, mã hóa lại toàn bộ bản ghi
+  bằng khóa mới, bọc lại envelope cho mọi thiết bị còn hoạt động, tăng
+  `keyEnvelopeVersion` và giữ lịch sử `source: 'rotation'`; journal trong Secure
+  Storage để hoàn tất khi mất mạng/đóng app; thiết bị bị thu hồi không được bọc
+  lại và bị chặn bởi `revokedAt`.
 - **`firebase.json`**: trỏ `firestore.rules` cho Firestore Emulator và deploy.
 - **`tool/firestore_rules_test.mjs`**: bộ test Security Rules với
   `@firebase/rules-unit-testing` chạy trong Firebase Emulator Suite, kiểm tra
@@ -115,24 +120,22 @@ Google ID token -> Xác định UID; Firestore Security Rules tin UID này
 
 ## Bằng chứng kiểm thử đã có
 
-Trên commit `d6c4117`:
+Trên commit `32d47b6`:
 
-- Firebase Emulator `#14`:
-  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51015710144>
+- Firebase Emulator `#19`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51022683770>
   — smoke test Auth + Firestore và 23/23 test Firestore Security Rules pass
   (0 fail, gồm `recordType = prayer` cho bài văn khấn riêng) với `firebase`
   ^13.5.1, `@firebase/rules-unit-testing` 6.0.0, Node 24, Java 25.
-- CI `#46`:
-  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51015710188>
+- CI `#51`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51022683696>
   — `flutter analyze` (82 info/warning không chặn), bước `Format check` bắt buộc,
-  79 test Flutter (gồm 5 test mới cho đồng bộ bài văn khấn riêng) và 13 test
-  backend pass.
-- Security Audit `#6`:
-  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51015710363>
+  81 test Flutter (gồm 24 test đồng bộ Firebase, trong đó 2 test xoay khóa
+  vault) và 13 test backend pass.
+- Security Audit `#11`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51022683587>
   — `tool/security_check.py` (secret, phụ thuộc, giấy phép/nguồn dữ liệu) pass,
-  `npm audit` pass sau khi nâng `firebase` ^13.5.1 + rules-unit-testing 6.0.0
-  (bản `firebase` 11 từng bị 5 khuyến nghị high `@grpc/grpc-js`), Flutter và
-  backend tests pass.
+  `npm audit` pass, Flutter và backend tests pass.
 
 Các bằng chứng này chứng minh rules biên dịch và hoạt động đúng trên emulator
 với các kịch bản kiểm thử trong `tool/firestore_rules_test.mjs`; chúng **không**
@@ -162,9 +165,16 @@ Google Sign-In thật hay đồng bộ trên hai thiết bị thật.
    nằm trên Firestore; bảo vệ dựa vào Firebase Auth UID, App Check và các khóa
    riêng trong Secure Storage. Thiết bị mới có thể yêu cầu tham gia vault bằng
    mã liên kết; chưa có chứng minh sở hữu khóa riêng phía máy chủ.
-6. **Revocation không bảo vệ khóa đã bị lộ**: thiết bị bị thu hồi vẫn giữ khóa
-   vault đã bọc trước đó nếu khóa đó từng bị lộ; chưa có xoay khóa vault (chỉ
-   xoay khóa khôi phục và bọc lại envelope cho thiết bị còn hoạt động).
+6. **Revocation và xoay khóa vault**: đã có xoay khóa vault (khóa mới, mã hóa
+   lại bản ghi, bọc lại envelope cho thiết bị còn hoạt động, tăng
+   `keyEnvelopeVersion`) nên thiết bị bị thu hồi chỉ còn khóa cũ (đã có trước
+   đó) và envelope cũ; nó vẫn đọc được lịch sử cũ nếu đã từng có khóa đó và bị
+   chặn đồng bộ bởi `revokedAt` do client kiểm tra. `recoveryKeyEnvelope`
+   không được bọc lại khi xoay khóa vault (không có plaintext khóa khôi phục),
+   nên khóa khôi phục cũ chỉ mở được khóa vault trước đó và người dùng cần
+   tạo/đổi khóa khôi phục mới. Trong lúc xoay khóa dở dang, thiết bị khác có
+   thể gặp lỗi mã hóa tạm thời; chưa có khóa phân tán nên hai thiết bị xoay
+   khóa cùng lúc có thể xung đột.
 7. **Không chống rollback máy chủ / phát lại hoàn toàn**: rules ngăn hạ
    `revision` qua đường client hợp lệ, nhưng người có quyền ghi Firestore (ví dụ
    chủ project) vẫn có thể khôi phục ảnh chụp cũ; chưa có bằng chứng công khai

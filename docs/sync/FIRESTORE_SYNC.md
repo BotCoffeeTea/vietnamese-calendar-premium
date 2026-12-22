@@ -1,10 +1,10 @@
 # Đồng bộ Firestore E2EE
 
-Trạng thái: Sync Engine + 22 test với Firestore giả (gồm bài văn khấn riêng)
-+ smoke test Firebase Emulator + 23 test Security Rules qua workflow
-`firebase-emulator.yml` + quản lý thiết bị, khóa khôi phục, mã liên kết, thu
-hồi và xóa tài khoản; chưa deploy Firestore thật và chưa kiểm thử hai thiết bị
-Android/iOS thật.
+Trạng thái: Sync Engine + 24 test với Firestore giả (gồm bài văn khấn riêng và
+xoay khóa vault) + smoke test Firebase Emulator + 23 test Security Rules qua
+workflow `firebase-emulator.yml` + quản lý thiết bị, khóa khôi phục, mã liên
+kết, thu hồi, xoay khóa vault và xóa tài khoản; chưa deploy Firestore thật và
+chưa kiểm thử hai thiết bị Android/iOS thật.
 
 ## Mô hình Firestore
 
@@ -87,7 +87,7 @@ Không đồng bộ dữ liệu tĩnh đóng gói trong ứng dụng (lịch âm
 - Vault chưa có trên Firestore: thiết bị sinh khóa vault 256-bit (nếu chưa có)
   và tạo vault + thiết bị. Vault đã có nhưng thiết bị chưa có khóa vault:
   trạng thái “Lỗi mã hóa/giải mã” kèm hướng dẫn mở khóa bằng khóa khôi phục
-  (luồng khóa khôi phục/liên kết thiết bị thuộc bước roadmap kế tiếp).
+  hoặc mã liên kết (xem mục quản lý thiết bị bên dưới).
 
 ## Quản lý thiết bị, khóa khôi phục, thêm thiết bị mới và thu hồi
 
@@ -128,6 +128,33 @@ hay chưa), khóa khôi phục, mã liên kết, sao lưu/phục hồi (mở `Ba
   nhập gần đây), xóa dữ liệu đồng bộ local; dữ liệu ứng dụng trên máy vẫn còn.
 - Cảnh báo rõ trên màn hình: mất hết thiết bị đã liên kết và mất khóa khôi phục
   thì dữ liệu E2EE có thể không phục hồi được.
+
+## Xoay khóa vault
+
+- Nút “Xoay khóa vault” trên màn hình tài khoản (có hộp thoại xác nhận) sinh
+  khóa vault 256-bit mới từ CSPRNG (khác khóa cũ), để lại khóa cũ trong lịch
+  sử bản ghi và trong envelope của thiết bị bị thu hồi.
+- Trình tự: đọc vault/bản ghi → ghi journal xoay khóa vào Secure Storage
+  (`sync_vault_key_rotation_pending`) → mã hóa lại từng bản ghi (sự kiện, ghi
+  chú, nhắc việc, yêu thích, lịch sử, bài văn khấn riêng, cài đặt) bằng khóa
+  mới với giao dịch `revision = revision cũ + 1`, thêm lịch sử `source:
+  'rotation'` → bọc khóa mới cho mọi thiết bị còn hoạt động (`revokedAt ==
+  null`) → cập nhật `encryptedKeyEnvelope` của vault, tăng `keyEnvelopeVersion`
+  (không giảm), cập nhật `updatedAt` → lưu khóa/phiên bản local và xóa journal.
+- Thiết bị còn hoạt động khác khi đồng bộ thấy `keyEnvelopeVersion` lớn hơn thì
+  giải bọc envelope mới để nhận khóa; thiết bị bị thu hồi không được bọc lại
+  envelope, vẫn giữ khóa cũ nhưng bị chặn đồng bộ bởi `revokedAt` cho tới khi
+  xác minh lại bằng khóa khôi phục hoặc mã liên kết.
+- Mất mạng/đóng app giữa chừng: `sync()` kiểm tra journal trước và tự hoàn tất
+  xoay khóa (bản ghi đã xoay được nhận ra bằng cách giải mã bằng khóa mới, bản
+  ghi chưa xoay giải mã bằng khóa cũ); gọi xoay khóa lần nữa cũng tiếp tục
+  journal đang có thay vì tạo khóa khác. Dữ liệu local không bị mất.
+- Giới hạn: chỉ một luồng xoay khóa từ một thiết bị (không có khóa phân tán
+  giữa nhiều thiết bị); `recoveryKeyEnvelope` không được bọc lại vì không có
+  plaintext khóa khôi phục — nên tạo/đổi khóa khôi phục mới sau khi xoay (khóa
+  khôi phục cũ chỉ mở được khóa vault trước đó); trong lúc xoay khóa dở dang,
+  thiết bị khác có thể gặp lỗi mã hóa tạm thời tới khi xoay xong; Security
+  Rules hiện có đã cho phép (không đổi rules).
 
 ## Trạng thái đồng bộ
 
@@ -201,5 +228,10 @@ hay chưa), khóa khôi phục, mã liên kết, sao lưu/phục hồi (mở `Ba
 - thu hồi thiết bị: chặn đồng bộ sau offline rồi online, bọc lại envelope cho
   thiết bị còn lại, thiết bị còn lại vẫn đồng bộ, không tự đăng ký lại khi thiếu
   tài liệu thiết bị mà còn trạng thái local;
+- xoay khóa vault: mã hóa lại mọi bản ghi (kể cả bài văn khấn riêng) bằng khóa
+  mới, tăng revision, giữ UUID/tombstone/metadata, envelope thiết bị còn hoạt
+  động được bọc lại, `keyEnvelopeVersion` tăng, lịch sử `source: 'rotation'` và
+  khôi phục được; thiết bị bị thu hồi giữ envelope cũ và bị chặn; mất mạng giữa
+  chừng tự hoàn tất khi đồng bộ lại, giữ dữ liệu local;
 - xóa tài khoản: xóa Firestore theo UID và dữ liệu đồng bộ local, giữ dữ liệu ứng
   dụng trên máy.

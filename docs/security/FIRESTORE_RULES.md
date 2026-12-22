@@ -46,7 +46,7 @@ chung chung. Không đọc được dữ liệu của UID khác vì mọi `match
   cũng giữ nguyên; nếu đổi envelope khôi phục thì `recoveryKeyVersion` tăng
   đúng 1 và `recoveryKeyUpdatedAt == updatedAt` (đúng luồng xoay khóa khôi
   phục). Khóa vault (`encryptedKeyEnvelope`) có thể được bọc lại khi thu hồi
-  thiết bị.
+  thiết bị hoặc xoay khóa vault (khi đó `keyEnvelopeVersion` tăng không giảm).
 
 ### Thiết bị (`devices/{deviceId}`)
 
@@ -179,13 +179,16 @@ node --test tool/firestore_rules_test.mjs
 Workflow `.github/workflows/firebase-emulator.yml` chạy đúng lệnh trên trong
 CI (push/PR lên `main` và `workflow_dispatch`).
 
-Đã chạy và pass trên commit `d6c4117`: Firebase Emulator `#14`
-(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51015710144>)
+Đã chạy và pass trên commit `32d47b6`: Firebase Emulator `#19`
+(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51022683770>)
 — smoke test Auth + Firestore và 23/23 test Security Rules pass (0 fail, gồm
 `recordType = prayer` và tiền tố `prayer_`) với `firebase` ^13.5.1,
-`@firebase/rules-unit-testing` 6.0.0, Node 24, Java 25; CI `#46` và Security
-Audit `#6` cũng pass trên cùng commit. Đây vẫn là môi trường emulator, chưa
-phải Firebase project thật hay thiết bị thật.
+`@firebase/rules-unit-testing` 6.0.0, Node 24, Java 25; CI `#51` và Security
+Audit `#11` cũng pass trên cùng commit. Xoay khóa vault dùng lại rules hiện có
+(không thêm luật riêng): đổi `encryptedKeyEnvelope` + `keyEnvelopeVersion`
+không giảm, cập nhật envelope thiết bị và revision bản ghi tăng đúng 1 đều đã
+được cho phép; chưa có test emulator riêng cho luồng xoay khóa. Đây vẫn là môi
+trường emulator, chưa phải Firebase project thật hay thiết bị thật.
 
 `tool/firestore_rules_test.mjs` dùng `@firebase/rules-unit-testing` (6.0.0) với
 `firebase` (^13.5.1), nạp chính `firestore.rules`, tạo context:
