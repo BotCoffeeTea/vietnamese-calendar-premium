@@ -81,7 +81,7 @@ Google ID token -> Xác định UID; Firestore Security Rules tin UID này
 | T8 | Client ghi quá kích thước/trường lạ để phình Firestore hoặc làm hỏng bộ giải mã | Tốn dung lượng, lỗi đồng bộ | Giới hạn `ciphertext` ≤ 200.000 ký tự, `nonce` ≤ 64, tên thiết bị ≤ 128, public key/chữ ký/envelope có giới hạn; `hasOnly` chặn trường lạ |
 | T9 | Kẻ đọc dữ liệu Firestore | Thấy metadata, bản mã, kích thước, thời điểm | E2EE: không có plaintext/khóa vault/khóa khôi phục; xem giới hạn metadata bên dưới |
 | T10 | Kẻ đoán/sửa mã liên kết hoặc challenge | Mạo nhận xác nhận thiết bị | Thiết bị cũ ký challenge Ed25519; thiết bị mới xác minh chữ ký bằng public key thiết bị cũ (chưa bị thu hồi); `codeHash` chỉ lưu băm, TTL 10 phút, 5 lượt thử |
-| T11 | Thiết bị bị thu hồi vẫn dùng token Firebase còn hiệu lực | Có thể đọc/ghi/xóa tài liệu của chính UID | Rules chặn ghi `records`/`syncMetadata`/link mới từ thiết bị có `revokedAt != null`; **còn hạn chế**: trình độ client vẫn xóa được tài liệu (xem rủi ro còn lại) |
+| T11 | Thiết bị bị thu hồi vẫn dùng token Firebase còn hiệu lực | Có thể đọc/ghi/xóa tài liệu của chính UID, tự bỏ thu hồi | Rules chặn ghi `records`/`syncMetadata`/link mới từ thiết bị có `revokedAt != null`; thiết bị bị thu hồi không tự đặt lại `revokedAt: null` hay sửa envelope/khóa của chính nó, chỉ bỏ thu hồi được khi có envelope mới và thiết bị đang hoạt động khác ghi `restoredAt`/`restoredByDeviceId`; **còn hạn chế**: client cùng UID vẫn đọc/xóa được tài liệu và rules không xác minh chữ ký Ed25519 (xem rủi ro còn lại) |
 | T12 | Client giả mạo không qua ứng dụng thật | Spam/DoS Firestore bằng request hợp lệ | Firebase App Check (Play Integrity/DeviceCheck) trên client; cần bật Enforcement trên Firebase Console để có hiệu lực |
 | T13 | Rollback phía máy chủ/phát lại bản ghi cũ | Thiết bị nhận bản cũ, khó phát hiện | Engine giữ dữ liệu local và đẩy revision mới; rules chặn hạ revision; chưa có minh chứng chống sửa máy chủ |
 | T14 | Xóa tài khoản nhưng còn dữ liệu Firestore | Dữ liệu còn sót theo UID | `deleteAccountAndCloudData` xóa subcollection theo UID rồi `User.delete()`; rules cho phép chủ UID xóa tài liệu của mình |
@@ -137,28 +137,31 @@ Google ID token -> Xác định UID; Firestore Security Rules tin UID này
 
 ## Bằng chứng kiểm thử đã có
 
-Trên commit `3008f8d`:
+Trên commit `e039da3`:
 
-- Firebase Emulator `#60`:
-  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51089817851>
-  — smoke test Auth + Firestore và 26/26 test Firestore Security Rules pass
-  (0 fail, gồm `recordType = prayer`, tên vault, nhiều vault và truy vấn
-  `updatedAt`) với `firebase` ^13.5.1, `@firebase/rules-unit-testing` 6.0.0,
-  Node 24, Java 25.
-- CI `#92`:
-  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51089817959>
+- Firebase Emulator `#66`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51113619201>
+  — smoke test Auth + Firestore và 27/27 test Firestore Security Rules pass
+  (0 fail, gồm `recordType = prayer`, tên vault, nhiều vault, truy vấn
+  `updatedAt`, thiết bị bị thu hồi không tự bỏ thu hồi hay sửa envelope/khóa
+  và không sửa được thiết bị khác) với `firebase` ^13.5.1, `@firebase/rules-unit-testing`
+  6.0.0, Node 24, Java 25.
+- CI `#98`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51113619346>
   — `flutter analyze` (120 info/warning không chặn), bước `Format check` bắt buộc,
-  151 test Flutter (gồm 2 test thu hồi thiết bị tự xoay khóa vault, 9 test lịch
-  âm năm, 6 test tìm ngày tốt theo việc, 29 test đồng bộ Firebase, 4 test Tổng
-  quan hôm nay, 13 test bộ lọc sự kiện trong tab Lịch, 19 test nhắc lịch theo
-  múi giờ, 13 test lọc/sắp xếp sự kiện trong tab Sự kiện) và 13 test backend
-  pass.
-- Security Audit `#52`:
-  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51089817801>
+  162 test Flutter (gồm 11 test sự kiện trong năm, 2 test thu hồi thiết bị tự
+  xoay khóa vault, 9 test lịch âm năm, 6 test tìm ngày tốt theo việc, 29 test
+  đồng bộ Firebase, 4 test Tổng quan hôm nay, 13 test bộ lọc sự kiện trong tab
+  Lịch, 19 test nhắc lịch theo múi giờ, 13 test lọc/sắp xếp sự kiện trong tab
+  Sự kiện) và 13 test backend pass.
+- Security Audit `#58`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51113619453>
   — `tool/security_check.py` (secret, phụ thuộc, giấy phép/nguồn dữ liệu) pass,
   `npm audit` pass, Flutter và backend tests pass.
 
-Trước đó trên commit `283278e`: CI `#89` (149 test Flutter), Security Audit `#49`
+Trước đó trên commit `3008f8d`: CI `#92` (151 test Flutter), Security Audit `#52`
+và Firebase Emulator `#60` đã pass; trên commit `283278e`: CI `#89` (149 test
+Flutter), Security Audit `#49`
 và Firebase Emulator `#57` đã pass; trên commit `b757d5a`: CI `#85` (140 test
 Flutter), Security Audit `#45`
 và Firebase Emulator `#53` đã pass; trên commit `86af6a9`: CI `#79` (134 test
@@ -190,10 +193,18 @@ Google Sign-In thật hay đồng bộ trên hai thiết bị thật.
 4. **Thiết bị bị thu hồi vẫn còn token Firebase Auth**: rules chặn ghi bản
    ghi/metadata/link mới khi tài liệu thiết bị có `revokedAt != null`, nhưng
    không xác thực được request đến từ thiết bị nào; client cùng UID vẫn đọc/xóa
-   được tài liệu (quy tắc `allow delete` cho chủ UID), và có thể tự ghi
-   `revokedAt: null` kèm `lastSeenAt` mới + envelope để xác minh lại (đúng luồng
-   khôi phục bằng khóa khôi phục/mã liên kết). Muốn chặn hoàn toàn cần backend
-   xác thực hoặc thu hồi token Firebase Auth (cần quản trị/Admin SDK).
+   được tài liệu (quy tắc `allow delete` cho chủ UID). Rules không cho thiết bị
+   bị thu hồi tự đặt lại `revokedAt: null` hay sửa envelope/khóa của chính nó:
+   bỏ thu hồi cần `encryptedKeyEnvelope` mới khác envelope cũ,
+   `keyEnvelopeWrappedBy == restoredByDeviceId`, `restoredByDeviceId` là thiết
+   bị đang hoạt động khác (`restoredAt == lastSeenAt >= revokedAt` cũ). Vì
+   rules không xác minh chữ ký Ed25519 và không biết request đến từ thiết bị
+   nào, client cùng UID vẫn có thể tự ghi các trường đánh dấu đó khi biết
+   `deviceId` của thiết bị đang hoạt động, và rules không kiểm tra được
+   envelope mới chứa khóa vault thật; ứng dụng hiện chưa ghi
+   `restoredAt`/`restoredByDeviceId` khi xác minh lại nên cần bổ sung trước
+   khi deploy rules. Muốn chặn hoàn toàn cần backend xác thực hoặc thu hồi token
+   Firebase Auth (cần quản trị/Admin SDK).
 5. **`deviceId` không đủ xác thực**: `deviceId = SHA-256(public key)[0..16]` và
    nằm trên Firestore; bảo vệ dựa vào Firebase Auth UID, App Check và các khóa
    riêng trong Secure Storage. Thiết bị mới có thể yêu cầu tham gia vault bằng
@@ -209,7 +220,11 @@ Google Sign-In thật hay đồng bộ trên hai thiết bị thật.
    có plaintext khóa khôi phục) nên khóa khôi phục cũ chỉ mở được khóa trước đó,
    người dùng cần tạo/đổi khóa khôi phục mới sau khi thu hồi/xoay. Trong lúc
    xoay khóa dở dang, thiết bị khác có thể gặp lỗi mã hóa tạm thời; chưa có khóa
-   phân tán nên hai thiết bị xoay khóa cùng lúc có thể xung đột.
+   phân tán nên hai thiết bị xoay khóa cùng lúc có thể xung đột. Rules chỉ cho
+   bỏ thu hồi khi có envelope mới và thiết bị đang hoạt động khác ghi
+   `restoredAt`/`restoredByDeviceId` (và chặn sửa envelope/khóa khi còn bị thu
+   hồi), nhưng không xác minh chữ ký Ed25519 hay biết request đến từ thiết bị
+   nào; ứng dụng chưa ghi các trường đánh dấu này.
 7. **Không chống rollback máy chủ / phát lại hoàn toàn**: rules ngăn hạ
    `revision` qua đường client hợp lệ, nhưng người có quyền ghi Firestore (ví dụ
    chủ project) vẫn có thể khôi phục ảnh chụp cũ; chưa có bằng chứng công khai

@@ -12,7 +12,7 @@ còn lại trong `docs/security/THREAT_MODEL.md`.
 | --- | --- | --- |
 | `users/{uid}` | Tài liệu người dùng tùy chọn (không bắt buộc) | Chỉ `uid` đã xác thực; tối đa 10 trường; xóa được bởi chủ UID |
 | `users/{uid}/vaults/{vaultId}` | Metadata vault + `encryptedKeyEnvelope` + envelope khóa khôi phục (nếu có) | Chỉ chủ UID; tạo/cập nhật kiểm tra kiểu, kích thước, trường bất biến |
-| `users/{uid}/vaults/{vaultId}/devices/{deviceId}` | Thiết bị đã đăng ký, public key, envelope khóa vault, `revokedAt` | Chỉ chủ UID; thiết bị phải khớp `deviceId`, không sửa danh tính, chỉ bỏ thu hồi khi xác minh lại có envelope |
+| `users/{uid}/vaults/{vaultId}/devices/{deviceId}` | Thiết bị đã đăng ký, public key, envelope khóa vault, `revokedAt`, `restoredAt`/`restoredByDeviceId` | Chỉ chủ UID; thiết bị phải khớp `deviceId`, không sửa danh tính; bỏ thu hồi cần envelope mới và thiết bị đang hoạt động khác ghi trường đánh dấu |
 | `users/{uid}/vaults/{vaultId}/records/{recordId}` | Bản ghi mã hóa (sự kiện, nhắc việc, ghi chú, yêu thích, lịch sử, cài đặt) | Chỉ chủ UID; vault và thiết bị ghi phải tồn tại, thiết bị chưa bị thu hồi |
 | `users/{uid}/vaults/{vaultId}/syncMetadata/{deviceId}` | Revision lớn nhất đã đồng bộ của thiết bị | Chỉ chủ UID; thiết bị phải tồn tại và chưa bị thu hồi |
 | `users/{uid}/vaults/{vaultId}/links/{linkId}` | Mã liên kết một lần (chỉ lưu `codeHash`), thiết bị mới/xác nhận/chữ ký/envelope | Chỉ chủ UID; thiết bị tạo và thiết bị xác nhận phải hợp lệ |
@@ -58,18 +58,31 @@ chung chung. Không đọc được dữ liệu của UID khác vì mọi `match
   `identityPublicKey`, `exchangePublicKey` (base64 ≤ 128 ký tự), `createdAt`,
   `lastSeenAt` (`lastSeenAt >= createdAt`), `revokedAt` (null hoặc ms
   `>= createdAt`).
-- Tùy chọn: `encryptedKeyEnvelope` (cùng ràng buộc vault key envelope) và
-  `keyEnvelopeWrappedBy` (bắt buộc nếu có envelope); nếu không có envelope
-  thì không được có `keyEnvelopeWrappedBy`.
+- Tùy chọn: `encryptedKeyEnvelope` (cùng ràng buộc vault key envelope),
+  `keyEnvelopeWrappedBy` (bắt buộc nếu có envelope), `restoredAt` (ms
+  `>= createdAt`) và `restoredByDeviceId` (safe ID); `restoredAt` và
+  `restoredByDeviceId` phải cùng null hoặc cùng có giá trị.
 - Không có trường lạ.
 - Khi cập nhật: `deviceId`, `createdAt`, `identityPublicKey`,
-  `exchangePublicKey` bất biến; `lastSeenAt` không giảm; `revokedAt` giữ nguyên
-  khi đã đặt, hoặc được đặt lại `null` khi xác minh lại thiết bị (đúng luồng
-  `recoverWithRecoveryKey`/`completeLinkJoin`: `lastSeenAt` mới hơn và có
-  `encryptedKeyEnvelope`).
+  `exchangePublicKey` bất biến; `lastSeenAt` không giảm.
+  - Thiết bị đang hoạt động (`revokedAt == null` → `revokedAt == null`):
+    `restoredAt`/`restoredByDeviceId` giữ nguyên; nếu đổi
+    `encryptedKeyEnvelope` thì `keyEnvelopeWrappedBy` phải là thiết bị đang
+    hoạt động (bọc lại khi xoay khóa vault).
+  - Đặt `revokedAt` (đang hoạt động → bị thu hồi): envelope và
+    `keyEnvelopeWrappedBy` phải giữ nguyên (thiết bị bị thu hồi chỉ còn khóa cũ).
+  - Thiết bị đang bị thu hồi (`revokedAt != null` → `revokedAt != null`):
+    `revokedAt`, envelope, `keyEnvelopeWrappedBy` và trường đánh dấu phải giữ
+    nguyên — thiết bị bị thu hồi không sửa được envelope/khóa của chính nó.
+  - Bỏ thu hồi (`revokedAt != null` → `revokedAt == null`): chỉ được qua luồng
+    xác minh lại: phải có `encryptedKeyEnvelope` mới khác envelope cũ (không
+    rỗng), `keyEnvelopeWrappedBy == restoredByDeviceId`,
+    `restoredByDeviceId != deviceId` là thiết bị đang tồn tại và chưa bị thu hồi,
+    `restoredAt == lastSeenAt` và `restoredAt >= revokedAt` cũ.
 - Tạo thiết bị yêu cầu vault cha tồn tại. Luồng thêm thiết bị mới bằng khóa
   khôi phục/mã liên kết tạo tài liệu thiết bị mới dưới cùng UID; rules không
-  xác thực được chữ ký Ed25519 phía máy chủ.
+  xác thực được chữ ký Ed25519 phía máy chủ và không biết request đến từ thiết
+  bị nào (xem giới hạn).
 
 ### Bản ghi (`records/{recordId}`)
 
@@ -183,16 +196,17 @@ node --test tool/firestore_rules_test.mjs
 Workflow `.github/workflows/firebase-emulator.yml` chạy đúng lệnh trên trong
 CI (push/PR lên `main` và `workflow_dispatch`).
 
-Đã chạy và pass trên commit `3008f8d`: Firebase Emulator `#60`
-(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51089817851>)
-— smoke test Auth + Firestore và 26/26 test Security Rules pass (0 fail, gồm
-`recordType = prayer`, tên vault, nhiều vault và truy vấn `updatedAt`) với
+Đã chạy và pass trên commit `e039da3`: Firebase Emulator `#66`
+(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51113619201>)
+— smoke test Auth + Firestore và 27/27 test Security Rules pass (0 fail, gồm
+`recordType = prayer`, tên vault, nhiều vault, truy vấn `updatedAt`, thiết bị
+bị thu hồi không tự bỏ thu hồi hay sửa envelope/khóa và không sửa được thiết
+bị khác) với
 `firebase` ^13.5.1, `@firebase/rules-unit-testing` 6.0.0, Node 24, Java 25;
-CI `#92` và Security Audit `#52` cũng pass trên cùng commit (trước đó Firebase
-Emulator `#57` pass trên `283278e`, `#53` trên `b757d5a`, `#47` trên `86af6a9`,
-`#43` trên `2c3ef40`, `#38` trên `b7cd2cf`, `#34` trên `36eded4`, `#30` trên
-`4b3f149`). Xoay khóa vault
-dùng lại rules hiện có
+CI `#98` và Security Audit `#58` cũng pass trên cùng commit (trước đó Firebase
+Emulator `#60` pass trên `3008f8d`, `#57` trên `283278e`, `#53` trên `b757d5a`,
+`#47` trên `86af6a9`, `#43` trên `2c3ef40`, `#38` trên `b7cd2cf`, `#34` trên
+`36eded4`, `#30` trên `4b3f149`). Xoay khóa vault dùng lại rules hiện có
 (không thêm luật riêng): đổi `encryptedKeyEnvelope` + `keyEnvelopeVersion`
 không giảm, cập nhật envelope thiết bị và revision bản ghi tăng đúng 1 đều đã
 được cho phép; chưa có test emulator riêng cho luồng xoay khóa. Đây vẫn là môi
@@ -210,9 +224,13 @@ giữa các test; `assertSucceeds`/`assertFails` kiểm tra các trường hợp
   `cryptoVersion`, sai envelope, sai UUID/prefix, vượt kích thước, `tombstone`
   lệch `deletedAt`.
 - Không sửa được trường quản trị/quyền sở hữu (vault, device, record); thiết bị
-  chỉ bỏ được thu hồi khi xác minh lại (lastSeenAt mới + envelope); revision
-  cập nhật phải tăng đúng 1; khóa khôi phục chỉ đổi qua xoay khóa có tăng phiên
-  bản.
+  bị thu hồi không tự đặt lại `revokedAt: null` được (thiếu envelope mới, thiếu
+  trường đánh dấu hoặc tự nhận mình là thiết bị xác minh lại đều bị từ chối),
+  không sửa được envelope/khóa của chính nó khi vẫn bị thu hồi, không sửa được
+  envelope của thiết bị khác bằng thiết bị đã bị thu hồi; thiết bị đang hoạt
+  động khác bọc envelope mới và ghi `restoredAt`/`restoredByDeviceId` thì bỏ thu
+  hồi được; revision cập nhật phải tăng đúng 1; khóa khôi phục chỉ đổi qua xoay
+  khóa có tăng phiên bản.
 - Bản ghi/metadata cần vault, thiết bị tồn tại và chưa bị thu hồi; device/link
   cần vault và thiết bị tạo hợp lệ.
 - Vòng đời mã liên kết: TTL tối đa 10 phút, `attemptsLeft` ban đầu 5, không
@@ -234,9 +252,16 @@ giữa các test; `assertSucceeds`/`assertFails` kiểm tra các trường hợp
   thiết bị tự xoay khóa vault phía client và chặn đồng bộ thiết bị bị thu hồi
   bằng `revokedAt`, nhưng rules không xác minh chữ ký Ed25519 phía máy chủ nên
   không thể phân biệt yêu cầu ghi đến từ thiết bị bị thu hồi hay thiết bị mới.
-  Rules cũng không phân biệt được xác minh lại hợp lệ với việc client cùng UID tự
-  ghi `revokedAt: null` kèm `lastSeenAt` mới và envelope trên tài liệu thiết bị
-  của mình.
+  Rules chặn việc thiết bị bị thu hồi tự đặt lại `revokedAt: null` hoặc sửa
+  envelope/khóa của chính nó (khi vẫn bị thu hồi) và chỉ cho bỏ thu hồi khi có
+  envelope mới khác envelope cũ, `keyEnvelopeWrappedBy == restoredByDeviceId` và
+  `restoredByDeviceId` là thiết bị đang hoạt động khác, `restoredAt ==
+  lastSeenAt`, nhưng một client cùng UID vẫn có thể tự ghi các trường này khi
+  biết `deviceId` của thiết bị đang hoạt động và biết khóa cũ; rules không
+  kiểm tra được envelope chứa khóa vault thật. Ứng dụng hiện chưa ghi
+  `restoredAt`/`restoredByDeviceId` khi xác minh lại (luồng khôi phục bằng khóa
+  khôi phục/mã liên kết), nên cần bổ sung trước khi deploy rules lên project
+  thật.
 - Chưa deploy `firestore.rules` lên project thật và chưa bật Enforcement App
   Check; chưa kiểm thử App Check token thật trên Android/iOS/thiết bị thật.
 - Bộ test Security Rules chạy với emulator, không thay thế kiểm thử xâm nhập và

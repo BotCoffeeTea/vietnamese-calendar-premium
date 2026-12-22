@@ -131,7 +131,12 @@ hay chưa), khóa khôi phục, mã liên kết, sao lưu/phục hồi (mở `Ba
   trực tiếp; thiết bị mới khôi phục bằng khóa khôi phục nhận khóa mới nếu khóa
   khôi phục được tạo/đổi sau khi xoay (vì `recoveryKeyEnvelope` không tự bọc
   lại). Giới hạn: chữ ký Ed25519 chưa được Firestore Rules xác minh phía máy
-  chủ.
+  chủ. Rules không cho thiết bị bị thu hồi tự đặt lại `revokedAt: null` hay sửa
+  envelope/khóa của chính nó: bỏ thu hồi cần envelope mới,
+  `keyEnvelopeWrappedBy == restoredByDeviceId` và `restoredByDeviceId` là thiết
+  bị đang hoạt động khác ghi `restoredAt`/`restoredByDeviceId`
+  (`restoredAt == lastSeenAt >= revokedAt`); ứng dụng hiện chưa ghi hai trường
+  đánh dấu này khi xác minh lại nên cần bổ sung trước khi deploy rules.
 - **Đổi khóa khôi phục / thu hồi** dùng lại envelope có thể được thiết bị khác
   bọc (`keyEnvelopeWrappedBy`); khi đồng bộ, thiết bị giải bọc bằng public key
   của thiết bị đã bọc để kiểm tra khóa vault local.

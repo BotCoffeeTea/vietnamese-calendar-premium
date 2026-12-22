@@ -115,11 +115,13 @@
 - Bảo vệ Firestore: `firestore.rules` mặc định từ chối, chỉ chủ UID đã xác thực
   được đọc/ghi dưới `users/{uid}`, kiểm tra kiểu/kích thước/trường bắt buộc,
   trường quản trị bất biến, revision bản ghi tăng đúng 1, vòng đời mã liên kết;
-  bộ test Security Rules chạy bằng Firebase Emulator Suite trong CI; Firebase
-  App Check trên client (Play Integrity/DeviceCheck, debug provider cho thử
-  nghiệm, lỗi App Check không làm hỏng chế độ offline); Security Audit kiểm tra
-  secret, phụ thuộc, giấy phép/nguồn dữ liệu và kiểm tra định dạng Dart bắt
-  buộc.
+  thiết bị bị thu hồi không tự đặt lại `revokedAt: null` hay sửa envelope/khóa
+  của chính nó (chỉ bỏ thu hồi được khi có envelope mới và thiết bị đang hoạt
+  động khác ghi `restoredAt`/`restoredByDeviceId`); bộ test Security Rules chạy
+  bằng Firebase Emulator Suite trong CI; Firebase App Check trên client (Play
+  Integrity/DeviceCheck, debug provider cho thử nghiệm, lỗi App Check không làm
+  hỏng chế độ offline); Security Audit kiểm tra secret, phụ thuộc, giấy
+  phép/nguồn dữ liệu và kiểm tra định dạng Dart bắt buộc.
 - Material 3, sáng/tối, bảng màu xanh ngọc – trắng ngà – champagne.
 
 ## Giới hạn
@@ -134,9 +136,14 @@
   đăng nhập thật và chưa chạy đồng bộ trên hai thiết bị Android/iOS thật.
 - Đã có Firestore Security Rules/App Check trên client; chưa deploy Rules, chưa
   bật Enforcement App Check trên Firebase Console và chưa kiểm thử thật trên
-  thiết bị. Rules không xác minh chữ ký Ed25519 phía máy chủ; thiết bị bị thu
-  hồi vẫn đọc/xóa được tài liệu của chính UID cho tới khi token Firebase Auth
-  bị thu hồi. Phục hồi bằng khóa khôi phục, thu hồi thiết bị (tự động xoay khóa
+  thiết bị. Rules không xác minh chữ ký Ed25519 phía máy chủ và không cho thiết
+  bị bị thu hồi tự đặt lại `revokedAt: null` hay sửa envelope/khóa của chính
+  nó (bỏ thu hồi cần envelope mới và thiết bị đang hoạt động khác ghi
+  `restoredAt`/`restoredByDeviceId`), nhưng client cùng UID vẫn có thể tự ghi
+  các trường đánh dấu khi biết `deviceId` của thiết bị đang hoạt động và ứng
+  dụng hiện chưa ghi `restoredAt`/`restoredByDeviceId` khi xác minh lại; thiết
+  bị bị thu hồi vẫn đọc/xóa được tài liệu của chính UID cho tới khi token
+  Firebase Auth bị thu hồi. Phục hồi bằng khóa khôi phục, thu hồi thiết bị (tự động xoay khóa
   vault), mã liên kết, xoay khóa vault và xóa tài khoản mới có test đơn vị với
   Firestore giả/Firebase Emulator, chưa chạy trên thiết bị thật. Màn hình nhật
   ký đồng bộ/chẩn đoán mới có test đơn vị dữ liệu, chưa có widget test UI hay
