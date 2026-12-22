@@ -101,9 +101,8 @@ void main() {
         catalog: catalog,
       );
       expect(results.length, greaterThan(1));
-      final minRank = results
-          .map((result) => result.rank)
-          .reduce((a, b) => a < b ? a : b);
+      final minRank =
+          results.map((result) => result.rank).reduce((a, b) => a < b ? a : b);
       expect(results.first.rank, minRank);
       for (var index = 1; index < results.length; index++) {
         final previous = results[index - 1];
@@ -220,14 +219,15 @@ void main() {
       expect(
         find.textContaining(
           'Tìm thấy ${khaiTruong.length} ngày có yếu tố liên quan đến '
-              '“Khai trương”',
+          '“Khai trương”',
         ),
         findsOneWidget,
       );
 
       final first = khaiTruong.first;
       final canChi = CanChi.forSolarDate(first.day.solar);
-      final title = '${VietnamCalendarEngine.weekdayLabel(first.day.solar.weekday)}, '
+      final title =
+          '${VietnamCalendarEngine.weekdayLabel(first.day.solar.weekday)}, '
           '${first.day.solar.display}';
       expect(find.text(title), findsOneWidget);
       expect(

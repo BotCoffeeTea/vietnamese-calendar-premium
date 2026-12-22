@@ -161,8 +161,7 @@ class _GoodDaysScreenState extends ConsumerState<GoodDaysScreen> {
                   EmptyState(
                     icon: Icons.event_busy_rounded,
                     title: 'Không có ngày phù hợp',
-                    message:
-                        'Không có ngày nào trong ${_start.display} – '
+                    message: 'Không có ngày nào trong ${_start.display} – '
                         '${end.display} có yếu tố thuận/kỵ đã xác minh cho '
                         '“${_purpose.label}”. Thử mục đích hoặc khoảng ngày '
                         'khác.',
