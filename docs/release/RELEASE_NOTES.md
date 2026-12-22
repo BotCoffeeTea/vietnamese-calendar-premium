@@ -29,6 +29,13 @@
   chuyển giữa “Sắp tới” và “Tất cả”; lựa chọn lọc/sắp xếp chỉ lưu trên thiết
   bị (khóa SharedPreferences riêng), không nằm trong bản ghi cài đặt đồng bộ
   E2EE và không đổi dữ liệu sự kiện/nhắc.
+- Tìm ngày tốt theo việc trong tab Tiện ích: chọn mục đích (cưới hỏi, khai
+  trương, động thổ, nhập trạch, xuất hành, an táng, cầu an, ký kết, giao dịch)
+  và khoảng 30/60/90 ngày kể từ hôm nay hoặc ngày bắt đầu tùy chọn; quét từng
+  ngày bằng kho lịch pháp và xếp ngày thuận lên trước, mỗi thẻ hiển thị ngày
+  dương, ngày âm, Can Chi, Trực, trạng thái và các yếu tố kèm nguồn; chạm để mở
+  chi tiết ngày; có trạng thái rỗng, không cộng điểm hay thêm công thức và
+  hoạt động offline.
 - Thư viện văn khấn 100 bài đã biên tập, có metadata nguồn/quyền sử dụng;
   cấu trúc dữ liệu mới (giới thiệu, hướng dẫn lễ vật, nội dung, giải thích,
   nguồn tham khảo, trạng thái biên tập/quyền), 20 nhóm tra cứu, bài văn khấn
@@ -136,7 +143,9 @@
   thiết bị chỉ được tính lại ở lần mở ứng dụng kế tiếp; lựa chọn múi giờ lưu
   cục bộ theo thiết bị. Bộ lọc và sắp xếp sự kiện trong tab Sự kiện mới có test
   đơn vị và widget test trên Linux, chưa kiểm thử trên thiết bị thật; lựa chọn
-  lọc/sắp xếp lưu cục bộ theo thiết bị.
+  lọc/sắp xếp lưu cục bộ theo thiết bị. Tìm ngày tốt theo việc mới có test đơn
+  vị và widget test trên Linux, chưa kiểm thử trên thiết bị thật; kết quả chỉ
+  mang tính tham khảo theo dữ liệu lịch pháp chưa đối chiếu bản in.
 - Chữ ký Ed25519 được lưu nhưng Worker hiện xác thực bằng bearer token.
 - iOS build trong CI là bản không mã hóa ký (chưa có certificate/provisioning).
 - Integration test cần thiết bị/emulator; CI chạy unit/widget tests trên Linux.
