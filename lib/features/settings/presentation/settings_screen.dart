@@ -21,8 +21,7 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settingsAsync = ref.watch(settingsProvider);
-    final timezoneMode =
-        ref.watch(reminderTimezoneProvider).valueOrNull ??
+    final timezoneMode = ref.watch(reminderTimezoneProvider).valueOrNull ??
         ReminderTimezoneMode.vietnam;
     return Scaffold(
       appBar: AppBar(title: const Text('Cài đặt')),
@@ -181,10 +180,10 @@ class SettingsScreen extends ConsumerWidget {
                         'Ngày âm lịch đã tính, dữ liệu sự kiện và đồng bộ '
                         'E2EE giữ nguyên.',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.onSurfaceVariant,
-                        ),
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
+                            ),
                       ),
                     ),
                     const Divider(),

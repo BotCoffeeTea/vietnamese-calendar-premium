@@ -59,7 +59,7 @@ AppEvent buildEvent({
 
 class _RecordingGateway extends ReminderNotificationGateway {
   final List<({int id, String title, String body, DateTime scheduledAt})>
-  scheduled =
+      scheduled =
       <({int id, String title, String body, DateTime scheduledAt})>[];
   int cancelCount = 0;
 
@@ -89,10 +89,10 @@ class _RecordingGateway extends ReminderNotificationGateway {
 
 class _FakeScheduler extends ReminderScheduler {
   _FakeScheduler()
-    : super(
-        AppDatabase(databasePath: ':memory:'),
-        EventRepository(AppDatabase(databasePath: ':memory:')),
-      );
+      : super(
+          AppDatabase(databasePath: ':memory:'),
+          EventRepository(AppDatabase(databasePath: ':memory:')),
+        );
 
   int syncCount = 0;
   bool? lastEnabled;
@@ -163,8 +163,8 @@ void main() {
     });
 
     test('nhãn độ lệch UTC, giờ nhắc và đọc tên chế độ', () {
-      expect(formatUtcOffset(const Duration(hours: 5, minutes: 30)),
-          'UTC+05:30');
+      expect(
+          formatUtcOffset(const Duration(hours: 5, minutes: 30)), 'UTC+05:30');
       expect(formatUtcOffset(const Duration(hours: -4)), 'UTC-04:00');
       expect(formatUtcOffset(Duration.zero), 'UTC+00:00');
       expect(formatReminderClock(480), '08:00');
@@ -172,7 +172,8 @@ void main() {
       expect(formatReminderClock(1439), '23:59');
       expect(formatReminderClock(1920), '08:00');
       expect(formatReminderClock(-30), '23:30');
-      expect(ReminderTimezoneMode.fromName('device'), ReminderTimezoneMode.device);
+      expect(
+          ReminderTimezoneMode.fromName('device'), ReminderTimezoneMode.device);
       expect(ReminderTimezoneMode.fromName('vietnam'),
           ReminderTimezoneMode.vietnam);
       expect(ReminderTimezoneMode.fromName(null), ReminderTimezoneMode.vietnam);
@@ -246,7 +247,8 @@ void main() {
       expect(gioPlan.event.lunarDay, 15);
       expect(gioPlan.event.lunarMonth, 1);
       expect(gioPlan.event.lunarYear, 2024);
-      expect(plans.first.reminderAtUtc.isBefore(plans.last.reminderAtUtc), isTrue);
+      expect(
+          plans.first.reminderAtUtc.isBefore(plans.last.reminderAtUtc), isTrue);
     });
 
     test('giữ nguyên lịch âm đã tính khi đổi chế độ múi giờ', () {
@@ -372,7 +374,8 @@ void main() {
     });
 
     test('mặc định giữ giờ Việt Nam', () async {
-      expect(await ReminderTimezoneStore().load(), ReminderTimezoneMode.vietnam);
+      expect(
+          await ReminderTimezoneStore().load(), ReminderTimezoneMode.vietnam);
     });
 
     test('lưu và đọc lại chế độ múi giờ', () async {
@@ -392,7 +395,8 @@ void main() {
       SharedPreferences.setMockInitialValues(<String, Object>{
         ReminderTimezoneStore.prefsKey: 'không tồn tại',
       });
-      expect(await ReminderTimezoneStore().load(), ReminderTimezoneMode.vietnam);
+      expect(
+          await ReminderTimezoneStore().load(), ReminderTimezoneMode.vietnam);
     });
 
     test('không nằm trong cài đặt đồng bộ E2EE', () async {
@@ -646,7 +650,8 @@ void main() {
   });
 
   group('Giao diện múi giờ nhắc', () {
-    testWidgets('Cài đặt hiển thị, đổi múi giờ và lập lại nhắc', (tester) async {
+    testWidgets('Cài đặt hiển thị, đổi múi giờ và lập lại nhắc',
+        (tester) async {
       await tester.binding.setSurfaceSize(const Size(900, 3000));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       SharedPreferences.setMockInitialValues(<String, Object>{
@@ -669,7 +674,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(find.text('Múi giờ nhắc lịch'), findsOneWidget);
-      expect(find.text('Múi giờ đang dùng: Giờ Việt Nam (UTC+7)'), findsOneWidget);
+      expect(
+          find.text('Múi giờ đang dùng: Giờ Việt Nam (UTC+7)'), findsOneWidget);
       expect(
         find.textContaining('Giữ giờ nhắc theo múi giờ Việt Nam (UTC+7)'),
         findsOneWidget,
@@ -704,15 +710,14 @@ void main() {
       );
       final segmentedAfter =
           tester.widget<SegmentedButton<ReminderTimezoneMode>>(
-            find.byType(SegmentedButton<ReminderTimezoneMode>),
-          );
+        find.byType(SegmentedButton<ReminderTimezoneMode>),
+      );
       expect(segmentedAfter.selected, <ReminderTimezoneMode>{
         ReminderTimezoneMode.device,
       });
     });
 
-    testWidgets(
-        'Chi tiết nhắc hiển thị múi giờ và có tùy chọn trước 3–5 ngày',
+    testWidgets('Chi tiết nhắc hiển thị múi giờ và có tùy chọn trước 3–5 ngày',
         (tester) async {
       await tester.binding.setSurfaceSize(const Size(900, 2600));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -752,7 +757,8 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.textContaining('Ngày âm lịch đã tính và dữ liệu đồng bộ giữ nguyên'),
+        find.textContaining(
+            'Ngày âm lịch đã tính và dữ liệu đồng bộ giữ nguyên'),
         findsOneWidget,
       );
       expect(
@@ -767,7 +773,8 @@ void main() {
       expect(find.text('Trước 3 ngày'), findsOneWidget);
       expect(find.text('Trước 5 ngày'), findsOneWidget);
       expect(
-        find.textContaining('Với ngày giỗ, sinh nhật có thể chọn trước 3–5 ngày'),
+        find.textContaining(
+            'Với ngày giỗ, sinh nhật có thể chọn trước 3–5 ngày'),
         findsOneWidget,
       );
     });
@@ -810,7 +817,8 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.textContaining('Ngày âm lịch đã tính và dữ liệu đồng bộ giữ nguyên'),
+        find.textContaining(
+            'Ngày âm lịch đã tính và dữ liệu đồng bộ giữ nguyên'),
         findsOneWidget,
       );
     });

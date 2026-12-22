@@ -122,8 +122,7 @@ class _EventEditorScreenState extends ConsumerState<EventEditorScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final editing = widget.event != null;
-    final timezoneMode =
-        ref.watch(reminderTimezoneProvider).valueOrNull ??
+    final timezoneMode = ref.watch(reminderTimezoneProvider).valueOrNull ??
         ReminderTimezoneMode.vietnam;
     final timezoneLabel = timezoneMode.fullLabel();
 
@@ -610,8 +609,7 @@ class _EventEditorScreenState extends ConsumerState<EventEditorScreen> {
   }
 
   Future<void> _pickTime() async {
-    final mode =
-        ref.read(reminderTimezoneProvider).valueOrNull ??
+    final mode = ref.read(reminderTimezoneProvider).valueOrNull ??
         ReminderTimezoneMode.vietnam;
     final picked = await showTimePicker(
       context: context,

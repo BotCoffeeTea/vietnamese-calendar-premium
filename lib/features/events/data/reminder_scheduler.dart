@@ -36,9 +36,9 @@ class ReminderScheduler {
     ReminderTimezoneStore? timezoneStore,
     ReminderNotificationGateway? notifications,
     DateTime Function()? clock,
-  }) : _timezoneStore = timezoneStore ?? ReminderTimezoneStore(),
-       _notifications = notifications ?? const ReminderNotificationGateway(),
-       _clock = clock ?? DateTime.now;
+  })  : _timezoneStore = timezoneStore ?? ReminderTimezoneStore(),
+        _notifications = notifications ?? const ReminderNotificationGateway(),
+        _clock = clock ?? DateTime.now;
 
   final AppDatabase _database;
   final EventRepository _events;
@@ -65,8 +65,7 @@ class ReminderScheduler {
       await _notifications.scheduleEvent(
         id: notificationId,
         title: event.title,
-        body:
-            '${event.kind.label} • ${plan.date.display} • '
+        body: '${event.kind.label} • ${plan.date.display} • '
             '${formatReminderClock(event.timeMinutes)} $timezoneLabel',
         scheduledAt: plan.reminderAtUtc,
       );
