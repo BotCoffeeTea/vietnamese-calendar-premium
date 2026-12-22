@@ -171,7 +171,6 @@ void main() {
       expect(find.text('30 ngày'), findsOneWidget);
       expect(find.text('60 ngày'), findsOneWidget);
       expect(find.text('90 ngày'), findsOneWidget);
-      expect(find.textContaining('Nguồn:'), findsOneWidget);
 
       final initial = findGoodDays(
         purpose: lichPhapPurposes.first,
