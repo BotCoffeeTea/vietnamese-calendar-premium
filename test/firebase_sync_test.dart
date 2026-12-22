@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:vietnamese_calendar_premium/core/database/app_database.dart';
-import 'package:vietnamese_calendar_premium/features/calendar/domain/solar_date.dart';
 import 'package:vietnamese_calendar_premium/features/events/data/event_repository.dart';
 import 'package:vietnamese_calendar_premium/features/events/domain/event_models.dart';
 import 'package:vietnamese_calendar_premium/features/firebase_sync/data/firebase_client_config.dart';
@@ -35,9 +34,8 @@ class _FakeFirebaseError implements Exception {
 }
 
 class _FakeAccountGateway implements GoogleAccountGateway {
-  _FakeAccountGateway({this.configured = true});
+  _FakeAccountGateway();
 
-  final bool configured;
   FirebaseSyncAccount? account;
   FirebaseSyncAccount? nextSignInResult = const FirebaseSyncAccount(
     uid: _uid,
@@ -48,7 +46,7 @@ class _FakeAccountGateway implements GoogleAccountGateway {
   int signInCalls = 0;
 
   @override
-  bool get isConfigured => configured;
+  bool get isConfigured => true;
 
   @override
   Future<FirebaseSyncAccount?> currentAccount() async {
@@ -845,7 +843,6 @@ void main() {
     final mergedByB = await b.engine.sync();
     expect(mergedByB.state, FirebaseSyncState.synced);
 
-    final expectedWinner = deviceA.compareTo(deviceB) > 0 ? 'Sửa trên A' : 'Sửa trên B';
     final winnerTitle = deviceA.compareTo(deviceB) > 0 ? 'Sửa trên A' : 'Sửa trên B';
     expect((await b.events.getAll()).first.title, winnerTitle);
     expect(

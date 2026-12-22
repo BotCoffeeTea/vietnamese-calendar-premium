@@ -1,0 +1,54 @@
+# Đăng nhập bằng Google
+
+Trạng thái: mã nguồn + test với cổng đăng nhập giả; chưa cấu hình OAuth client
+thật cho Android/iOS và chưa kiểm thử hộp thoại Google trên thiết bị.
+
+## Nguyên tắc
+
+- Đăng nhập là **tùy chọn**; không đăng nhập vẫn dùng đủ mọi chức năng offline.
+- Firebase Authentication xác định danh tính; dữ liệu dùng Firebase UID ổn định,
+  **không** dùng địa chỉ Gmail làm ID dữ liệu.
+- Không dùng access token Google hay Gmail làm khóa mã hóa.
+- Đăng xuất không xóa dữ liệu trên máy.
+
+## Luồng
+
+1. Người dùng bấm “Đăng nhập bằng Google” ở màn hình “Cài đặt → Đồng bộ
+   Firebase (Google)”.
+2. `FirebaseGoogleAccountGateway` gọi Google Sign-In SDK
+   (`GoogleSignIn(scopes: ['email'], serverClientId: …)`).
+3. Lấy `idToken`/`accessToken`, đổi sang `GoogleAuthProvider.credential`, gọi
+   `FirebaseAuth.instance.signInWithCredential`.
+4. Nhận Firebase UID (`FirebaseSyncAccount.uid`) và chạy đồng bộ lần đầu.
+5. Nếu người dùng hủy hộp thoại, ứng dụng ở trạng thái “Chưa đăng nhập”.
+
+## Cấu hình cần người dùng cung cấp
+
+1. Tạo Firebase project (gói miễn phí Spark), bật Authentication → Google.
+2. **Android**: thêm ứng dụng Android với package `vn.lichvet.vietnamese_calendar_premium`;
+   thêm SHA-1 và SHA-256 của keystore (debug/release tuỳ nhu cầu); tạo OAuth
+   client Android; lấy OAuth client Web (điền `GOOGLE_SERVER_CLIENT_ID`).
+3. **iOS**: thêm ứng dụng iOS với bundle identifier; tạo OAuth client iOS, điền
+   `GOOGLE_IOS_CLIENT_ID` và `GOOGLE_IOS_REVERSED_CLIENT_ID` (tool
+   `tool/prepare_platforms.py` tự thêm `GIDClientID` và URL scheme vào
+   `Info.plist` nếu đặt biến môi trường lúc build).
+4. Điền `firebase_config.json` từ `firebase_config.example.json` và build với
+   `--dart-define-from-file=firebase_config.json`.
+
+Không commit `google-services.json`, `GoogleService-Info.plist` hay
+`firebase_config.json` (đã có trong `.gitignore`). Cấu hình client Firebase
+không phải khóa bí mật và không thay thế Security Rules.
+
+## Lưu ý về App Store (iOS)
+
+App Store Guideline 4.8 (dịch vụ đăng nhập bên thứ ba) có thể yêu cầu thêm
+“Sign in with Apple” như phương thức tương đương nếu ứng dụng dùng đăng nhập bên
+thứ ba khác. Bước này **chưa triển khai**; khi nộp App Store cần kiểm tra lại
+và bổ sung nếu bị yêu cầu, không loại bỏ Google Sign-In.
+
+## Trạng thái & kiểm thử
+
+- Đã kiểm thử: trạng thái chưa đăng nhập, hủy đăng nhập, đăng xuất, lỗi xác
+  thực/quyền/hạn mức/mất mạng được phân loại đúng (test với cổng giả).
+- Chưa kiểm thử: hộp thoại Google thật trên Android/iOS, đổi tài khoản, token
+  hết hạn, tài khoản bị vô hiệu hóa.

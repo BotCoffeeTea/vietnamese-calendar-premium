@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers.dart';
 import '../../../core/widgets/surface_card.dart';
+import '../../settings/domain/app_settings.dart';
 import '../../settings/presentation/settings_controller.dart';
 import '../domain/firebase_sync_models.dart';
 
@@ -458,7 +459,7 @@ class _FirebaseSyncScreenState extends ConsumerState<FirebaseSyncScreen> {
     ref.invalidate(notesProvider);
     ref.invalidate(prayerFavoritesProvider);
     ref.invalidate(prayerRecentProvider);
-    final settings = ref.read(settingsProvider).valueOrNull ??
+    final AppSettings settings = ref.read(settingsProvider).valueOrNull ??
         await ref.read(settingsProvider.future);
     await ref.read(reminderSchedulerProvider).syncAll(
           enabled: settings.notificationsEnabled,
