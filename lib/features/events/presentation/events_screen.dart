@@ -5,10 +5,14 @@ import '../../../core/providers.dart';
 import '../../../core/widgets/surface_card.dart';
 import '../../calendar/domain/solar_date.dart';
 import '../../calendar/domain/vietnam_calendar_engine.dart';
+import '../domain/event_list_query.dart';
+import '../domain/event_list_sort.dart';
 import '../domain/event_models.dart';
 import '../domain/event_occurrence.dart';
 import '../domain/event_recurrence.dart';
 import 'event_editor_screen.dart';
+import 'events_query_bar.dart';
+import 'events_query_controller.dart';
 
 class EventsScreen extends ConsumerStatefulWidget {
   const EventsScreen({super.key});
@@ -26,6 +30,18 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
     final theme = Theme.of(context);
     final upcoming = ref.watch(upcomingEventsProvider);
     final allEvents = ref.watch(eventsProvider);
+    final query =
+        ref.watch(eventsQueryProvider).valueOrNull ?? EventListQuery.defaults;
+    final upcomingValue = upcoming.valueOrNull;
+    final allValue = allEvents.valueOrNull;
+    final int matchingCount;
+    if (_showUpcoming) {
+      matchingCount = upcomingValue == null
+          ? 0
+          : query.filter.filterOccurrences(upcomingValue).length;
+    } else {
+      matchingCount = allValue == null ? 0 : query.filter.apply(allValue).length;
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -76,6 +92,8 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                       setState(() => _showUpcoming = values.first);
                     },
                   ),
+                  const SizedBox(height: 12),
+                  EventsQueryBar(matchingCount: matchingCount),
                 ],
               ),
             ),
@@ -87,7 +105,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                         message: 'Không tải được sự kiện: $error',
                         onRetry: () => ref.invalidate(upcomingEventsProvider),
                       ),
-                      data: (items) => _buildUpcomingList(items, theme),
+                      data: (items) => _buildUpcomingList(items, theme, query),
                     )
                   : allEvents.when(
                       loading: () => const LoadingView(),
@@ -95,7 +113,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                         message: 'Không tải được sự kiện: $error',
                         onRetry: () => ref.invalidate(eventsProvider),
                       ),
-                      data: (events) => _buildAllList(events, theme),
+                      data: (events) => _buildAllList(events, theme, query),
                     ),
             ),
           ],
@@ -126,18 +144,35 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
     }).toList(growable: false);
   }
 
-  Widget _buildUpcomingList(List<EventOccurrence> items, ThemeData theme) {
-    final filtered = _filterOccurrences(items);
+  Widget _buildUpcomingList(
+    List<EventOccurrence> items,
+    ThemeData theme,
+    EventListQuery query,
+  ) {
+    final filtered = sortEventOccurrences(
+      _filterOccurrences(query.filter.filterOccurrences(items)),
+      query.sort,
+    );
     if (filtered.isEmpty) {
+      final filterActive = query.hasActiveFilter;
+      final searchEmpty = _query.trim().isEmpty;
+      final String title;
+      final String message;
+      if (filterActive && searchEmpty) {
+        title = 'Không có sự kiện khớp bộ lọc';
+        message = 'Thử bỏ bớt điều kiện lọc hoặc xem danh sách tất cả sự kiện.';
+      } else if (!searchEmpty) {
+        title = 'Không tìm thấy sự kiện';
+        message = 'Thử từ khóa khác hoặc xem danh sách tất cả sự kiện.';
+      } else {
+        title = 'Chưa có sự kiện sắp tới';
+        message = 'Thêm sinh nhật, ngày giỗ, kỷ niệm hoặc nhắc việc để ứng '
+            'dụng nhắc bạn đúng ngày.';
+      }
       return EmptyState(
         icon: Icons.event_available_rounded,
-        title: _query.isEmpty
-            ? 'Chưa có sự kiện sắp tới'
-            : 'Không tìm thấy sự kiện',
-        message: _query.isEmpty
-            ? 'Thêm sinh nhật, ngày giỗ, kỷ niệm hoặc nhắc việc để ứng dụng '
-                'nhắc bạn đúng ngày.'
-            : 'Thử từ khóa khác hoặc xem danh sách tất cả sự kiện.',
+        title: title,
+        message: message,
         action: FilledButton.icon(
           onPressed: _openEditor,
           icon: const Icon(Icons.add_rounded),
@@ -207,16 +242,36 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
     );
   }
 
-  Widget _buildAllList(List<AppEvent> events, ThemeData theme) {
-    final filtered = _filterEvents(events);
+  Widget _buildAllList(
+    List<AppEvent> events,
+    ThemeData theme,
+    EventListQuery query,
+  ) {
+    final today = SolarDate.fromDateTime(DateTime.now());
+    final filtered = sortAppEvents(
+      _filterEvents(query.filter.apply(events)),
+      query.sort,
+      today: today,
+    );
     if (filtered.isEmpty) {
+      final filterActive = query.hasActiveFilter;
+      final searchEmpty = _query.trim().isEmpty;
+      final String title;
+      final String message;
+      if (filterActive && searchEmpty) {
+        title = 'Không có sự kiện khớp bộ lọc';
+        message = 'Thử bỏ bớt điều kiện lọc để xem tất cả sự kiện.';
+      } else if (!searchEmpty) {
+        title = 'Không tìm thấy sự kiện';
+        message = 'Thử từ khóa khác.';
+      } else {
+        title = 'Chưa có sự kiện nào';
+        message = 'Sự kiện của bạn được lưu trong SQLite và hoạt động offline.';
+      }
       return EmptyState(
         icon: Icons.event_busy_rounded,
-        title:
-            _query.isEmpty ? 'Chưa có sự kiện nào' : 'Không tìm thấy sự kiện',
-        message: _query.isEmpty
-            ? 'Sự kiện của bạn được lưu trong SQLite và hoạt động offline.'
-            : 'Thử từ khóa khác.',
+        title: title,
+        message: message,
         action: FilledButton.icon(
           onPressed: _openEditor,
           icon: const Icon(Icons.add_rounded),
@@ -225,7 +280,6 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
       );
     }
 
-    final today = SolarDate.fromDateTime(DateTime.now());
     return RefreshIndicator(
       onRefresh: () async {
         ref.invalidate(eventsProvider);
