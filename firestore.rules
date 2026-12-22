@@ -253,7 +253,7 @@ service cloud.firestore {
                 ? deviceRestoreMarkersUnchanged(oldData, newData)
                     && (oldData.get('encryptedKeyEnvelope', null) == newData.get('encryptedKeyEnvelope', null)
                         || envelopeWrappedByActiveDevice(uid, vaultId, newData))
-                : deviceEnvelopeUnchanged(oldData, newData)))
+                : deviceEnvelopeUnchanged(oldData, newData))
             : (newData['revokedAt'] != null
                 ? deviceRestoreMarkersUnchanged(oldData, newData)
                     && deviceEnvelopeUnchanged(oldData, newData)
