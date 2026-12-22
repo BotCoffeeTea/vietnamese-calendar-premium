@@ -8,6 +8,7 @@ import '../../settings/presentation/backup_screen.dart';
 import '../../settings/presentation/settings_controller.dart';
 import '../domain/firebase_sync_models.dart';
 import 'firebase_sync_diagnostics_screen.dart';
+import 'firebase_sync_vaults_screen.dart';
 
 /// Màn hình Đăng nhập Google và đồng bộ Firestore E2EE (tùy chọn).
 class FirebaseSyncScreen extends ConsumerStatefulWidget {
@@ -264,6 +265,35 @@ class _FirebaseSyncScreenState extends ConsumerState<FirebaseSyncScreen> {
                           ),
                         ],
                       ],
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  const SectionTitle(
+                    title: 'Vault',
+                    subtitle: 'Tạo, chọn, đổi tên hoặc xóa vault của tài khoản',
+                  ),
+                  const SizedBox(height: 10),
+                  SurfaceCard(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    child: ListTile(
+                      leading: const Icon(Icons.lock_outline_rounded),
+                      title: const Text('Quản lý vault'),
+                      subtitle: const Text(
+                        'Mỗi vault có khóa, thiết bị và dữ liệu mã hóa riêng',
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () async {
+                        await Navigator.of(context).push<void>(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const FirebaseSyncVaultsScreen(),
+                          ),
+                        );
+                        if (!mounted) return;
+                        await _load();
+                      },
                     ),
                   ),
                   const SizedBox(height: 18),

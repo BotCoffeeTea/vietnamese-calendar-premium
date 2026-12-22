@@ -14,6 +14,9 @@ abstract class FirebaseSyncRemote {
 
   Future<void> writeVault(String uid, String vaultId, SyncVaultInfo vault);
 
+  /// Xóa một vault cùng toàn bộ thiết bị, bản ghi, metadata và mã liên kết.
+  Future<void> deleteVault(String uid, String vaultId);
+
   Future<SyncDeviceInfo?> readDevice(
     String uid,
     String vaultId,

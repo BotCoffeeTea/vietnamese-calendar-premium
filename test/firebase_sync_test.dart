@@ -104,6 +104,7 @@ class _FakeSyncRemote implements FirebaseSyncRemote {
       <String, Map<String, SyncLinkInfo>>{};
   int putCalls = 0;
   int deleteUserDataCalls = 0;
+  int deleteVaultCalls = 0;
   bool offline = false;
   Object? nextError;
   String? failOnOperation;
@@ -162,6 +163,19 @@ class _FakeSyncRemote implements FirebaseSyncRemote {
     _check();
     _maybeFail('writeVault');
     vaults[vaultKey(uid, vaultId)] = vault;
+  }
+
+  @override
+  Future<void> deleteVault(String uid, String vaultId) async {
+    deleteVaultCalls += 1;
+    _check();
+    _maybeFail('deleteVault');
+    final key = vaultKey(uid, vaultId);
+    vaults.remove(key);
+    devices.remove(key);
+    records.remove(key);
+    syncMetadata.remove(key);
+    links.remove(key);
   }
 
   @override
@@ -2291,6 +2305,163 @@ void main() {
       expect(diagnostics.activity, isEmpty);
       expect(diagnostics.vaultCount, 0);
       expect(diagnostics.currentDeviceId, isNull);
+
+      await a.close();
+    },
+  );
+
+  test(
+    'nhiều vault: tạo, chọn, đổi tên, xóa và mỗi vault có khóa/bản ghi riêng',
+    () async {
+      final remote = _FakeSyncRemote();
+      final a = await createDevice(remote, uid: _uid);
+      await a.events.save(buildEvent(title: 'Dữ liệu vault 1'));
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+
+      final vault1 = (await a.storage.read(key: 'sync_vault_id'))!;
+      final key1 = (await a.storage.read(key: 'sync_vault_key'))!;
+      final recordId = SyncRecordTypes.recordIdFor(
+        SyncRecordTypes.event,
+        _eventId,
+      );
+      var vaults = await a.engine.listVaults();
+      expect(vaults.length, 1);
+      expect(vaults.single.vaultId, vault1);
+      expect(vaults.single.isCurrent, isTrue);
+      expect(vaults.single.hasLocalKey, isTrue);
+      expect(vaults.single.displayName, 'Vault chính');
+      expect(remote.vaults[remote.vaultKey(_uid, vault1)]!.name, '');
+
+      final room = await a.engine.createVault('Gia đình');
+      expect(room.name, 'Gia đình');
+      expect(room.isCurrent, isTrue);
+      expect(await a.storage.read(key: 'sync_vault_id'), room.vaultId);
+      final key2 = (await a.storage.read(key: 'sync_vault_key'))!;
+      expect(key2, isNot(key1));
+      expect((await a.engine.vaultInfo())!.name, 'Gia đình');
+      vaults = await a.engine.listVaults();
+      expect(vaults.length, 2);
+      expect(vaults.first.vaultId, room.vaultId);
+      expect(vaults.first.isCurrent, isTrue);
+      expect(vaults.first.deviceCount, 1);
+      expect(
+        vaults.any(
+          (vault) =>
+              vault.vaultId == vault1 &&
+              !vault.isCurrent &&
+              vault.hasLocalKey,
+        ),
+        isTrue,
+      );
+
+      await a.events.save(buildEvent(title: 'Dữ liệu vault 2'));
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      final vault1Key = remote.vaultKey(_uid, vault1);
+      final vault2Key = remote.vaultKey(_uid, room.vaultId);
+      final bucket1 = remote.records[vault1Key]!;
+      final bucket2 = remote.records[vault2Key]!;
+      expect(bucket1[recordId]!.revision, 1);
+      expect(bucket2[recordId]!.revision, 1);
+      final crypto1 = SyncRecordCrypto(vaultKeyBytes: base64.decode(key1));
+      final crypto2 = SyncRecordCrypto(vaultKeyBytes: base64.decode(key2));
+      expect(
+        (await crypto1.decryptRecord(
+          vaultId: vault1,
+          record: bucket1[recordId]!,
+        ))
+            .fields['title'],
+        'Dữ liệu vault 1',
+      );
+      expect(
+        (await crypto2.decryptRecord(
+          vaultId: room.vaultId,
+          record: bucket2[recordId]!,
+        ))
+            .fields['title'],
+        'Dữ liệu vault 2',
+      );
+
+      remote.offline = true;
+      await a.engine.selectVault(vault1);
+      expect(await a.storage.read(key: 'sync_vault_id'), vault1);
+      expect(await a.storage.read(key: 'sync_vault_key'), key1);
+      vaults = await a.engine.listVaults();
+      expect(vaults.length, 2);
+      expect(vaults.first.vaultId, vault1);
+      expect(vaults.first.isCurrent, isTrue);
+      remote.offline = false;
+
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      expect(bucket1[recordId]!.revision, 2);
+      expect(bucket2[recordId]!.revision, 1);
+      expect(
+        (await crypto1.decryptRecord(
+          vaultId: vault1,
+          record: bucket1[recordId]!,
+        ))
+            .fields['title'],
+        'Dữ liệu vault 2',
+      );
+
+      final roomInfoBefore = remote.vaults[vault2Key]!;
+      await a.engine.renameVault(room.vaultId, 'Công việc');
+      final roomInfoAfter = remote.vaults[vault2Key]!;
+      expect(roomInfoAfter.name, 'Công việc');
+      expect(roomInfoAfter.keyEnvelope, roomInfoBefore.keyEnvelope);
+      expect(roomInfoAfter.keyEnvelopeVersion, roomInfoBefore.keyEnvelopeVersion);
+      expect(roomInfoAfter.createdAt, roomInfoBefore.createdAt);
+      vaults = await a.engine.listVaults();
+      expect(
+        vaults.firstWhere((vault) => vault.vaultId == room.vaultId).name,
+        'Công việc',
+      );
+
+      remote.offline = true;
+      await expectLater(
+        a.engine.renameVault(room.vaultId, 'Khác'),
+        throwsA(isA<FirebaseSyncException>()),
+      );
+      await expectLater(
+        a.engine.deleteVault(room.vaultId, confirmed: true),
+        throwsA(isA<FirebaseSyncException>()),
+      );
+      expect(remote.vaults[vault2Key], isNotNull);
+      expect((await a.events.getAll()).first.title, 'Dữ liệu vault 2');
+      remote.offline = false;
+
+      await expectLater(
+        a.engine.deleteVault(room.vaultId),
+        throwsA(isA<FirebaseSyncException>()),
+      );
+      expect(remote.vaults[vault2Key], isNotNull);
+      await a.engine.deleteVault(room.vaultId, confirmed: true);
+      expect(remote.vaults[vault2Key], isNull);
+      expect(remote.records[vault2Key], isNull);
+      expect(remote.devices[vault2Key], isNull);
+      expect(await a.storage.read(key: 'sync_vault_id'), vault1);
+      final db = await a.db.database;
+      expect(
+        await db.query(
+          'firebase_sync_records',
+          where: 'vault_id = ?',
+          whereArgs: <Object?>[room.vaultId],
+        ),
+        isEmpty,
+      );
+      expect(
+        await db.query(
+          'firebase_sync_records',
+          where: 'vault_id = ?',
+          whereArgs: <Object?>[vault1],
+        ),
+        isNotEmpty,
+      );
+
+      final temp = await a.engine.createVault('Tạm');
+      expect(await a.storage.read(key: 'sync_vault_id'), temp.vaultId);
+      await a.engine.deleteVault(temp.vaultId, confirmed: true);
+      expect(await a.storage.read(key: 'sync_vault_id'), vault1);
+      expect(remote.vaults[remote.vaultKey(_uid, temp.vaultId)], isNull);
 
       await a.close();
     },

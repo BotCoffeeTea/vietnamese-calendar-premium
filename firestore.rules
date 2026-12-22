@@ -98,7 +98,8 @@ service cloud.firestore {
       return data.keys().hasOnly([
           'schemaVersion', 'cryptoVersion', 'encryptedKeyEnvelope',
           'keyEnvelopeVersion', 'createdAt', 'updatedAt', 'createdByDeviceId',
-          'recoveryKeyEnvelope', 'recoveryKeyVersion', 'recoveryKeyUpdatedAt'
+          'name', 'recoveryKeyEnvelope', 'recoveryKeyVersion',
+          'recoveryKeyUpdatedAt'
         ])
         && data.keys().hasAll([
           'schemaVersion', 'cryptoVersion', 'encryptedKeyEnvelope',
@@ -113,7 +114,11 @@ service cloud.firestore {
         && isValidTimestamp(data['createdAt'])
         && isValidTimestamp(data['updatedAt'])
         && data['updatedAt'] >= data['createdAt']
-        && isSafeId(data['createdByDeviceId']);
+        && isSafeId(data['createdByDeviceId'])
+        && (data.get('name', null) == null
+            || (data['name'] is string
+                && data['name'].size() >= 1
+                && data['name'].size() <= 80));
     }
 
     function hasVaultRecoveryShape(data) {

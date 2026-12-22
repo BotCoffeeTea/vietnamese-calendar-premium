@@ -256,6 +256,7 @@ class SyncVaultInfo {
     required this.createdAt,
     required this.updatedAt,
     required this.createdByDeviceId,
+    this.name = '',
     this.recoveryKeyEnvelope,
     this.recoveryKeyVersion,
     this.recoveryKeyUpdatedAt,
@@ -269,12 +270,20 @@ class SyncVaultInfo {
   final int updatedAt;
   final String createdByDeviceId;
 
+  /// Tên vault do người dùng đặt; rỗng với vault cũ chưa đặt tên.
+  final String name;
+
   /// Envelope khóa vault được mã hóa bằng khóa khôi phục (không chứa plaintext).
   final Map<String, Object?>? recoveryKeyEnvelope;
   final int? recoveryKeyVersion;
   final int? recoveryKeyUpdatedAt;
 
   bool get hasRecoveryKey => recoveryKeyEnvelope != null;
+
+  String get displayName {
+    final trimmed = name.trim();
+    return trimmed.isEmpty ? 'Vault chính' : trimmed;
+  }
 
   Map<String, Object?> toMap() => <String, Object?>{
         'schemaVersion': schemaVersion,
@@ -284,6 +293,7 @@ class SyncVaultInfo {
         'createdAt': createdAt,
         'updatedAt': updatedAt,
         'createdByDeviceId': createdByDeviceId,
+        if (name.trim().isNotEmpty) 'name': name.trim(),
         if (recoveryKeyEnvelope != null)
           'recoveryKeyEnvelope': recoveryKeyEnvelope,
         if (recoveryKeyVersion != null)
@@ -310,6 +320,7 @@ class SyncVaultInfo {
       );
     }
     final recoveryEnvelope = map['recoveryKeyEnvelope'];
+    final nameRaw = map['name'];
     return SyncVaultInfo(
       schemaVersion: schemaVersion.toInt(),
       cryptoVersion: cryptoVersion,
@@ -318,12 +329,39 @@ class SyncVaultInfo {
       createdAt: createdAt.toInt(),
       updatedAt: updatedAt.toInt(),
       createdByDeviceId: createdBy is String ? createdBy : '',
+      name: nameRaw is String ? nameRaw.trim() : '',
       recoveryKeyEnvelope: recoveryEnvelope is Map<Object?, Object?>
           ? _stringKeyed(recoveryEnvelope)
           : null,
       recoveryKeyVersion: (map['recoveryKeyVersion'] as num?)?.toInt(),
       recoveryKeyUpdatedAt: (map['recoveryKeyUpdatedAt'] as num?)?.toInt(),
     );
+  }
+}
+
+/// Thông tin rút gọn của một vault để hiển thị trong danh sách vault.
+class SyncVaultSummary {
+  const SyncVaultSummary({
+    required this.vaultId,
+    required this.name,
+    required this.deviceCount,
+    required this.updatedAt,
+    required this.isCurrent,
+    required this.hasLocalKey,
+    required this.keyEnvelopeVersion,
+  });
+
+  final String vaultId;
+  final String name;
+  final int deviceCount;
+  final int updatedAt;
+  final bool isCurrent;
+  final bool hasLocalKey;
+  final int keyEnvelopeVersion;
+
+  String get displayName {
+    final trimmed = name.trim();
+    return trimmed.isEmpty ? 'Vault chính' : trimmed;
   }
 }
 

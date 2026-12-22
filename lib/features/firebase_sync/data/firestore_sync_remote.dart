@@ -69,6 +69,25 @@ class FirestoreSyncRemote implements FirebaseSyncRemote {
   }
 
   @override
+  Future<void> deleteVault(String uid, String vaultId) async {
+    final db = await _db();
+    final vaultRef = _vaultRef(db, uid, vaultId);
+    for (final subcollection in const <String>[
+      'devices',
+      'records',
+      'syncMetadata',
+      'links',
+    ]) {
+      final docs = await vaultRef.collection(subcollection).get();
+      for (final doc in docs.docs) {
+        await doc.reference.delete();
+      }
+    }
+    final snapshot = await vaultRef.get();
+    if (snapshot.exists) await vaultRef.delete();
+  }
+
+  @override
   Future<SyncDeviceInfo?> readDevice(
     String uid,
     String vaultId,

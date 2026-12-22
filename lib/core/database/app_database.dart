@@ -8,7 +8,7 @@ import 'package:sqflite/sqflite.dart';
 class AppDatabase {
   AppDatabase({this.databasePath, this.databaseFactoryOverride});
 
-  static const int schemaVersion = 3;
+  static const int schemaVersion = 4;
   static const String databaseName = 'lich_viet_premium.db';
 
   static final AppDatabase instance = AppDatabase();
@@ -196,6 +196,7 @@ class AppDatabase {
     await db.execute('''
       CREATE TABLE conflict_records (
         id TEXT PRIMARY KEY,
+        vault_id TEXT NOT NULL DEFAULT '',
         entity_type TEXT NOT NULL,
         entity_id TEXT NOT NULL,
         local_json TEXT,
@@ -228,6 +229,10 @@ class AppDatabase {
     await db.execute('CREATE INDEX idx_reminders_event ON reminders(event_id)');
     await db.execute('CREATE INDEX idx_notes_event ON notes(event_id)');
     await db.execute('CREATE INDEX idx_notes_deleted ON notes(deleted_at)');
+    await db.execute(
+      'CREATE INDEX idx_conflict_records_vault '
+      'ON conflict_records(vault_id, entity_type, created_at)',
+    );
 
     await createFirebaseSyncTables(db);
     await createPersonalPrayerTables(db);
@@ -249,7 +254,8 @@ class AppDatabase {
   static Future<void> createFirebaseSyncTables(Database db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS firebase_sync_records (
-        record_id TEXT PRIMARY KEY,
+        vault_id TEXT NOT NULL DEFAULT '',
+        record_id TEXT NOT NULL,
         record_type TEXT NOT NULL,
         entity_id TEXT NOT NULL,
         revision INTEGER NOT NULL,
@@ -258,12 +264,14 @@ class AppDatabase {
         crypto_version TEXT NOT NULL,
         deleted_at INTEGER,
         updated_at INTEGER NOT NULL,
-        base_json TEXT NOT NULL
+        base_json TEXT NOT NULL,
+        PRIMARY KEY (vault_id, record_id)
       )
     ''');
     await db.execute('''
       CREATE TABLE IF NOT EXISTS firebase_sync_history (
         id TEXT PRIMARY KEY,
+        vault_id TEXT NOT NULL DEFAULT '',
         record_id TEXT NOT NULL,
         record_type TEXT NOT NULL,
         entity_id TEXT NOT NULL,
@@ -277,6 +285,82 @@ class AppDatabase {
     await db.execute(
       'CREATE INDEX IF NOT EXISTS idx_firebase_sync_history_record '
       'ON firebase_sync_history(record_id, saved_at)',
+    );
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_firebase_sync_history_vault '
+      'ON firebase_sync_history(vault_id, record_id, saved_at)',
+    );
+  }
+
+  /// Nâng cấp bảng đồng bộ Firebase để mỗi vault có bản ghi local riêng
+  /// (schema v4). Giữ nguyên dữ liệu cũ với `vault_id = ''` và để engine gán
+  /// vào vault hiện tại ở lần đồng bộ đầu tiên.
+  static Future<void> upgradeFirebaseSyncTablesForVaults(Database db) async {
+    final recordColumns = await db.rawQuery(
+      'PRAGMA table_info(firebase_sync_records)',
+    );
+    final hasVaultColumn = recordColumns.any(
+      (row) => row['name'] == 'vault_id',
+    );
+    if (!hasVaultColumn) {
+      await db.execute(
+        'ALTER TABLE firebase_sync_records RENAME TO firebase_sync_records_old',
+      );
+      await db.execute('''
+        CREATE TABLE firebase_sync_records (
+          vault_id TEXT NOT NULL DEFAULT '',
+          record_id TEXT NOT NULL,
+          record_type TEXT NOT NULL,
+          entity_id TEXT NOT NULL,
+          revision INTEGER NOT NULL,
+          device_id TEXT NOT NULL,
+          schema_version INTEGER NOT NULL,
+          crypto_version TEXT NOT NULL,
+          deleted_at INTEGER,
+          updated_at INTEGER NOT NULL,
+          base_json TEXT NOT NULL,
+          PRIMARY KEY (vault_id, record_id)
+        )
+      ''');
+      await db.execute('''
+        INSERT INTO firebase_sync_records (
+          vault_id, record_id, record_type, entity_id, revision, device_id,
+          schema_version, crypto_version, deleted_at, updated_at, base_json
+        )
+        SELECT
+          '', record_id, record_type, entity_id, revision, device_id,
+          schema_version, crypto_version, deleted_at, updated_at, base_json
+        FROM firebase_sync_records_old
+      ''');
+      await db.execute('DROP TABLE firebase_sync_records_old');
+    }
+
+    final historyColumns = await db.rawQuery(
+      'PRAGMA table_info(firebase_sync_history)',
+    );
+    if (!historyColumns.any((row) => row['name'] == 'vault_id')) {
+      await db.execute(
+        "ALTER TABLE firebase_sync_history "
+        "ADD COLUMN vault_id TEXT NOT NULL DEFAULT ''",
+      );
+    }
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_firebase_sync_history_vault '
+      'ON firebase_sync_history(vault_id, record_id, saved_at)',
+    );
+
+    final conflictColumns = await db.rawQuery(
+      'PRAGMA table_info(conflict_records)',
+    );
+    if (!conflictColumns.any((row) => row['name'] == 'vault_id')) {
+      await db.execute(
+        "ALTER TABLE conflict_records "
+        "ADD COLUMN vault_id TEXT NOT NULL DEFAULT ''",
+      );
+    }
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_conflict_records_vault '
+      'ON conflict_records(vault_id, entity_type, created_at)',
     );
   }
 
@@ -333,6 +417,16 @@ class AppDatabase {
             'schema_migrations',
             <String, Object?>{
               'version': 3,
+              'applied_at': DateTime.now().millisecondsSinceEpoch,
+            },
+            conflictAlgorithm: ConflictAlgorithm.replace);
+        break;
+      case 4:
+        await upgradeFirebaseSyncTablesForVaults(db);
+        await db.insert(
+            'schema_migrations',
+            <String, Object?>{
+              'version': 4,
               'applied_at': DateTime.now().millisecondsSinceEpoch,
             },
             conflictAlgorithm: ConflictAlgorithm.replace);

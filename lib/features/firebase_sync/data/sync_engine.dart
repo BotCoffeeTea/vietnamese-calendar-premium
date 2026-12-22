@@ -46,6 +46,7 @@ class FirebaseSyncEngine {
   static const String _vaultKeyVersionKey = 'sync_vault_key_version';
   static const String _pendingVaultRotationKey =
       'sync_vault_key_rotation_pending';
+  static const String _vaultRegistryKeyPrefix = 'sync_vault_registry_';
 
   static const String _stateMetaKey = 'firebase_sync_state';
   static const String _lastSyncMetaKey = 'firebase_last_sync_at';
@@ -109,16 +110,13 @@ class FirebaseSyncEngine {
       await _persistState(FirebaseSyncState.connecting, null);
       final identity = await _ensureIdentity();
       final pendingRotation = await _readPendingVaultRotation();
-      if (pendingRotation != null) {
-        if (pendingRotation.vaultId == identity.vaultId) {
-          await _resumePendingVaultRotation(
-            account: account,
-            identity: identity,
-            pending: pendingRotation,
-          );
-        } else {
-          await _storage.delete(key: _pendingVaultRotationKey);
-        }
+      if (pendingRotation != null &&
+          pendingRotation.vaultId == identity.vaultId) {
+        await _resumePendingVaultRotation(
+          account: account,
+          identity: identity,
+          pending: pendingRotation,
+        );
       }
       final vaultKey = await _resolveVaultKey(identity, account);
       final recordCrypto = SyncRecordCrypto(
@@ -184,6 +182,329 @@ class FirebaseSyncEngine {
     return _remote.readVault(account.uid, identity.vaultId);
   }
 
+  /// Danh sách vault của tài khoản hiện tại; ưu tiên vault đang dùng rồi mới
+  /// nhất trước. Khi offline, trả danh sách vault đã lưu trên thiết bị.
+  Future<List<SyncVaultSummary>> listVaults() async {
+    if (!_config.isConfigured) return const <SyncVaultSummary>[];
+    final account = await _safeAccount();
+    if (account == null) return const <SyncVaultSummary>[];
+    await _registerCurrentVaultInRegistry(account.uid);
+    final currentVaultId = await _storage.read(key: _vaultIdKey);
+    final registry = await _readVaultRegistry(account.uid);
+    final summaries = <String, SyncVaultSummary>{};
+    for (final entry in registry.values) {
+      summaries[entry.vaultId] = SyncVaultSummary(
+        vaultId: entry.vaultId,
+        name: entry.name,
+        deviceCount: entry.deviceCount,
+        updatedAt: entry.updatedAt,
+        isCurrent: entry.vaultId == currentVaultId,
+        hasLocalKey: entry.keyBase64 != null,
+        keyEnvelopeVersion: entry.keyVersion,
+      );
+    }
+    try {
+      final vaultIds = await _remote.listVaultIds(account.uid);
+      for (final vaultId in vaultIds) {
+        final vault = await _remote.readVault(account.uid, vaultId);
+        if (vault == null) continue;
+        var deviceCount = 0;
+        try {
+          deviceCount = (await _remote.readDevices(account.uid, vaultId))
+              .length;
+        } catch (_) {
+          deviceCount = registry[vaultId]?.deviceCount ?? 0;
+        }
+        final existing = registry[vaultId];
+        summaries[vaultId] = SyncVaultSummary(
+          vaultId: vaultId,
+          name: vault.name,
+          deviceCount: deviceCount,
+          updatedAt: vault.updatedAt,
+          isCurrent: vaultId == currentVaultId,
+          hasLocalKey: existing?.keyBase64 != null,
+          keyEnvelopeVersion: vault.keyEnvelopeVersion,
+        );
+        registry[vaultId] = _KnownVault(
+          vaultId: vaultId,
+          keyBase64: existing?.keyBase64,
+          keyVersion: existing?.keyBase64 != null
+              ? existing!.keyVersion
+              : vault.keyEnvelopeVersion,
+          name: vault.name,
+          updatedAt: vault.updatedAt,
+          deviceCount: deviceCount,
+        );
+      }
+      await _writeVaultRegistry(account.uid, registry);
+    } catch (_) {
+      // Offline: chỉ hiển thị các vault đã biết trên thiết bị.
+    }
+    if (currentVaultId != null && !summaries.containsKey(currentVaultId)) {
+      final entry = registry[currentVaultId];
+      summaries[currentVaultId] = SyncVaultSummary(
+        vaultId: currentVaultId,
+        name: entry?.name ?? '',
+        deviceCount: entry?.deviceCount ?? 0,
+        updatedAt: entry?.updatedAt ?? 0,
+        isCurrent: true,
+        hasLocalKey: entry?.keyBase64 != null,
+        keyEnvelopeVersion: entry?.keyVersion ?? 1,
+      );
+    }
+    final list = summaries.values.toList();
+    list.sort((a, b) {
+      if (a.isCurrent != b.isCurrent) return a.isCurrent ? -1 : 1;
+      final byUpdated = b.updatedAt.compareTo(a.updatedAt);
+      if (byUpdated != 0) return byUpdated;
+      return a.displayName.compareTo(b.displayName);
+    });
+    return List<SyncVaultSummary>.unmodifiable(list);
+  }
+
+  /// Tạo vault mới độc lập (khóa vault, envelope, thiết bị riêng) và chọn làm
+  /// vault hiện tại.
+  Future<SyncVaultSummary> createVault(String name) async {
+    if (!_config.isConfigured) {
+      throw const FirebaseSyncException('Bản dựng này chưa cấu hình Firebase.');
+    }
+    final trimmed = _normalizeVaultName(name);
+    final account = await _auth.currentAccount();
+    if (account == null) {
+      throw const FirebaseSyncException('Chưa đăng nhập bằng Google.');
+    }
+    final identity = await _ensureIdentity();
+    await _registerCurrentVaultInRegistry(account.uid);
+    String vaultId;
+    do {
+      vaultId = _randomHex(16);
+    } while (vaultId == identity.vaultId);
+    final vaultKey = _randomBytes(32);
+    final now = _nowMillis();
+    var vaultWritten = false;
+    try {
+      final envelope = await _wrapVaultKeyFor(
+        identity,
+        vaultKey,
+        vaultId,
+        identity.deviceId,
+      );
+      await _remote.writeVault(
+        account.uid,
+        vaultId,
+        SyncVaultInfo(
+          schemaVersion: firebaseSyncSchemaVersion,
+          cryptoVersion: firebaseSyncCryptoVersion,
+          keyEnvelope: envelope,
+          keyEnvelopeVersion: 1,
+          createdAt: now,
+          updatedAt: now,
+          createdByDeviceId: identity.deviceId,
+          name: trimmed,
+        ),
+      );
+      vaultWritten = true;
+      await _remote.writeDevice(
+        account.uid,
+        vaultId,
+        _deviceInfo(
+          identity,
+          createdAt: now,
+          keyEnvelope: envelope,
+          keyEnvelopeWrappedBy: identity.deviceId,
+        ),
+      );
+    } on _SyncFailure catch (failure) {
+      if (vaultWritten) {
+        try {
+          await _remote.deleteVault(account.uid, vaultId);
+        } catch (_) {
+          // Dọn vault dở dang thất bại khi mất mạng; bỏ qua.
+        }
+      }
+      throw FirebaseSyncException(failure.message);
+    } on SyncCryptoException catch (error) {
+      if (vaultWritten) {
+        try {
+          await _remote.deleteVault(account.uid, vaultId);
+        } catch (_) {
+          // Bỏ qua lỗi dọn dẹp.
+        }
+      }
+      throw FirebaseSyncException(error.message);
+    } catch (error) {
+      if (vaultWritten) {
+        try {
+          await _remote.deleteVault(account.uid, vaultId);
+        } catch (_) {
+          // Bỏ qua lỗi dọn dẹp.
+        }
+      }
+      final failure = _translateError(error);
+      throw FirebaseSyncException(failure.message);
+    }
+    final keyBase64 = base64.encode(vaultKey);
+    await _rememberVault(
+      uid: account.uid,
+      vaultId: vaultId,
+      keyBase64: keyBase64,
+      keyVersion: 1,
+      name: trimmed,
+      updatedAt: now,
+      deviceCount: 1,
+    );
+    await _setCurrentVault(
+      vaultId: vaultId,
+      keyBase64: keyBase64,
+      keyVersion: 1,
+    );
+    return SyncVaultSummary(
+      vaultId: vaultId,
+      name: trimmed,
+      deviceCount: 1,
+      updatedAt: now,
+      isCurrent: true,
+      hasLocalKey: true,
+      keyEnvelopeVersion: 1,
+    );
+  }
+
+  /// Chọn vault hiện tại từ danh sách vault đã biết trên thiết bị.
+  Future<void> selectVault(String vaultId) async {
+    if (!_config.isConfigured) {
+      throw const FirebaseSyncException('Bản dựng này chưa cấu hình Firebase.');
+    }
+    final account = await _auth.currentAccount();
+    if (account == null) {
+      throw const FirebaseSyncException('Chưa đăng nhập bằng Google.');
+    }
+    await _registerCurrentVaultInRegistry(account.uid);
+    final currentVaultId = await _storage.read(key: _vaultIdKey);
+    if (currentVaultId == vaultId) return;
+    final registry = await _readVaultRegistry(account.uid);
+    final target = registry[vaultId];
+    if (target == null) {
+      throw const FirebaseSyncException(
+        'Không tìm thấy vault trên thiết bị này.',
+      );
+    }
+    await _setCurrentVault(
+      vaultId: vaultId,
+      keyBase64: target.keyBase64,
+      keyVersion: target.keyVersion,
+    );
+  }
+
+  /// Đổi tên vault trên Firestore (không đổi khóa hay envelope).
+  Future<void> renameVault(String vaultId, String name) async {
+    if (!_config.isConfigured) {
+      throw const FirebaseSyncException('Bản dựng này chưa cấu hình Firebase.');
+    }
+    final trimmed = _normalizeVaultName(name);
+    final account = await _auth.currentAccount();
+    if (account == null) {
+      throw const FirebaseSyncException('Chưa đăng nhập bằng Google.');
+    }
+    try {
+      final vault = await _remote.readVault(account.uid, vaultId);
+      if (vault == null) {
+        throw const FirebaseSyncException(
+          'Không tìm thấy vault trên Firestore.',
+        );
+      }
+      final now = max(_nowMillis(), vault.updatedAt);
+      await _remote.writeVault(
+        account.uid,
+        vaultId,
+        SyncVaultInfo(
+          schemaVersion: vault.schemaVersion,
+          cryptoVersion: vault.cryptoVersion,
+          keyEnvelope: vault.keyEnvelope,
+          keyEnvelopeVersion: vault.keyEnvelopeVersion,
+          createdAt: vault.createdAt,
+          updatedAt: now,
+          createdByDeviceId: vault.createdByDeviceId,
+          name: trimmed,
+          recoveryKeyEnvelope: vault.recoveryKeyEnvelope,
+          recoveryKeyVersion: vault.recoveryKeyVersion,
+          recoveryKeyUpdatedAt: vault.recoveryKeyUpdatedAt,
+        ),
+      );
+      await _rememberVault(
+        uid: account.uid,
+        vaultId: vaultId,
+        name: trimmed,
+        updatedAt: now,
+      );
+    } on FirebaseSyncException {
+      rethrow;
+    } on _SyncFailure catch (failure) {
+      throw FirebaseSyncException(failure.message);
+    } catch (error) {
+      final failure = _translateError(error);
+      throw FirebaseSyncException(failure.message);
+    }
+  }
+
+  /// Xóa vault khỏi Firestore (cùng thiết bị, bản ghi, metadata, mã liên kết)
+  /// sau khi người dùng xác nhận đã có khóa khôi phục hoặc mã liên kết.
+  Future<void> deleteVault(String vaultId, {bool confirmed = false}) async {
+    if (!confirmed) {
+      throw const FirebaseSyncException(
+        'Cần xác nhận bạn đã có khóa khôi phục hoặc mã liên kết của vault '
+        'trước khi xóa.',
+      );
+    }
+    if (!_config.isConfigured) {
+      throw const FirebaseSyncException('Bản dựng này chưa cấu hình Firebase.');
+    }
+    final account = await _auth.currentAccount();
+    if (account == null) {
+      throw const FirebaseSyncException('Chưa đăng nhập bằng Google.');
+    }
+    await _registerCurrentVaultInRegistry(account.uid);
+    final currentVaultId = await _storage.read(key: _vaultIdKey);
+    try {
+      await _remote.deleteVault(account.uid, vaultId);
+    } on FirebaseSyncException {
+      rethrow;
+    } on _SyncFailure catch (failure) {
+      throw FirebaseSyncException(failure.message);
+    } catch (error) {
+      final failure = _translateError(error);
+      throw FirebaseSyncException(failure.message);
+    }
+    await _local.deleteVaultLocalData(vaultId);
+    await _removeVaultFromRegistry(account.uid, vaultId);
+    final pending = await _readPendingVaultRotation();
+    if (pending != null && pending.vaultId == vaultId) {
+      await _storage.delete(key: _pendingVaultRotationKey);
+    }
+    if (currentVaultId == vaultId) {
+      final registry = await _readVaultRegistry(account.uid);
+      if (registry.isNotEmpty) {
+        final remaining = registry.values.toList()
+          ..sort((a, b) {
+            final aHasKey = a.keyBase64 != null;
+            final bHasKey = b.keyBase64 != null;
+            if (aHasKey != bHasKey) return aHasKey ? -1 : 1;
+            return b.updatedAt.compareTo(a.updatedAt);
+          });
+        final target = remaining.first;
+        await _setCurrentVault(
+          vaultId: target.vaultId,
+          keyBase64: target.keyBase64,
+          keyVersion: target.keyVersion,
+        );
+      } else {
+        await _storage.delete(key: _vaultIdKey);
+        await _storage.delete(key: _vaultKeyKey);
+        await _storage.delete(key: _vaultKeyVersionKey);
+        await _persistState(FirebaseSyncState.signedIn, null);
+      }
+    }
+  }
+
   /// Tạo/đổi khóa khôi phục mới (CSPRNG 160-bit), wrapper lại vault key và
   /// envelope cho mọi thiết bị còn hoạt động. Trả khóa dạng hiển thị một lần.
   Future<String> rotateRecoveryKey() async {
@@ -219,10 +540,17 @@ class FirebaseSyncEngine {
         createdAt: vault.createdAt,
         updatedAt: now,
         createdByDeviceId: vault.createdByDeviceId,
+        name: vault.name,
         recoveryKeyEnvelope: envelope,
         recoveryKeyVersion: (vault.recoveryKeyVersion ?? 0) + 1,
         recoveryKeyUpdatedAt: now,
       ),
+    );
+    await _rememberVault(
+      uid: access.account.uid,
+      vaultId: access.identity.vaultId,
+      name: vault.name,
+      updatedAt: now,
     );
     await _rewrapActiveDevices(
       account: access.account,
@@ -321,6 +649,7 @@ class FirebaseSyncEngine {
     final identity = await _ensureIdentity();
     final vaultIds = await _remote.listVaultIds(account.uid);
     String? resolvedVaultId;
+    String resolvedVaultName = '';
     List<int>? vaultKey;
     int? resolvedVaultVersion;
     var foundEnvelope = false;
@@ -335,6 +664,7 @@ class FirebaseSyncEngine {
         ).unwrap(envelope: envelope, recoveryKey: normalized);
         if (clear.length == 32) {
           resolvedVaultId = vaultId;
+          resolvedVaultName = vault?.name ?? '';
           vaultKey = clear;
           resolvedVaultVersion = vault?.keyEnvelopeVersion;
           break;
@@ -354,17 +684,20 @@ class FirebaseSyncEngine {
         'Khóa khôi phục không đúng. Hãy kiểm tra lại khóa đã lưu.',
       );
     }
-    final previousVaultId = await _storage.read(key: _vaultIdKey);
+    await _registerCurrentVaultInRegistry(account.uid);
     await _storage.write(key: _vaultIdKey, value: resolvedVaultId);
     await _storage.write(key: _vaultKeyKey, value: base64.encode(vaultKey));
     await _storage.write(
       key: _vaultKeyVersionKey,
       value: '${resolvedVaultVersion ?? 1}',
     );
-    if (previousVaultId != null && previousVaultId != resolvedVaultId) {
-      await _local.clearSyncRows();
-      await _storage.delete(key: _pendingVaultRotationKey);
-    }
+    await _rememberVault(
+      uid: account.uid,
+      vaultId: resolvedVaultId,
+      keyBase64: base64.encode(vaultKey),
+      keyVersion: resolvedVaultVersion ?? 1,
+      name: resolvedVaultName.isEmpty ? null : resolvedVaultName,
+    );
     await _writeSelfDevice(
       account: account,
       identity: identity,
@@ -641,17 +974,20 @@ class FirebaseSyncEngine {
       account.uid,
       request.vaultId,
     );
-    final previousVaultId = await _storage.read(key: _vaultIdKey);
+    await _registerCurrentVaultInRegistry(account.uid);
     await _storage.write(key: _vaultIdKey, value: request.vaultId);
     await _storage.write(key: _vaultKeyKey, value: base64.encode(vaultKey));
     await _storage.write(
       key: _vaultKeyVersionKey,
       value: '${remoteVault?.keyEnvelopeVersion ?? 1}',
     );
-    if (previousVaultId != null && previousVaultId != request.vaultId) {
-      await _local.clearSyncRows();
-      await _storage.delete(key: _pendingVaultRotationKey);
-    }
+    await _rememberVault(
+      uid: account.uid,
+      vaultId: request.vaultId,
+      keyBase64: base64.encode(vaultKey),
+      keyVersion: remoteVault?.keyEnvelopeVersion ?? 1,
+      name: (remoteVault?.name ?? '').isEmpty ? null : remoteVault!.name,
+    );
     await _writeSelfDevice(
       account: account,
       identity: identity,
@@ -743,6 +1079,7 @@ class FirebaseSyncEngine {
     ]) {
       await _local.deleteMeta(key);
     }
+    await _storage.delete(key: _vaultRegistryKeyFor(account.uid));
     await _persistState(FirebaseSyncState.notSignedIn, null);
   }
 
@@ -765,14 +1102,14 @@ class FirebaseSyncEngine {
     );
   }
 
-  Future<List<SyncHistoryEntry>> historyFor(String recordId) =>
-      _local.historyFor(recordId);
+  Future<List<SyncHistoryEntry>> historyFor(String recordId) async =>
+      _local.historyFor(await _currentVaultScope(), recordId);
 
-  Future<List<SyncHistoryEntry>> recentHistory({int limit = 40}) =>
-      _local.recentHistory(limit: limit);
+  Future<List<SyncHistoryEntry>> recentHistory({int limit = 40}) async =>
+      _local.recentHistory(await _currentVaultScope(), limit: limit);
 
-  Future<List<SyncConflictEntry>> conflicts({int limit = 40}) =>
-      _local.conflicts(limit: limit);
+  Future<List<SyncConflictEntry>> conflicts({int limit = 40}) async =>
+      _local.conflicts(await _currentVaultScope(), limit: limit);
 
   Future<DateTime?> lastLegacyImportAt() async {
     final raw = await _local.readMeta(_legacyImportedMetaKey);
@@ -804,7 +1141,9 @@ class FirebaseSyncEngine {
             final vaultIds = await _remote.listVaultIds(account.uid);
             vaultCount = vaultIds.length;
           } catch (_) {
-            // Hiển thị vault local nếu không đọc được danh sách vault.
+            // Hiển thị số vault đã biết trên thiết bị nếu offline.
+            final registry = await _readVaultRegistry(account.uid);
+            vaultCount = registry.length;
           }
           if (vaultCount == 0) vaultCount = 1;
           try {
@@ -875,8 +1214,10 @@ class FirebaseSyncEngine {
 
   Future<FirebaseSyncStatus> _statusFor(FirebaseSyncAccount? account) async {
     final lastSync = await _readLastSyncAt();
-    final pending = await _countPendingRecords();
-    final conflicts = await _local.countConflicts();
+    final vaultId = await _currentVaultScope();
+    if (vaultId.isNotEmpty) await _local.adoptLegacyVaultScope(vaultId);
+    final pending = await _countPendingRecords(vaultId);
+    final conflicts = await _local.countConflicts(vaultId);
     if (account == null) {
       return FirebaseSyncStatus(
         state: FirebaseSyncState.notSignedIn,
@@ -900,10 +1241,10 @@ class FirebaseSyncEngine {
     );
   }
 
-  Future<int> _countPendingRecords() async {
+  Future<int> _countPendingRecords(String vaultId) async {
     try {
       final localRecords = await _local.readLocalRecords();
-      final rows = await _local.readSyncRows();
+      final rows = await _local.readSyncRows(vaultId);
       _applyVanishedTombstones(
         localRecords: localRecords,
         rows: rows,
@@ -944,7 +1285,7 @@ class FirebaseSyncEngine {
     }
 
     final localRecords = await _local.readLocalRecords();
-    final rows = await _local.readSyncRows();
+    final rows = await _local.readSyncRows(identity.vaultId);
     final now = _nowMillis();
     _applyVanishedTombstones(localRecords: localRecords, rows: rows, now: now);
 
@@ -972,7 +1313,7 @@ class FirebaseSyncEngine {
     for (final record in remoteRecords) {
       if (record.revision > maxRevision) maxRevision = record.revision;
     }
-    for (final row in (await _local.readSyncRows()).values) {
+    for (final row in (await _local.readSyncRows(identity.vaultId)).values) {
       if (row.revision > maxRevision) maxRevision = row.revision;
     }
     await _remote.writeSyncMetadata(
@@ -1016,6 +1357,7 @@ class FirebaseSyncEngine {
     required SyncRemoteRecord? remote,
     required int now,
   }) async {
+    final vaultId = identity.vaultId;
     final recordType =
         local?.recordType ?? row?.recordType ?? remote?.recordType;
     if (recordType == null || !SyncRecordTypes.isKnown(recordType)) return;
@@ -1043,7 +1385,7 @@ class FirebaseSyncEngine {
     // 1. Firestore chưa có bản ghi này.
     if (remote == null || remoteFields == null) {
       if (localFields == null) {
-        if (row != null) await _local.deleteSyncRow(recordId);
+        if (row != null) await _local.deleteSyncRow(vaultId, recordId);
         return;
       }
       if (baseFields == null && localFields['deleted_at'] != null) {
@@ -1083,7 +1425,7 @@ class FirebaseSyncEngine {
         ),
         remoteFields,
       );
-      await _local.writeSyncRow(
+      await _local.writeSyncRow(vaultId, 
         FirebaseSyncRow(
           recordId: recordId,
           recordType: recordType,
@@ -1097,7 +1439,7 @@ class FirebaseSyncEngine {
           baseFields: remoteFields,
         ),
       );
-      await _local.addHistory(
+      await _local.addHistory(vaultId: vaultId, 
         recordId: recordId,
         recordType: recordType,
         entityId: entityId,
@@ -1123,7 +1465,7 @@ class FirebaseSyncEngine {
         ),
         remoteFields,
       );
-      await _local.writeSyncRow(
+      await _local.writeSyncRow(vaultId, 
         FirebaseSyncRow(
           recordId: recordId,
           recordType: recordType,
@@ -1137,7 +1479,7 @@ class FirebaseSyncEngine {
           baseFields: remoteFields,
         ),
       );
-      await _local.addHistory(
+      await _local.addHistory(vaultId: vaultId, 
         recordId: recordId,
         recordType: recordType,
         entityId: entityId,
@@ -1171,6 +1513,7 @@ class FirebaseSyncEngine {
 
       if (merged.conflictingFields.isNotEmpty) {
         await _local.recordConflict(
+          vaultId: vaultId,
           recordId: recordId,
           localFields: originalLocal,
           localRevision: localRevision,
@@ -1182,7 +1525,7 @@ class FirebaseSyncEngine {
           createdAt: now,
         );
         // Giữ phiên bản địa phương bị thua trong lịch sử để còn khôi phục được.
-        await _local.addHistory(
+        await _local.addHistory(vaultId: vaultId, 
           recordId: recordId,
           recordType: recordType,
           entityId: entityId,
@@ -1210,7 +1553,7 @@ class FirebaseSyncEngine {
             row.revision != activeRemote.revision ||
             !syncFieldsEqual(row.baseFields, merged.fields);
         if (rowChanged) {
-          await _local.writeSyncRow(
+          await _local.writeSyncRow(vaultId, 
             FirebaseSyncRow(
               recordId: recordId,
               recordType: recordType,
@@ -1224,7 +1567,7 @@ class FirebaseSyncEngine {
               baseFields: merged.fields,
             ),
           );
-          await _local.addHistory(
+          await _local.addHistory(vaultId: vaultId, 
             recordId: recordId,
             recordType: recordType,
             entityId: entityId,
@@ -1301,6 +1644,7 @@ class FirebaseSyncEngine {
     required int now,
     required String source,
   }) async {
+    final vaultId = identity.vaultId;
     final record = await crypto.encryptRecord(
       vaultId: identity.vaultId,
       record: SyncPlainRecord(
@@ -1320,7 +1664,7 @@ class FirebaseSyncEngine {
       expectedRevision: expectedRevision,
     );
     if (outcome.written) {
-      await _local.writeSyncRow(
+      await _local.writeSyncRow(vaultId, 
         FirebaseSyncRow(
           recordId: recordId,
           recordType: recordType,
@@ -1334,7 +1678,7 @@ class FirebaseSyncEngine {
           baseFields: fields,
         ),
       );
-      await _local.addHistory(
+      await _local.addHistory(vaultId: vaultId, 
         recordId: recordId,
         recordType: recordType,
         entityId: entityId,
@@ -1383,6 +1727,7 @@ class FirebaseSyncEngine {
       vaultId = _randomHex(16);
       await _storage.write(key: _vaultIdKey, value: vaultId);
     }
+    await _local.adoptLegacyVaultScope(vaultId);
     final vaultKeyBase64 = await _storage.read(key: _vaultKeyKey);
     final vaultKeyVersionRaw = await _storage.read(key: _vaultKeyVersionKey);
     return _DeviceIdentity(
@@ -1446,6 +1791,13 @@ class FirebaseSyncEngine {
           keyEnvelopeWrappedBy: identity.deviceId,
         ),
       );
+      await _rememberVault(
+        uid: account.uid,
+        vaultId: identity.vaultId,
+        keyBase64: base64.encode(vaultKey),
+        keyVersion: 1,
+        updatedAt: now,
+      );
       return vaultKey;
     }
 
@@ -1484,7 +1836,7 @@ class FirebaseSyncEngine {
       );
     }
     if (device == null) {
-      final syncRows = await _local.readSyncRows();
+      final syncRows = await _local.readSyncRows(identity.vaultId);
       if (syncRows.isNotEmpty) {
         throw const _SyncFailure(
           FirebaseSyncState.permissionError,
@@ -1502,6 +1854,17 @@ class FirebaseSyncEngine {
           keyEnvelope: envelope,
           keyEnvelopeWrappedBy: identity.deviceId,
         ),
+      );
+      await _rememberVault(
+        uid: account.uid,
+        vaultId: identity.vaultId,
+        keyBase64: base64.encode(vaultKey),
+        keyVersion: int.tryParse(
+              await _storage.read(key: _vaultKeyVersionKey) ?? '',
+            ) ??
+            localVersion,
+        name: remoteVault.name.isEmpty ? null : remoteVault.name,
+        updatedAt: remoteVault.updatedAt,
       );
       return vaultKey;
     }
@@ -1562,6 +1925,17 @@ class FirebaseSyncEngine {
         keyEnvelope: envelope,
         keyEnvelopeWrappedBy: device.keyEnvelopeWrappedBy,
       ),
+    );
+    await _rememberVault(
+      uid: account.uid,
+      vaultId: identity.vaultId,
+      keyBase64: base64.encode(vaultKey),
+      keyVersion: int.tryParse(
+            await _storage.read(key: _vaultKeyVersionKey) ?? '',
+          ) ??
+          localVersion,
+      name: remoteVault.name.isEmpty ? null : remoteVault.name,
+      updatedAt: remoteVault.updatedAt,
     );
     return vaultKey;
   }
@@ -1769,6 +2143,7 @@ class FirebaseSyncEngine {
         createdAt: vault.createdAt,
         updatedAt: now,
         createdByDeviceId: vault.createdByDeviceId,
+        name: vault.name,
         recoveryKeyEnvelope: vault.recoveryKeyEnvelope,
         recoveryKeyVersion: vault.recoveryKeyVersion,
         recoveryKeyUpdatedAt: vault.recoveryKeyUpdatedAt,
@@ -1779,6 +2154,14 @@ class FirebaseSyncEngine {
       value: base64.encode(rotation.newKey),
     );
     await _storage.write(key: _vaultKeyVersionKey, value: '$nextVersion');
+    await _rememberVault(
+      uid: account.uid,
+      vaultId: identity.vaultId,
+      keyBase64: base64.encode(rotation.newKey),
+      keyVersion: nextVersion,
+      name: vault.name,
+      updatedAt: now,
+    );
     await _storage.delete(key: _pendingVaultRotationKey);
   }
 
@@ -1787,6 +2170,7 @@ class FirebaseSyncEngine {
     required _DeviceIdentity identity,
     required _PendingVaultRotation rotation,
   }) async {
+    final vaultId = identity.vaultId;
     final oldCrypto = SyncRecordCrypto(
       vaultKeyBytes: rotation.oldKey,
       random: _random,
@@ -1824,6 +2208,7 @@ class FirebaseSyncEngine {
         // Đã được mã hóa bằng khóa mới từ lần chạy trước; chỉ bảo đảm lịch sử
         // và bản ghi đồng bộ local khớp bản trên Firestore.
         await _rememberRotationHistory(
+            vaultId: vaultId,
           recordId: recordId,
           recordType: record.recordType,
           entityId: entityId,
@@ -1831,7 +2216,7 @@ class FirebaseSyncEngine {
           deviceId: record.deviceId,
           fields: plain.fields,
         );
-        await _local.writeSyncRow(
+        await _local.writeSyncRow(vaultId, 
           FirebaseSyncRow(
             recordId: recordId,
             recordType: record.recordType,
@@ -1869,6 +2254,7 @@ class FirebaseSyncEngine {
         );
         if (outcome.written) {
           await _rememberRotationHistory(
+            vaultId: vaultId,
             recordId: recordId,
             recordType: record.recordType,
             entityId: entityId,
@@ -1876,7 +2262,7 @@ class FirebaseSyncEngine {
             deviceId: active.deviceId,
             fields: activePlain.fields,
           );
-          await _local.writeSyncRow(
+          await _local.writeSyncRow(vaultId, 
             FirebaseSyncRow(
               recordId: recordId,
               recordType: record.recordType,
@@ -1907,6 +2293,7 @@ class FirebaseSyncEngine {
             record: conflict,
           );
           await _rememberRotationHistory(
+            vaultId: vaultId,
             recordId: recordId,
             recordType: record.recordType,
             entityId: entityId,
@@ -1914,7 +2301,7 @@ class FirebaseSyncEngine {
             deviceId: conflict.deviceId,
             fields: conflictPlain.fields,
           );
-          await _local.writeSyncRow(
+          await _local.writeSyncRow(vaultId, 
             FirebaseSyncRow(
               recordId: recordId,
               recordType: record.recordType,
@@ -1942,6 +2329,7 @@ class FirebaseSyncEngine {
   }
 
   Future<void> _rememberRotationHistory({
+    required String vaultId,
     required String recordId,
     required String recordType,
     required String entityId,
@@ -1950,12 +2338,12 @@ class FirebaseSyncEngine {
     required Map<String, Object?> fields,
   }) async {
     if (oldRevision <= 0) return;
-    final history = await _local.historyFor(recordId);
+    final history = await _local.historyFor(vaultId, recordId);
     final exists = history.any(
       (entry) => entry.source == 'rotation' && entry.revision == oldRevision,
     );
     if (exists) return;
-    await _local.addHistory(
+    await _local.addHistory(vaultId: vaultId, 
       recordId: recordId,
       recordType: recordType,
       entityId: entityId,
@@ -2136,6 +2524,137 @@ class FirebaseSyncEngine {
         'startedAt': rotation.startedAt,
       }),
     );
+  }
+
+  static String _vaultRegistryKeyFor(String uid) =>
+      '$_vaultRegistryKeyPrefix$uid';
+
+  Future<String> _currentVaultScope() async =>
+      (await _storage.read(key: _vaultIdKey)) ?? '';
+
+  String _normalizeVaultName(String name) {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) {
+      throw const FirebaseSyncException('Hãy nhập tên vault.');
+    }
+    if (trimmed.length > 80) {
+      throw const FirebaseSyncException('Tên vault tối đa 80 ký tự.');
+    }
+    return trimmed;
+  }
+
+  Future<Map<String, _KnownVault>> _readVaultRegistry(String uid) async {
+    final raw = await _storage.read(key: _vaultRegistryKeyFor(uid));
+    if (raw == null || raw.isEmpty) return <String, _KnownVault>{};
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<Object?, Object?>) return <String, _KnownVault>{};
+      final registry = <String, _KnownVault>{};
+      for (final entry in decoded.entries) {
+        final vaultId = entry.key.toString();
+        final value = entry.value;
+        if (value is! Map<Object?, Object?>) continue;
+        final map = value.map(
+          (key, value) => MapEntry(key.toString(), value),
+        );
+        String? keyBase64;
+        final keyRaw = map['key'];
+        if (keyRaw is String && keyRaw.isNotEmpty) {
+          try {
+            if (base64.decode(keyRaw).length == 32) keyBase64 = keyRaw;
+          } on FormatException {
+            keyBase64 = null;
+          }
+        }
+        final versionRaw = map['version'];
+        final nameRaw = map['name'];
+        final updatedRaw = map['updatedAt'];
+        final deviceCountRaw = map['deviceCount'];
+        registry[vaultId] = _KnownVault(
+          vaultId: vaultId,
+          keyBase64: keyBase64,
+          keyVersion: versionRaw is num ? versionRaw.toInt() : 1,
+          name: nameRaw is String ? nameRaw.trim() : '',
+          updatedAt: updatedRaw is num ? updatedRaw.toInt() : 0,
+          deviceCount: deviceCountRaw is num ? deviceCountRaw.toInt() : 0,
+        );
+      }
+      return registry;
+    } catch (_) {
+      return <String, _KnownVault>{};
+    }
+  }
+
+  Future<void> _writeVaultRegistry(
+    String uid,
+    Map<String, _KnownVault> registry,
+  ) {
+    final data = <String, Object?>{
+      for (final entry in registry.values)
+        entry.vaultId: entry.toJson(),
+    };
+    return _storage.write(
+      key: _vaultRegistryKeyFor(uid),
+      value: jsonEncode(data),
+    );
+  }
+
+  Future<void> _rememberVault({
+    required String uid,
+    required String vaultId,
+    String? keyBase64,
+    int? keyVersion,
+    String? name,
+    int? updatedAt,
+    int? deviceCount,
+  }) async {
+    final registry = await _readVaultRegistry(uid);
+    final existing = registry[vaultId];
+    registry[vaultId] = _KnownVault(
+      vaultId: vaultId,
+      keyBase64: keyBase64 ?? existing?.keyBase64,
+      keyVersion: keyVersion ?? existing?.keyVersion ?? 1,
+      name: name ?? existing?.name ?? '',
+      updatedAt: updatedAt ?? existing?.updatedAt ?? 0,
+      deviceCount: deviceCount ?? existing?.deviceCount ?? 0,
+    );
+    await _writeVaultRegistry(uid, registry);
+  }
+
+  Future<void> _removeVaultFromRegistry(String uid, String vaultId) async {
+    final registry = await _readVaultRegistry(uid);
+    if (registry.remove(vaultId) == null) return;
+    await _writeVaultRegistry(uid, registry);
+  }
+
+  Future<void> _registerCurrentVaultInRegistry(String uid) async {
+    final vaultId = await _storage.read(key: _vaultIdKey);
+    if (vaultId == null || vaultId.isEmpty) return;
+    final key = await _storage.read(key: _vaultKeyKey);
+    if (key == null || key.isEmpty) return;
+    final versionRaw = await _storage.read(key: _vaultKeyVersionKey);
+    await _rememberVault(
+      uid: uid,
+      vaultId: vaultId,
+      keyBase64: key,
+      keyVersion: int.tryParse(versionRaw ?? '') ?? 1,
+    );
+  }
+
+  Future<void> _setCurrentVault({
+    required String vaultId,
+    required String? keyBase64,
+    required int keyVersion,
+  }) async {
+    await _storage.write(key: _vaultIdKey, value: vaultId);
+    if (keyBase64 != null && keyBase64.isNotEmpty) {
+      await _storage.write(key: _vaultKeyKey, value: keyBase64);
+      await _storage.write(key: _vaultKeyVersionKey, value: '$keyVersion');
+    } else {
+      await _storage.delete(key: _vaultKeyKey);
+      await _storage.delete(key: _vaultKeyVersionKey);
+    }
+    await _persistState(FirebaseSyncState.signedIn, null);
   }
 
   Future<void> _recordActivity(
@@ -2366,6 +2885,32 @@ class _PendingVaultRotation {
   final int oldVersion;
   final int newVersion;
   final int startedAt;
+}
+
+class _KnownVault {
+  const _KnownVault({
+    required this.vaultId,
+    required this.keyBase64,
+    required this.keyVersion,
+    required this.name,
+    required this.updatedAt,
+    required this.deviceCount,
+  });
+
+  final String vaultId;
+  final String? keyBase64;
+  final int keyVersion;
+  final String name;
+  final int updatedAt;
+  final int deviceCount;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        if (keyBase64 != null) 'key': keyBase64,
+        'version': keyVersion,
+        'name': name,
+        'updatedAt': updatedAt,
+        'deviceCount': deviceCount,
+      };
 }
 
 class _SyncFailure implements Exception {

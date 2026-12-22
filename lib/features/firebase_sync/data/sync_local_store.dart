@@ -285,9 +285,13 @@ class FirebaseSyncLocalStore {
 
   String? _optionalString(Object? value) => value is String ? value : null;
 
-  Future<Map<String, FirebaseSyncRow>> readSyncRows() async {
+  Future<Map<String, FirebaseSyncRow>> readSyncRows(String vaultId) async {
     final db = await _database.database;
-    final rows = await db.query('firebase_sync_records');
+    final rows = await db.query(
+      'firebase_sync_records',
+      where: 'vault_id = ?',
+      whereArgs: <Object?>[vaultId],
+    );
     final result = <String, FirebaseSyncRow>{};
     for (final row in rows) {
       final parsed = FirebaseSyncRow.fromDbMap(row);
@@ -296,27 +300,69 @@ class FirebaseSyncLocalStore {
     return result;
   }
 
-  Future<void> writeSyncRow(FirebaseSyncRow row) async {
+  Future<void> writeSyncRow(String vaultId, FirebaseSyncRow row) async {
     final db = await _database.database;
+    final values = <String, Object?>{...row.toDbMap(), 'vault_id': vaultId};
     await db.insert(
       'firebase_sync_records',
-      row.toDbMap(),
+      values,
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
   }
 
-  Future<void> deleteSyncRow(String recordId) async {
+  Future<void> deleteSyncRow(String vaultId, String recordId) async {
     final db = await _database.database;
     await db.delete(
       'firebase_sync_records',
-      where: 'record_id = ?',
-      whereArgs: <Object?>[recordId],
+      where: 'vault_id = ? AND record_id = ?',
+      whereArgs: <Object?>[vaultId, recordId],
     );
   }
 
   Future<void> clearSyncRows() async {
     final db = await _database.database;
     await db.delete('firebase_sync_records');
+  }
+
+  /// Gán bản ghi đồng bộ cũ (chưa có `vault_id`) vào vault hiện tại.
+  Future<void> adoptLegacyVaultScope(String vaultId) async {
+    if (vaultId.isEmpty) return;
+    final db = await _database.database;
+    await db.update(
+      'firebase_sync_records',
+      <String, Object?>{'vault_id': vaultId},
+      where: "vault_id = ''",
+    );
+    await db.update(
+      'firebase_sync_history',
+      <String, Object?>{'vault_id': vaultId},
+      where: "vault_id = ''",
+    );
+    await db.update(
+      'conflict_records',
+      <String, Object?>{'vault_id': vaultId},
+      where: "vault_id = '' AND entity_type = ?",
+      whereArgs: <Object?>[_conflictEntityType],
+    );
+  }
+
+  Future<void> deleteVaultLocalData(String vaultId) async {
+    final db = await _database.database;
+    await db.delete(
+      'firebase_sync_records',
+      where: 'vault_id = ?',
+      whereArgs: <Object?>[vaultId],
+    );
+    await db.delete(
+      'firebase_sync_history',
+      where: 'vault_id = ?',
+      whereArgs: <Object?>[vaultId],
+    );
+    await db.delete(
+      'conflict_records',
+      where: 'vault_id = ? AND entity_type = ?',
+      whereArgs: <Object?>[vaultId, _conflictEntityType],
+    );
   }
 
   /// Xóa dữ liệu đồng bộ cục bộ khi xóa tài khoản (giữ dữ liệu ứng dụng).
@@ -333,6 +379,7 @@ class FirebaseSyncLocalStore {
   }
 
   Future<SyncHistoryEntry> addHistory({
+    required String vaultId,
     required String recordId,
     required String recordType,
     required String entityId,
@@ -354,21 +401,29 @@ class FirebaseSyncLocalStore {
       fields: fields,
       savedAt: savedAt,
     );
+    final values = <String, Object?>{
+      ...entry.toDbMap(),
+      'vault_id': vaultId,
+    };
     await db.insert(
       'firebase_sync_history',
-      entry.toDbMap(),
+      values,
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
-    await _pruneHistory(db, recordId);
+    await _pruneHistory(db, vaultId, recordId);
     return entry;
   }
 
-  Future<void> _pruneHistory(Database db, String recordId) async {
+  Future<void> _pruneHistory(
+    Database db,
+    String vaultId,
+    String recordId,
+  ) async {
     final rows = await db.query(
       'firebase_sync_history',
       columns: <String>['id'],
-      where: 'record_id = ?',
-      whereArgs: <Object?>[recordId],
+      where: 'vault_id = ? AND record_id = ?',
+      whereArgs: <Object?>[vaultId, recordId],
       orderBy: 'saved_at DESC, id DESC',
       limit: 200,
     );
@@ -386,22 +441,30 @@ class FirebaseSyncLocalStore {
     }
   }
 
-  Future<List<SyncHistoryEntry>> historyFor(String recordId) async {
+  Future<List<SyncHistoryEntry>> historyFor(
+    String vaultId,
+    String recordId,
+  ) async {
     final db = await _database.database;
     final rows = await db.query(
       'firebase_sync_history',
-      where: 'record_id = ?',
-      whereArgs: <Object?>[recordId],
+      where: 'vault_id = ? AND record_id = ?',
+      whereArgs: <Object?>[vaultId, recordId],
       orderBy: 'saved_at DESC, id DESC',
       limit: historyLimitPerRecord,
     );
     return rows.map(SyncHistoryEntry.fromDbMap).toList(growable: false);
   }
 
-  Future<List<SyncHistoryEntry>> recentHistory({int limit = 40}) async {
+  Future<List<SyncHistoryEntry>> recentHistory(
+    String vaultId, {
+    int limit = 40,
+  }) async {
     final db = await _database.database;
     final rows = await db.query(
       'firebase_sync_history',
+      where: 'vault_id = ?',
+      whereArgs: <Object?>[vaultId],
       orderBy: 'saved_at DESC, id DESC',
       limit: limit,
     );
@@ -421,6 +484,7 @@ class FirebaseSyncLocalStore {
   }
 
   Future<void> recordConflict({
+    required String vaultId,
     required String recordId,
     required Map<String, Object?> localFields,
     required int localRevision,
@@ -436,6 +500,7 @@ class FirebaseSyncLocalStore {
         'conflict_records',
         <String, Object?>{
           'id': _nextId('firebase_conflict'),
+          'vault_id': vaultId,
           'entity_type': _conflictEntityType,
           'entity_id': recordId,
           'local_json': jsonEncode(<String, Object?>{
@@ -454,12 +519,15 @@ class FirebaseSyncLocalStore {
         conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
-  Future<List<SyncConflictEntry>> conflicts({int limit = 40}) async {
+  Future<List<SyncConflictEntry>> conflicts(
+    String vaultId, {
+    int limit = 40,
+  }) async {
     final db = await _database.database;
     final rows = await db.query(
       'conflict_records',
-      where: 'entity_type = ?',
-      whereArgs: <Object?>[_conflictEntityType],
+      where: 'vault_id = ? AND entity_type = ?',
+      whereArgs: <Object?>[vaultId, _conflictEntityType],
       orderBy: 'created_at DESC, id DESC',
       limit: limit,
     );
@@ -471,11 +539,12 @@ class FirebaseSyncLocalStore {
     return entries;
   }
 
-  Future<int> countConflicts() async {
+  Future<int> countConflicts(String vaultId) async {
     final db = await _database.database;
     final rows = await db.rawQuery(
-      'SELECT COUNT(*) AS total FROM conflict_records WHERE entity_type = ?',
-      <Object?>[_conflictEntityType],
+      'SELECT COUNT(*) AS total FROM conflict_records '
+      'WHERE vault_id = ? AND entity_type = ?',
+      <Object?>[vaultId, _conflictEntityType],
     );
     final total = rows.isEmpty ? null : rows.first['total'];
     return total is num ? total.toInt() : 0;

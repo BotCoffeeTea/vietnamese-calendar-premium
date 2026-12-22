@@ -813,6 +813,77 @@ test('không dùng mã liên kết khi chưa xác nhận', async () => {
   );
 });
 
+test('tên vault: cho phép đặt/đổi tên, từ chối tên rỗng/quá dài/sai kiểu', async () => {
+  const db = dbFor(ALICE);
+  const path = vaultPath(ALICE);
+
+  await assertSucceeds(
+    setDoc(doc(db, path), validVault({ name: 'Gia đình' })),
+  );
+  await assertSucceeds(
+    setDoc(doc(db, path), validVault({ name: 'Công việc', updatedAt: NOW + 1 })),
+  );
+  await assertFails(
+    setDoc(doc(db, path), validVault({ name: '', updatedAt: NOW + 2 })),
+  );
+  await assertFails(
+    setDoc(
+      doc(db, path),
+      validVault({ name: 'A'.repeat(81), updatedAt: NOW + 2 }),
+    ),
+  );
+  await assertFails(
+    setDoc(
+      doc(db, path),
+      validVault({ name: 123, updatedAt: NOW + 2 }),
+    ),
+  );
+  await assertSucceeds(
+    setDoc(doc(db, path), validVault({ updatedAt: NOW + 2 })),
+  );
+});
+
+test('nhiều vault dưới cùng UID: tạo, đổi tên, bản ghi riêng và xóa vault', async () => {
+  const db = dbFor(ALICE);
+  await assertSucceeds(
+    setDoc(doc(db, vaultPath(ALICE, VAULT_ID)), validVault({ name: 'Gia đình' })),
+  );
+  await assertSucceeds(
+    setDoc(
+      doc(db, vaultPath(ALICE, OTHER_VAULT_ID)),
+      validVault({ name: 'Công việc' }),
+    ),
+  );
+  await assertSucceeds(
+    setDoc(
+      doc(db, devicePath(ALICE, DEVICE_ID, OTHER_VAULT_ID)),
+      validDevice(),
+    ),
+  );
+  await assertSucceeds(
+    setDoc(
+      doc(db, recordPath(ALICE, RECORD_ID, OTHER_VAULT_ID)),
+      validRecord(),
+    ),
+  );
+  await assertSucceeds(
+    setDoc(
+      doc(db, vaultPath(ALICE, OTHER_VAULT_ID)),
+      validVault({ name: 'Công việc 2', updatedAt: NOW + 1 }),
+    ),
+  );
+  await assertSucceeds(
+    deleteDoc(doc(db, recordPath(ALICE, RECORD_ID, OTHER_VAULT_ID))),
+  );
+  await assertSucceeds(
+    deleteDoc(doc(db, devicePath(ALICE, DEVICE_ID, OTHER_VAULT_ID))),
+  );
+  await assertSucceeds(
+    deleteDoc(doc(db, vaultPath(ALICE, OTHER_VAULT_ID))),
+  );
+  await assertSucceeds(getDoc(doc(db, vaultPath(ALICE, VAULT_ID))));
+});
+
 test('tài liệu người dùng của chính mình tối đa 10 trường', async () => {
   const aliceDb = dbFor(ALICE);
   const bobDb = dbFor(BOB);
