@@ -42,6 +42,22 @@ class FirebaseSyncLocalStore {
       }
     }
 
+    final reminders = await db.query('reminders');
+    for (final row in reminders) {
+      final eventId = row['event_id']! as String;
+      final recordId =
+          SyncRecordTypes.recordIdFor(SyncRecordTypes.reminder, eventId);
+      records[recordId] = SyncPlainRecord(
+        recordId: recordId,
+        recordType: SyncRecordTypes.reminder,
+        entityId: eventId,
+        fields: <String, Object?>{
+          ...row,
+          'deleted_at': null,
+        },
+      );
+    }
+
     final notes = await db.query('notes');
     for (final row in notes) {
       final id = row['id']! as String;
@@ -125,6 +141,31 @@ class FirebaseSyncLocalStore {
             whereArgs: <Object?>[record.entityId],
           );
         });
+        break;
+      case SyncRecordTypes.reminder:
+        if (fields['deleted_at'] != null) {
+          await db.delete(
+            'reminders',
+            where: 'event_id = ?',
+            whereArgs: <Object?>[record.entityId],
+          );
+        } else {
+          final eventId = (fields['event_id'] as String?) ?? record.entityId;
+          await db.insert(
+            'reminders',
+            <String, Object?>{
+              'id': (fields['id'] as String?) ?? 'reminder_$eventId',
+              'event_id': eventId,
+              'event_source': (fields['event_source'] as String?) ?? 'calendar',
+              'minutes_before': fields['minutes_before'] ?? 0,
+              'scheduled_at': fields['scheduled_at'],
+              'notification_id': fields['notification_id'],
+              'is_enabled': fields['is_enabled'] ?? 1,
+              'created_at': fields['created_at'] ?? 0,
+            },
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
+        }
         break;
       case SyncRecordTypes.note:
         await db.insert(

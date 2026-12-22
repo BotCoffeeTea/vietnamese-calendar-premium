@@ -15,9 +15,11 @@ class SyncCryptoException implements Exception {
 }
 
 const int _gcmNonceLength = 12;
-const int _gcmMacLength = 16;
+const int _xchachaNonceLength = 24;
+const int _aeadMacLength = 16;
 
-/// Mã hóa/giải mã từng bản ghi bằng khóa vault (AES-256-GCM).
+/// Mã hóa/giải mã từng bản ghi bằng khóa vault (AES-256-GCM hoặc
+/// XChaCha20-Poly1305).
 ///
 /// AAD gắn bản mã với `vaultId`, `recordId`, `recordType` và `schemaVersion`
 /// để không thể chuyển bản mã sang vị trí khác hoặc đổi loại bản ghi.
@@ -25,13 +27,18 @@ class SyncRecordCrypto {
   SyncRecordCrypto({
     required List<int> vaultKeyBytes,
     Random? random,
+    String cryptoVersion = firebaseSyncCryptoVersion,
   })  : _vaultKey = SecretKey(vaultKeyBytes),
-        _random = random ?? Random.secure();
+        _random = random ?? Random.secure(),
+        _cryptoVersion = cryptoVersion;
 
   static const String aadPrefix = 'lichviet-firebase-record-v1';
 
   final SecretKey _vaultKey;
   final Random _random;
+  final String _cryptoVersion;
+
+  String get cryptoVersion => _cryptoVersion;
 
   List<int> _aad(
     String vaultId,
@@ -51,22 +58,28 @@ class SyncRecordCrypto {
     required int updatedAt,
     required String deviceId,
   }) async {
+    final version = _cryptoVersion;
+    if (!firebaseSyncSupportedCryptoVersions.contains(version)) {
+      throw SyncCryptoException(
+        'Phiên bản mã hóa bản ghi không được hỗ trợ: $version.',
+      );
+    }
     final plain = utf8.encode(jsonEncode(record.toJson()));
+    final nonceLength =
+        version == firebaseSyncCryptoVersionXChaCha20
+            ? _xchachaNonceLength
+            : _gcmNonceLength;
     final nonce = List<int>.generate(
-      _gcmNonceLength,
+      nonceLength,
       (_) => _random.nextInt(256),
     );
-    final box = await AesGcm.with256bits().encrypt(
-      plain,
-      secretKey: _vaultKey,
-      nonce: nonce,
-      aad: _aad(
-        vaultId,
-        record.recordId,
-        record.recordType,
-        firebaseSyncSchemaVersion,
-      ),
+    final aad = _aad(
+      vaultId,
+      record.recordId,
+      record.recordType,
+      firebaseSyncSchemaVersion,
     );
+    final box = await _encrypt(plain, nonce, aad, version);
     final combined = <int>[
       ...box.cipherText,
       ...box.mac.bytes,
@@ -79,7 +92,7 @@ class SyncRecordCrypto {
       deviceId: deviceId,
       deletedAt: record.fields['deleted_at'] as int?,
       schemaVersion: firebaseSyncSchemaVersion,
-      cryptoVersion: firebaseSyncCryptoVersion,
+      cryptoVersion: version,
       ciphertext: base64.encode(combined),
       nonce: base64.encode(box.nonce),
     );
@@ -94,7 +107,7 @@ class SyncRecordCrypto {
         'Phiên bản schema bản ghi không hỗ trợ: ${record.schemaVersion}.',
       );
     }
-    if (record.cryptoVersion != firebaseSyncCryptoVersion) {
+    if (!firebaseSyncSupportedCryptoVersions.contains(record.cryptoVersion)) {
       throw SyncCryptoException(
         'Phiên bản mã hóa bản ghi không hỗ trợ: ${record.cryptoVersion}.',
       );
@@ -109,28 +122,26 @@ class SyncRecordCrypto {
         'Bản ghi mã hóa không đúng định dạng: ${record.recordId}.',
       );
     }
-    if (combined.length <= _gcmMacLength) {
+    if (combined.length <= _aeadMacLength) {
       throw SyncCryptoException(
         'Bản ghi mã hóa quá ngắn: ${record.recordId}.',
       );
     }
-    final cipherBytes = combined.sublist(0, combined.length - _gcmMacLength);
-    final macBytes = combined.sublist(combined.length - _gcmMacLength);
+    final cipherBytes = combined.sublist(0, combined.length - _aeadMacLength);
+    final macBytes = combined.sublist(combined.length - _aeadMacLength);
     List<int> clear;
     try {
-      clear = await AesGcm.with256bits().decrypt(
-        SecretBox(
-          cipherBytes,
-          nonce: nonce,
-          mac: Mac(macBytes),
-        ),
-        secretKey: _vaultKey,
-        aad: _aad(
+      clear = await _decrypt(
+        cipherBytes,
+        nonce,
+        macBytes,
+        _aad(
           vaultId,
           record.recordId,
           record.recordType,
           record.schemaVersion,
         ),
+        record.cryptoVersion,
       );
     } catch (_) {
       throw SyncCryptoException(
@@ -157,6 +168,54 @@ class SyncRecordCrypto {
       );
     }
     return plain;
+  }
+
+  Future<SecretBox> _encrypt(
+    List<int> clear,
+    List<int> nonce,
+    List<int> aad,
+    String version,
+  ) {
+    if (version == firebaseSyncCryptoVersionXChaCha20) {
+      return Xchacha20.poly1305Aead().encrypt(
+        clear,
+        secretKey: _vaultKey,
+        nonce: nonce,
+        aad: aad,
+      );
+    }
+    return AesGcm.with256bits().encrypt(
+      clear,
+      secretKey: _vaultKey,
+      nonce: nonce,
+      aad: aad,
+    );
+  }
+
+  Future<List<int>> _decrypt(
+    List<int> cipherText,
+    List<int> nonce,
+    List<int> macBytes,
+    List<int> aad,
+    String version,
+  ) {
+    final box = SecretBox(
+      cipherText,
+      nonce: nonce,
+      mac: Mac(macBytes),
+    );
+    if (version == firebaseSyncCryptoVersionXChaCha20) {
+      return Xchacha20.poly1305Aead().decrypt(
+        box,
+        secretKey: _vaultKey,
+        aad: aad,
+      );
+    }
+    return AesGcm.with256bits().decrypt(
+      box,
+      secretKey: _vaultKey,
+      aad: aad,
+    );
   }
 }
 

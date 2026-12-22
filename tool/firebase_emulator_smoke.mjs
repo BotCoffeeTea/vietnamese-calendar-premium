@@ -1,0 +1,122 @@
+const project = 'demo-lichviet';
+const host = '127.0.0.1';
+const firestoreBase =
+  `http://${host}:8080/v1/projects/${project}/databases/(default)/documents`;
+const authBase = `http://${host}:9099/emulator/v1/projects/${project}`;
+const headers = {
+  'content-type': 'application/json',
+  authorization: 'Bearer owner',
+};
+
+function assert(condition, message) {
+  if (!condition) {
+    console.error(`FAIL: ${message}`);
+    process.exit(1);
+  }
+}
+
+async function main() {
+  const authResp = await fetch(`${authBase}/accounts`);
+  assert(authResp.ok, `Auth emulator không phản hồi: ${authResp.status}`);
+  const authJson = await authResp.json();
+  assert(Array.isArray(authJson.accounts), 'Auth emulator không trả accounts');
+
+  const uid = 'emulator-uid-1';
+  const vaultId = 'vault-emulator-1';
+  const recordId = 'event_00000000-0000-4000-8000-000000000001';
+  const vaultPath = `users/${uid}/vaults/${vaultId}`;
+  const recordsPath = `${vaultPath}/records`;
+  const documentPath = `${recordsPath}/${recordId}`;
+
+  const vaultFields = {
+    schemaVersion: { integerValue: '1' },
+    cryptoVersion: { stringValue: 'aes-256-gcm-v1' },
+    createdAt: { integerValue: '1715472000000' },
+    updatedAt: { integerValue: '1715472000000' },
+    createdByDeviceId: { stringValue: 'device-emulator' },
+  };
+  const vaultMask = Object.keys(vaultFields)
+    .map((field) => `updateMask.fieldPaths=${encodeURIComponent(field)}`)
+    .join('&');
+  const vaultResp = await fetch(
+    `${firestoreBase}/${vaultPath}?${vaultMask}`,
+    {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify({ fields: vaultFields }),
+    },
+  );
+  assert(
+    vaultResp.ok,
+    `Không tạo được vault: ${vaultResp.status} ${await vaultResp.text()}`,
+  );
+
+  const recordFields = {
+    uuid: { stringValue: '00000000-0000-5000-8000-000000000002' },
+    schemaVersion: { integerValue: '1' },
+    recordType: { stringValue: 'event' },
+    revision: { integerValue: '1' },
+    updatedAt: { integerValue: '1715472000000' },
+    deviceId: { stringValue: 'device-emulator' },
+    deletedAt: { nullValue: null },
+    tombstone: { integerValue: '0' },
+    cryptoVersion: { stringValue: 'aes-256-gcm-v1' },
+    ciphertext: { stringValue: 'ZW5jcnlwdGVk' },
+    nonce: { stringValue: 'bm9uY2U=' },
+  };
+  const recordMask = Object.keys(recordFields)
+    .map((field) => `updateMask.fieldPaths=${encodeURIComponent(field)}`)
+    .join('&');
+  const recordResp = await fetch(
+    `${firestoreBase}/${documentPath}?${recordMask}`,
+    {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify({ fields: recordFields }),
+    },
+  );
+  assert(
+    recordResp.ok,
+    `Không ghi được record: ${recordResp.status} ${await recordResp.text()}`,
+  );
+
+  const readResp = await fetch(`${firestoreBase}/${documentPath}`, { headers });
+  assert(readResp.ok, `Không đọc được record: ${readResp.status}`);
+  const readJson = await readResp.json();
+  assert(readJson.fields?.revision?.integerValue === '1', 'Sai revision');
+  assert(
+    readJson.fields?.recordType?.stringValue === 'event',
+    'Sai recordType',
+  );
+  assert(
+    readJson.fields?.cryptoVersion?.stringValue === 'aes-256-gcm-v1',
+    'Sai cryptoVersion',
+  );
+  assert(
+    readJson.fields?.ciphertext?.stringValue === 'ZW5jcnlwdGVk',
+    'Sai ciphertext',
+  );
+  assert(readJson.fields?.tombstone?.integerValue === '0', 'Sai tombstone');
+
+  const listResp = await fetch(`${firestoreBase}/${recordsPath}`, { headers });
+  assert(listResp.ok, `Không liệt kê được records: ${listResp.status}`);
+  const listJson = await listResp.json();
+  assert(
+    Array.isArray(listJson.documents) &&
+      listJson.documents.some((doc) => doc.name.endsWith(`/${recordId}`)),
+    'Không thấy record trong danh sách',
+  );
+
+  const deleteResp = await fetch(`${firestoreBase}/${documentPath}`, {
+    method: 'DELETE',
+    headers,
+  });
+  assert(deleteResp.ok, `Không xóa được record: ${deleteResp.status}`);
+
+  console.log('Firebase Emulator smoke test OK');
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

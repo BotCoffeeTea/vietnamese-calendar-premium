@@ -486,6 +486,95 @@ void main() {
     );
   });
 
+  test('mã hóa XChaCha20-Poly1305 và metadata UUID/tombstone của record', () async {
+    final key = List<int>.generate(32, (index) => index + 7);
+    final crypto = SyncRecordCrypto(
+      vaultKeyBytes: key,
+      random: Random(21),
+      cryptoVersion: firebaseSyncCryptoVersionXChaCha20,
+    );
+    final plain = eventPlain();
+    final record = await crypto.encryptRecord(
+      vaultId: 'vault-1',
+      record: plain,
+      revision: 2,
+      updatedAt: 2000,
+      deviceId: 'device-a',
+    );
+    expect(record.cryptoVersion, firebaseSyncCryptoVersionXChaCha20);
+    expect(base64.decode(record.nonce).length, 24);
+    expect(
+      record.uuid,
+      matches(
+        RegExp(
+          r'^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
+        ),
+      ),
+    );
+    expect(record.uuid, syncRecordUuid(record.recordId));
+    expect(record.tombstone, 0);
+
+    final decrypted = await crypto.decryptRecord(
+      vaultId: 'vault-1',
+      record: record,
+    );
+    expect(syncFieldsEqual(decrypted.fields, plain.fields), isTrue);
+    expect(decrypted.uuid, record.uuid);
+
+    final aesCrypto = SyncRecordCrypto(vaultKeyBytes: key, random: Random(22));
+    expect(
+      syncFieldsEqual(
+        (await aesCrypto.decryptRecord(vaultId: 'vault-1', record: record))
+            .fields,
+        plain.fields,
+      ),
+      isTrue,
+    );
+
+    final map = record.toMap();
+    expect(map['uuid'], record.uuid);
+    expect(map['tombstone'], 0);
+    expect(map['cryptoVersion'], firebaseSyncCryptoVersionXChaCha20);
+    final fromMap = SyncRemoteRecord.fromMap(record.recordId, map);
+    expect(fromMap.uuid, record.uuid);
+    expect(fromMap.tombstone, 0);
+    expect(fromMap.revision, 2);
+    expect(fromMap.ciphertext, record.ciphertext);
+
+    final tombstonePlain = plain.withFields(
+      <String, Object?>{...plain.fields, 'deleted_at': 12345},
+    );
+    final tombstoneRecord = await crypto.encryptRecord(
+      vaultId: 'vault-1',
+      record: tombstonePlain,
+      revision: 3,
+      updatedAt: 2001,
+      deviceId: 'device-a',
+    );
+    expect(tombstoneRecord.deletedAt, 12345);
+    expect(tombstoneRecord.tombstone, 1);
+    expect(tombstoneRecord.toMap()['tombstone'], 1);
+
+    final tamperedBytes = base64.decode(record.ciphertext);
+    tamperedBytes[0] = tamperedBytes[0] ^ 0xff;
+    final tampered = SyncRemoteRecord(
+      recordId: record.recordId,
+      recordType: record.recordType,
+      revision: record.revision,
+      updatedAt: record.updatedAt,
+      deviceId: record.deviceId,
+      deletedAt: record.deletedAt,
+      schemaVersion: record.schemaVersion,
+      cryptoVersion: record.cryptoVersion,
+      ciphertext: base64.encode(tamperedBytes),
+      nonce: record.nonce,
+    );
+    await expectLater(
+      crypto.decryptRecord(vaultId: 'vault-1', record: tampered),
+      throwsA(isA<SyncCryptoException>()),
+    );
+  });
+
   test('bọc khóa vault bằng X25519 + HKDF + AES-GCM', () async {
     final codec = VaultKeyEnvelopeCodec(random: Random(3));
     final a = await X25519().newKeyPair();
@@ -919,6 +1008,67 @@ void main() {
     await a.close();
   });
 
+  test('nhắc việc được mã hóa và đồng bộ hai chiều, xóa lan tombstone',
+      () async {
+    final remote = _FakeSyncRemote();
+    final a = await createDevice(remote, uid: _uid);
+    final b = await createDevice(remote);
+    b.gateway.account = const FirebaseSyncAccount(
+      uid: _uid,
+      email: 'nguoi.dung@example.com',
+      displayName: 'Thiết bị B',
+    );
+    final dbA = await a.db.database;
+    await dbA.insert('reminders', <String, Object?>{
+      'id': 'reminder_$_eventId',
+      'event_id': _eventId,
+      'event_source': 'personal',
+      'minutes_before': 1440,
+      'scheduled_at': 1715472000000,
+      'notification_id': 12345,
+      'is_enabled': 1,
+      'created_at': 1715460000000,
+    });
+    final first = await a.engine.sync();
+    expect(first.state, FirebaseSyncState.synced);
+    final vaultId = (await a.storage.read(key: 'sync_vault_id'))!;
+    final bucket = remote.records[remote.vaultKey(_uid, vaultId)]!;
+    final recordId =
+        SyncRecordTypes.recordIdFor(SyncRecordTypes.reminder, _eventId);
+    final remoteRecord = bucket[recordId];
+    expect(remoteRecord, isNotNull);
+    expect(remoteRecord!.recordType, SyncRecordTypes.reminder);
+    final remoteMap = remoteRecord.toMap();
+    expect(jsonEncode(remoteMap).contains('minutes_before'), isFalse);
+    expect(jsonEncode(remoteMap).contains('1440'), isFalse);
+    expect(remoteRecord.uuid, syncRecordUuid(recordId));
+
+    await shareVaultIdentity(a, b);
+    final second = await b.engine.sync();
+    expect(second.state, FirebaseSyncState.synced);
+    final dbB = await b.db.database;
+    final rowsB = await dbB.query('reminders');
+    expect(rowsB.length, 1);
+    expect(rowsB.first['event_id'], _eventId);
+    expect(rowsB.first['minutes_before'], 1440);
+    expect(rowsB.first['scheduled_at'], 1715472000000);
+    expect(rowsB.first['event_source'], 'personal');
+    expect(rowsB.first['is_enabled'], 1);
+
+    await dbB.delete(
+      'reminders',
+      where: 'event_id = ?',
+      whereArgs: <Object?>[_eventId],
+    );
+    expect((await b.engine.sync()).state, FirebaseSyncState.synced);
+    expect(bucket[recordId]!.deletedAt, isNotNull);
+    expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+    expect((await dbA.query('reminders')).isEmpty, isTrue);
+
+    await a.close();
+    await b.close();
+  });
+
   test('nhập vault Cloudflare cũ rồi mã hóa lại lên Firestore', () async {
     final remote = _FakeSyncRemote();
     final a = await createDevice(remote, uid: _uid);
@@ -1002,6 +1152,7 @@ void main() {
     expect(complete.isConfigured, isTrue);
     expect(complete.options.appId, isNotEmpty);
     expect(complete.options.projectId, 'lich-viet');
+    expect(complete.useEmulator, isFalse);
 
     const missingSender = FirebaseClientConfig(
       projectId: 'lich-viet',
@@ -1010,5 +1161,20 @@ void main() {
       messagingSenderId: '',
     );
     expect(missingSender.isConfigured, isFalse);
+
+    final emulator = FirebaseClientConfig.demoForEmulator(
+      host: '10.0.2.2',
+      authPort: 9100,
+      firestorePort: 8100,
+    );
+    expect(emulator.isConfigured, isTrue);
+    expect(emulator.useEmulator, isTrue);
+    expect(emulator.effectiveEmulatorHost, '10.0.2.2');
+    expect(emulator.authEmulatorPort, 9100);
+    expect(emulator.firestoreEmulatorPort, 8100);
+    expect(emulator.options.projectId, 'demo-lichviet');
+    expect(emulator.options.apiKey, isNotEmpty);
+    expect(emulator.options.appId, isNotEmpty);
+    expect(emulator.options.messagingSenderId, isNotEmpty);
   });
 }

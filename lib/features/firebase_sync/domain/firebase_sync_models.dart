@@ -5,14 +5,42 @@ library;
 
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart' as crypto;
+
 const int firebaseSyncSchemaVersion = 1;
-const String firebaseSyncCryptoVersion = 'aes-256-gcm-v1';
+const String firebaseSyncCryptoVersionAesGcm = 'aes-256-gcm-v1';
+const String firebaseSyncCryptoVersionXChaCha20 = 'xchacha20-poly1305-v1';
+const String firebaseSyncCryptoVersion = firebaseSyncCryptoVersionAesGcm;
+const List<String> firebaseSyncSupportedCryptoVersions = <String>[
+  firebaseSyncCryptoVersionAesGcm,
+  firebaseSyncCryptoVersionXChaCha20,
+];
 const String firebaseVaultKeyAlgorithm = 'x25519-hkdf-sha256-aes-256-gcm-v1';
+
+/// UUID ổn định cho một record, suy ra từ record ID (không dùng UID/Gmail).
+///
+/// Record ID vẫn là khóa tài liệu Firestore để tương thích; UUID này là định
+/// danh UUID phiên bản 5 theo RFC 4122 cho mọi loại record.
+String syncRecordUuid(String recordId) {
+  final digest = crypto.sha256
+      .convert(utf8.encode('lichviet-firebase-record-uuid-v1|$recordId'))
+      .bytes;
+  final bytes = List<int>.from(digest.sublist(0, 16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x50;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  final hex = bytes
+      .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
+      .join();
+  return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-'
+      '${hex.substring(12, 16)}-${hex.substring(16, 20)}-'
+      '${hex.substring(20)}';
+}
 
 class SyncRecordTypes {
   SyncRecordTypes._();
 
   static const String event = 'event';
+  static const String reminder = 'reminder';
   static const String note = 'note';
   static const String favorite = 'favorite';
   static const String history = 'history';
@@ -23,6 +51,7 @@ class SyncRecordTypes {
 
   static const List<String> all = <String>[
     event,
+    reminder,
     note,
     favorite,
     history,
@@ -89,7 +118,11 @@ class SyncPlainRecord {
   final String entityId;
   final Map<String, Object?> fields;
 
+  /// UUID phiên bản 5 ổn định của record (suy ra từ [recordId]).
+  String get uuid => syncRecordUuid(recordId);
+
   Map<String, Object?> toJson() => <String, Object?>{
+        'uuid': uuid,
         'recordId': recordId,
         'recordType': recordType,
         'entityId': entityId,
@@ -126,7 +159,7 @@ class SyncPlainRecord {
 
 /// Bản ghi đã mã hóa được lưu trên Firestore.
 class SyncRemoteRecord {
-  const SyncRemoteRecord({
+  SyncRemoteRecord({
     required this.recordId,
     required this.recordType,
     required this.revision,
@@ -137,7 +170,8 @@ class SyncRemoteRecord {
     required this.cryptoVersion,
     required this.ciphertext,
     required this.nonce,
-  });
+    String? uuid,
+  }) : uuid = uuid ?? syncRecordUuid(recordId);
 
   final String recordId;
   final String recordType;
@@ -148,19 +182,24 @@ class SyncRemoteRecord {
   final int schemaVersion;
   final String cryptoVersion;
 
-  /// Base64 của `cipherText || mac` (AES-256-GCM, MAC 16 byte ở cuối).
+  /// UUID phiên bản 5 ổn định của record.
+  final String uuid;
+
+  /// Base64 của `cipherText || mac` (AEAD, MAC 16 byte ở cuối).
   final String ciphertext;
   final String nonce;
 
   int get tombstone => deletedAt == null ? 0 : 1;
 
   Map<String, Object?> toMap() => <String, Object?>{
+        'uuid': uuid,
         'schemaVersion': schemaVersion,
         'recordType': recordType,
         'revision': revision,
         'updatedAt': updatedAt,
         'deviceId': deviceId,
         'deletedAt': deletedAt,
+        'tombstone': tombstone,
         'cryptoVersion': cryptoVersion,
         'ciphertext': ciphertext,
         'nonce': nonce,
@@ -196,6 +235,7 @@ class SyncRemoteRecord {
         'Bản ghi Firestore có deletedAt không hợp lệ: $recordId.',
       );
     }
+    final uuidRaw = map['uuid'];
     return SyncRemoteRecord(
       recordId: recordId,
       recordType: recordType,
@@ -207,6 +247,7 @@ class SyncRemoteRecord {
       cryptoVersion: cryptoVersion,
       ciphertext: ciphertext,
       nonce: nonce,
+      uuid: uuidRaw is String && uuidRaw.isNotEmpty ? uuidRaw : null,
     );
   }
 }
