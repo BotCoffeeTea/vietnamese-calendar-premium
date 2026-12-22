@@ -15,7 +15,6 @@ import 'package:vietnamese_calendar_premium/features/events/data/reminder_timezo
 import 'package:vietnamese_calendar_premium/features/events/domain/event_models.dart';
 import 'package:vietnamese_calendar_premium/features/events/domain/reminder_timezone.dart';
 import 'package:vietnamese_calendar_premium/features/events/presentation/event_editor_screen.dart';
-import 'package:vietnamese_calendar_premium/features/events/presentation/reminder_timezone_controller.dart';
 import 'package:vietnamese_calendar_premium/features/firebase_sync/data/settings_record_store.dart';
 import 'package:vietnamese_calendar_premium/features/settings/data/settings_store.dart';
 import 'package:vietnamese_calendar_premium/features/settings/domain/app_settings.dart';
@@ -582,7 +581,7 @@ void main() {
       expect(gateway.scheduled.single.scheduledAt, expected);
       expect(
         gateway.scheduled.single.body,
-        contains('${ReminderTimezoneMode.device.fullLabel()}'),
+        contains(ReminderTimezoneMode.device.fullLabel()),
       );
       final db = await appDb.database;
       final rows = await db.query('reminders');
