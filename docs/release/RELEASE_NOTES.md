@@ -71,6 +71,14 @@
   vẫn đọc được và được ghi lại bằng AAD v2 khi cập nhật/xoay khóa; có hợp nhất
   xung đột và lịch sử khôi phục; nhập được vault Cloudflare cũ; có smoke test
   Firebase Emulator (Auth + Firestore).
+- Chống phát lại và sửa revision/metadata khi đồng bộ: engine đối chiếu
+  `revision`/`updatedAt`/`deletedAt` Firestore với bản đã biết trước khi giải
+  mã/áp dụng, từ chối bản cũ sau bản mới, revision nhảy bậc, `updatedAt`/
+  `deletedAt` lùi hoặc tombstone bị hồi sinh và bản ghi giải mã sai toàn vẹn;
+  bản ghi bị từ chối được ghi lý do trong chẩn đoán/đồng bộ (không có khóa/
+  plaintext), dữ liệu local và lịch sử vẫn giữ để khôi phục, lần đồng bộ sau tự
+  đẩy bản local để sửa; Security Rules bổ sung `updatedAt` không giảm,
+  `deletedAt <= updatedAt` và `deletedAt` không lùi khi vẫn bị xóa.
 - Quản lý thiết bị & khóa khôi phục: màn hình tài khoản hiển thị tài khoản
   Google, trạng thái/thời điểm đồng bộ, danh sách thiết bị (tên, public key,
   thời điểm, đã thu hồi), khóa khôi phục hiển thị một lần có xác nhận đã lưu,
@@ -192,6 +200,14 @@
   chuyển sang AAD v2. Bản sao lưu cục bộ là plaintext không chứa bản mã
   Firestore; sau khi khôi phục hoặc nhập vault Cloudflare cũ, lần đồng bộ kế
   tiếp mã hóa bản ghi bằng AAD v2.
+- Chống phát lại phía client: kiểm tra dựa trên bản `base` local và `updatedAt`
+  của bản ghi; đọc tăng dần chỉ thấy bản ghi có `updatedAt` từ mốc trở đi nên
+  bản phát lại cũ hơn mốc chỉ bị phát hiện ở lần đọc đầy đủ định kỳ (10 lần
+  hoặc 24 giờ). Không có lịch sử revision do máy chủ ký nên không phân biệt
+  được ảnh chụp cũ có revision lớn hơn; người có quyền ghi Firestore (chủ
+  project) vẫn có thể sửa dữ liệu ngoài luồng rule. Các test chống phát lại
+  mới chạy với Firestore giả trong test Flutter và test Security Rules trên
+  Firebase Emulator, chưa chạy với Firebase project hay thiết bị thật.
 - Chữ ký Ed25519 được lưu nhưng Worker hiện xác thực bằng bearer token.
 - iOS build trong CI là bản không mã hóa ký (chưa có certificate/provisioning).
 - Integration test cần thiết bị/emulator; CI chạy unit/widget tests trên Linux.

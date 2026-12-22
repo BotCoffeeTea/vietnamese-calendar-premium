@@ -91,6 +91,24 @@ Không đồng bộ dữ liệu tĩnh đóng gói trong ứng dụng (lịch âm
   tạo bản ghi lặp.
 - Tombstone (`deleted_at`) được giữ lại trên Firestore và local; không xóa vĩnh
   viễn bản ghi chỉ vì một thiết bị chưa nhận được cập nhật.
+- Chống phát lại và sửa metadata: trước khi giải mã/áp dụng, bản ghi Firestore
+  được đối chiếu với bản đã biết trong `firebase_sync_records` cùng vault
+  (revision, updatedAt, deletedAt, deviceId, schemaVersion, cryptoVersion).
+  Bản ghi bị từ chối khi `revision` nhỏ hơn bản đã biết (phát lại bản cũ), cùng
+  `revision` nhưng metadata/nội dung đã đổi, `revision` nhảy bậc mà `updatedAt`
+  không tăng, `updatedAt` lùi, `deletedAt` lùi/không hợp lệ (`deletedAt <=
+  updatedAt`, không trước lần cập nhật đã biết khi xóa mới), tombstone bị hồi
+  sinh bằng bản cũ, hoặc giải mã AEAD/AAD v2 thất bại; lí do ghi bằng hằng số
+  `SyncRejectionReasons` (chỉ metadata, không có khóa/plaintext).
+- Bản ghi bị từ chối không được áp dụng lên dữ liệu local; bản đã biết vẫn giữ
+  làm `base` và được bảo đảm có trong `firebase_sync_history` để “Khôi phục”;
+  nếu local khác `base` (người dùng sửa tiếp hoặc khôi phục bản hợp lệ), lần
+  đồng bộ kế tiếp đẩy bản local lên bằng `expectedRevision = revision`
+  Firestore để tự sửa (bản Firestore hiện tại tăng lên revision kế tiếp).
+- Lý do từ chối lưu trong `sync_metadata` khóa `firebase_sync_rejections` (tối
+  đa 20 bản ghi gần nhất, trùng lặp được gộp), hiển thị trong màn hình nhật
+  ký/chẩn đoán, phần sao chép chẩn đoán và ghi chú trạng thái đồng bộ thành
+  công khi có bản ghi bị từ chối.
 - Vault chưa có trên Firestore: thiết bị sinh khóa vault 256-bit (nếu chưa có)
   và tạo vault + thiết bị. Vault đã có nhưng thiết bị chưa có khóa vault:
   trạng thái “Lỗi mã hóa/giải mã” kèm hướng dẫn mở khóa bằng khóa khôi phục
@@ -239,13 +257,19 @@ hay chưa), khóa khôi phục, mã liên kết, sao lưu/phục hồi (mở `Ba
   kể từ lần đọc đầy đủ gần nhất. Xóa vault/xóa tài khoản/nhập vault cũ xóa mốc
   tương ứng. Khi offline, lỗi mạng không cập nhật mốc và dữ liệu local được giữ
   nguyên; lần sau tự đồng bộ lại.
-- Không đổi schema bản ghi công khai và không đổi Security Rules: truy vấn chỉ
-  đọc dữ liệu của chính UID, dùng chỉ mục một trường `updatedAt` mặc định của
-  Firestore; `syncMetadata` vẫn được ghi `lastRevision` để tương thích.
+- Không đổi schema bản ghi công khai; Security Rules bổ sung kiểm tra
+  `updatedAt` không giảm, `deletedAt <= updatedAt` và `deletedAt` không lùi khi
+  tiếp tục xóa (cùng `revision == cũ + 1` hiện có): truy vấn chỉ đọc dữ liệu
+  của chính UID, dùng chỉ mục một trường `updatedAt` mặc định của Firestore;
+  `syncMetadata` vẫn được ghi `lastRevision` để tương thích.
 - Giới hạn: truy vấn dựa trên `updatedAt` do thiết bị ghi nên bản ghi có đồng hồ
   thiết bị chậm hơn mốc có thể bị bỏ sót cho tới lần đọc đầy đủ định kỳ; bản ghi
-  có `updatedAt` đúng bằng mốc được đọc lại ở ranh giới; chưa đo chi phí/độ trễ
-  trên Firestore thật và chưa kiểm thử trên thiết bị thật.
+  có `updatedAt` đúng bằng mốc được đọc lại ở ranh giới; đọc tăng dần không thấy
+  bản phát lại có `updatedAt` cũ hơn mốc nên chỉ phát hiện ở lần đọc đầy đủ định
+  kỳ; kiểm tra chống phát lại chỉ ở phía client, không có lịch sử revision do
+  máy chủ ký và người có quyền ghi Firestore (chủ project) vẫn có thể sửa dữ
+  liệu ngoài luồng rule; chưa đo chi phí/độ trễ trên Firestore thật và chưa
+  kiểm thử trên thiết bị thật.
 
 ## Nhật ký hoạt động và chẩn đoán
 
@@ -265,7 +289,9 @@ hay chưa), khóa khôi phục, mã liên kết, sao lưu/phục hồi (mở `Ba
   nút làm mới và nút sao chép chẩn đoán. Bản chép chẩn đoán chỉ gồm thời điểm,
   trạng thái, bộ đếm, App Check (bật/debug), thiết bị hiện tại và lịch sử gần
   đây; không gồm mã App Check, khóa vault/khóa thiết bị, token hay nội dung sự
-  kiện/ghi chú/văn khấn.
+  kiện/ghi chú/văn khấn. Mục “Bản ghi Firestore bị từ chối” liệt kê bản ghi bị
+  từ chối (loại, lý do, revision Firestore/đã biết, thời điểm) — chỉ metadata,
+  không có khóa/plaintext.
 - Giới hạn: nhật ký chỉ lưu trên thiết bị (không đồng bộ lên Firestore); khi
   offline, số vault/thiết bị dùng giá trị local (1 vault, thiết bị này) và
   không đọc được danh sách từ máy chủ; không hiển thị token App Check thật.
@@ -358,5 +384,9 @@ hay chưa), khóa khôi phục, mã liên kết, sao lưu/phục hồi (mở `Ba
   `updatedAt >= mốc`, đẩy sửa local bằng `expectedRevision` đã biết, nhận thay
   đổi/tombstone, xử lý xung đột và tự đọc đầy đủ định kỳ; offline không cập
   nhật mốc và giữ dữ liệu local;
+- chống phát lại/sửa revision/metadata: bản cũ sau bản mới bị từ chối và giữ dữ
+  liệu local, `updatedAt`/`deletedAt` lùi, revision nhảy bậc, tombstone hồi sinh
+  bị từ chối, sửa revision/metadata làm sai toàn vẹn bị từ chối; nhiều thiết bị
+  gửi lệch thứ tự hợp nhất đúng và không từ chối nhầm;
 - xóa tài khoản: xóa Firestore theo UID và dữ liệu đồng bộ local, giữ dữ liệu ứng
   dụng trên máy.

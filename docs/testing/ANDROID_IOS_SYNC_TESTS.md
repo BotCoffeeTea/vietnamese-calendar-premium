@@ -71,6 +71,11 @@ Các tình huống đã có bằng chứng trong CI:
     đọc được, xung đột/khôi phục lịch sử và xoay khóa (kể cả bản ghi v1 cũ) đều
     mã hóa lại bằng AAD v2; sao lưu/nhập vault Cloudflare cũ rồi đồng bộ lại
     dùng AAD v2.
+25. Chống phát lại và sửa revision/metadata: bản cũ sau bản mới bị từ chối, giữ
+    dữ liệu local và khôi phục được từ lịch sử; `updatedAt`/`deletedAt` lùi,
+    revision nhảy bậc và tombstone bị hồi sinh bị từ chối; sửa revision/metadata
+    làm sai toàn vẹn bị từ chối; nhiều thiết bị gửi lệch thứ tự hợp nhất đúng và
+    không từ chối nhầm.
 
 Ngoài ra workflow `firebase-emulator.yml` chạy smoke test với Firebase Emulator
 thật (Auth + Firestore): tạo tài khoản, đăng nhập lại kiểm tra UID ổn định,
@@ -79,13 +84,14 @@ và các trường bản mã; sau đó chạy bộ test Firestore Security Rules
 (`tool/firestore_rules_test.mjs`) kiểm tra các trường hợp được phép/từ chối,
 dữ liệu sai kiểu, thiếu/thừa trường, sửa trường quản trị, vượt kích thước,
 thiết bị chưa đăng ký/bị thu hồi và vòng đời mã liên kết (xem
-`docs/security/FIRESTORE_RULES.md`). Bằng chứng: Firebase Emulator `#69`
-(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51118150350>)
+`docs/security/FIRESTORE_RULES.md`). Bằng chứng: Firebase Emulator `#74`
+(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51124753388>)
 pass smoke test và 28/28 test Security Rules (0 fail, gồm `recordType = prayer`,
-tên vault, nhiều vault, truy vấn `updatedAt`, thiết bị bị thu hồi không tự bỏ
-thu hồi/sửa envelope, không sửa được thiết bị khác và `cryptoVersion` v2 cho AAD
-ràng buộc metadata) trên commit `465cec9`; trước đó Firebase Emulator `#66`
-trên `e039da3`, `#60` trên `3008f8d`, `#57` trên `283278e`, `#53` trên
+tên vault, nhiều vault, truy vấn `updatedAt`, `updatedAt` không giảm/`deletedAt`
+hợp lệ/không lùi khi xóa tiếp, thiết bị bị thu hồi không tự bỏ thu hồi/sửa
+envelope, không sửa được thiết bị khác và `cryptoVersion` v2 cho AAD ràng buộc
+metadata) trên commit `3c06479`; trước đó Firebase Emulator `#69` trên `465cec9`,
+`#66` trên `e039da3`, `#60` trên `3008f8d`, `#57` trên `283278e`, `#53` trên
 `b757d5a`, `#47` trên `86af6a9`, `#43` trên `2c3ef40`, `#38` trên `b7cd2cf`,
 `#34` trên `36eded4` và `#30` trên `4b3f149`.
 

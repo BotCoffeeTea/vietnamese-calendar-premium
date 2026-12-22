@@ -58,6 +58,34 @@ Không dẫn xuất khóa từ Gmail, Firebase UID hay access token Google.
   bản mã hoặc metadata bị sửa → lỗi “Không giải mã hoặc xác minh toàn vẹn
   được bản ghi…”, không áp dụng dữ liệu sai.
 
+## Chống phát lại và sửa metadata
+
+- Khi đọc/hợp nhất, mỗi bản ghi Firestore được đối chiếu với bản đã biết gần
+  nhất trong `firebase_sync_records` (revision, updatedAt, deletedAt, deviceId,
+  schemaVersion, cryptoVersion) trước khi giải mã và áp dụng.
+- Từ chối và ghi lý do (chỉ metadata, không có khóa/plaintext) khi:
+  `revision` Firestore nhỏ hơn bản đã biết (phát lại bản cũ); cùng revision
+  nhưng metadata/nội dung đã đổi; `revision` nhảy bậc mà `updatedAt` không
+  tăng; `updatedAt` lùi; `deletedAt` lùi/không hợp lệ (`deletedAt <=
+  updatedAt`, không trước lần cập nhật đã biết khi xóa mới); hoặc tombstone bị
+  hồi sinh bằng bản cũ (bản đã biết đã xóa nhưng Firestore trả bản chưa xóa
+  với revision <= đã biết).
+- Giải mã AEAD/AAD v2 thất bại (sửa revision/metadata/bản mã) cũng được ghi
+  lý do “Không giải mã hoặc xác minh toàn vẹn được” (trạng thái lỗi mã hóa);
+  với bản ghi AAD v1 cũ, kiểm tra trước khi giải mã vẫn phát hiện revision
+  giảm/nhảy bậc, updatedAt/deletedAt lùi và tombstone hồi sinh.
+- Bản ghi bị từ chối không được áp dụng lên dữ liệu local; bản đã biết vẫn
+  giữ trong `base` và được bảo đảm có trong lịch sử để “Khôi phục”; nếu người
+  dùng khôi phục một phiên bản hợp lệ (local khác `base`), lần đồng bộ kế tiếp
+  đẩy bản local lên revision kế tiếp của bản ghi Firestore để tự sửa.
+- Lý do được lưu trong `firebase_sync_rejections` (tối đa 20, chỉ metadata:
+  recordId, recordType, lý do, revision/updatedAt/deletedAt hai phía, thời điểm
+  phát hiện), hiển thị trong màn hình nhật ký/chẩn đoán và phần sao chép chẩn
+  đoán; trạng thái đồng bộ thành công kèm ghi chú số bản ghi bị từ chối.
+- Security Rules bổ sung: cập nhật bản ghi phải có `updatedAt` không giảm,
+  `deletedAt <= updatedAt`, `deletedAt` không lùi khi tiếp tục tombstone, bên
+  cạnh `revision == revision cũ + 1` và các trường bất biến hiện có.
+
 ## Bọc khóa vault
 
 - Shared secret = X25519(khóa riêng giao tiếp của thiết bị, khóa công khai của
@@ -206,11 +234,19 @@ Không dẫn xuất khóa từ Gmail, Firebase UID hay access token Google.
   sửa máy chủ.
 - **Bản ghi cũ AAD v1**: bản ghi chưa được cập nhật hoặc xoay khóa vẫn dùng
   AAD v1 nên `revision`, `cryptoVersion` không nằm trong AAD; sửa các trường
-  này trên Firestore có thể không bị phát hiện (riêng `deletedAt` vẫn được đối
-  chiếu với plaintext). Bản ghi được cập nhật hoặc xoay khóa (kể cả xoay khóa
-  dở dang với bản ghi đã xoay bằng AAD v1) sẽ chuyển sang AAD v2. Bản sao lưu
+  này trên Firestore có thể không bị phát hiện bởi AEAD (riêng `deletedAt` vẫn
+  được đối chiếu với plaintext và engine vẫn kiểm tra trước khi giải mã
+  revision/updatedAt/deletedAt/tombstone so với bản đã biết). Bản ghi được cập
+  nhật hoặc xoay khóa (kể cả xoay khóa dở dang với bản ghi đã xoay bằng AAD v1)
+  sẽ chuyển sang AAD v2. Bản sao lưu
   JSON/mã hóa của ứng dụng là plaintext cục bộ không chứa bản mã Firestore; sau
   khi khôi phục, lần đồng bộ kế tiếp mã hóa các bản ghi bằng AAD v2.
+- **Chống phát lại phía client**: kiểm tra dựa trên bản `base` local và
+  `updatedAt` của bản ghi; đọc tăng dần chỉ thấy bản ghi có `updatedAt` từ mốc
+  trở đi nên bản phát lại cũ hơn mốc chỉ bị phát hiện ở lần đọc đầy đủ định
+  kỳ (10 lần hoặc 24 giờ). Không có bằng chứng công khai/lịch revision do máy
+  chủ ký nên không phân biệt được ảnh chụp cũ có revision lớn hơn; người có
+  quyền ghi Firestore (chủ project) vẫn có thể sửa dữ liệu ngoài luồng rule.
 - **Xóa tài khoản Firebase Auth** có thể yêu cầu đăng nhập lại gần đây; dữ liệu
   Firestore theo UID và dữ liệu đồng bộ local được xóa trước, dữ liệu ứng dụng
   trên máy vẫn giữ.

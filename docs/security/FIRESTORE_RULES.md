@@ -102,9 +102,12 @@ chung chung. Không đọc được dữ liệu của UID khác vì mọi `match
 - Vault cha tồn tại; `deviceId` phải trỏ tới tài liệu thiết bị tồn tại và có
   `revokedAt == null` tại thời điểm ghi.
 - Khi tạo: `revision >= 1`. Khi cập nhật: `uuid`, `recordType`, `schemaVersion`
-  bất biến; `revision == revision cũ + 1` (chống hạ/ghi lại revision).
+  bất biến; `revision == revision cũ + 1` (chống hạ/ghi lại revision);
+  `updatedAt` không giảm; `deletedAt` (nếu có) phải `<= updatedAt`; nếu bản cũ
+  đã có `deletedAt` và bản mới vẫn xóa thì `deletedAt` không lùi.
 - `deletedAt` có thể được đặt lại `null` khi cập nhật (phục vụ khôi phục phiên
-  bản cũ từ lịch sử); `tombstone` phải chuyển về `0` tương ứng.
+  bản cũ từ lịch sử; engine tự kiểm tra chống phát lại/tombstone hồi sinh khi
+  đọc); `tombstone` phải chuyển về `0` tương ứng.
 
 ### Metadata đồng bộ (`syncMetadata/{deviceId}`)
 
@@ -198,17 +201,19 @@ node --test tool/firestore_rules_test.mjs
 Workflow `.github/workflows/firebase-emulator.yml` chạy đúng lệnh trên trong
 CI (push/PR lên `main` và `workflow_dispatch`).
 
-Đã chạy và pass trên commit `465cec9`: Firebase Emulator `#69`
-(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51118150350>)
+Đã chạy và pass trên commit `3c06479`: Firebase Emulator `#74`
+(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51124753388>)
 — smoke test Auth + Firestore và 28/28 test Security Rules pass (0 fail, gồm
 `recordType = prayer`, tên vault, nhiều vault, truy vấn `updatedAt`, thiết bị
 bị thu hồi không tự bỏ thu hồi hay sửa envelope/khóa, không sửa được thiết bị
-khác và `cryptoVersion` v2 cho AAD ràng buộc metadata) với
+khác, `cryptoVersion` v2 cho AAD ràng buộc metadata và kiểm tra `updatedAt`
+không giảm/`deletedAt` hợp lệ/không lùi khi xóa tiếp) với
 `firebase` ^13.5.1, `@firebase/rules-unit-testing` 6.0.0, Node 24, Java 25;
-CI `#101` và Security Audit `#61` cũng pass trên cùng commit (trước đó Firebase
-Emulator `#66` pass trên `e039da3`, `#60` trên `3008f8d`, `#57` trên `283278e`,
-`#53` trên `b757d5a`, `#47` trên `86af6a9`, `#43` trên `2c3ef40`, `#38` trên
-`b7cd2cf`, `#34` trên `36eded4`, `#30` trên `4b3f149`). Xoay khóa vault dùng lại rules hiện có
+CI `#106` và Security Audit `#66` cũng pass trên cùng commit (trước đó Firebase
+Emulator `#69`, CI `#101` và Security Audit `#61` pass trên `465cec9`; `#66`
+trên `e039da3`, `#60` trên `3008f8d`, `#57` trên `283278e`, `#53` trên
+`b757d5a`, `#47` trên `86af6a9`, `#43` trên `2c3ef40`, `#38` trên `b7cd2cf`,
+`#34` trên `36eded4`, `#30` trên `4b3f149`). Xoay khóa vault dùng lại rules hiện có
 (không thêm luật riêng): đổi `encryptedKeyEnvelope` + `keyEnvelopeVersion`
 không giảm, cập nhật envelope thiết bị và revision bản ghi tăng đúng 1 đều đã
 được cho phép; chưa có test emulator riêng cho luồng xoay khóa. Đây vẫn là môi
@@ -232,8 +237,9 @@ giữa các test; `assertSucceeds`/`assertFails` kiểm tra các trường hợp
   không sửa được envelope/khóa của chính nó khi vẫn bị thu hồi, không sửa được
   envelope của thiết bị khác bằng thiết bị đã bị thu hồi; thiết bị đang hoạt
   động khác bọc envelope mới và ghi `restoredAt`/`restoredByDeviceId` thì bỏ thu
-  hồi được; revision cập nhật phải tăng đúng 1; khóa khôi phục chỉ đổi qua xoay
-  khóa có tăng phiên bản.
+  hồi được; revision cập nhật phải tăng đúng 1; `updatedAt` lùi bị từ chối;
+  `deletedAt` sau `updatedAt` hoặc lùi khi vẫn bị xóa bị từ chối; khóa khôi
+  phục chỉ đổi qua xoay khóa có tăng phiên bản.
 - Bản ghi/metadata cần vault, thiết bị tồn tại và chưa bị thu hồi; device/link
   cần vault và thiết bị tạo hợp lệ.
 - Vòng đời mã liên kết: TTL tối đa 10 phút, `attemptsLeft` ban đầu 5, không

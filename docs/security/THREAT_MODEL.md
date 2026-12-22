@@ -83,7 +83,7 @@ Google ID token -> Xác định UID; Firestore Security Rules tin UID này
 | T10 | Kẻ đoán/sửa mã liên kết hoặc challenge | Mạo nhận xác nhận thiết bị | Thiết bị cũ ký challenge Ed25519; thiết bị mới xác minh chữ ký bằng public key thiết bị cũ (chưa bị thu hồi); `codeHash` chỉ lưu băm, TTL 10 phút, 5 lượt thử |
 | T11 | Thiết bị bị thu hồi vẫn dùng token Firebase còn hiệu lực | Có thể đọc/ghi/xóa tài liệu của chính UID, tự bỏ thu hồi | Rules chặn ghi `records`/`syncMetadata`/link mới từ thiết bị có `revokedAt != null`; thiết bị bị thu hồi không tự đặt lại `revokedAt: null` hay sửa envelope/khóa của chính nó, chỉ bỏ thu hồi được khi có envelope mới và thiết bị đang hoạt động khác ghi `restoredAt`/`restoredByDeviceId`; **còn hạn chế**: client cùng UID vẫn đọc/xóa được tài liệu và rules không xác minh chữ ký Ed25519 (xem rủi ro còn lại) |
 | T12 | Client giả mạo không qua ứng dụng thật | Spam/DoS Firestore bằng request hợp lệ | Firebase App Check (Play Integrity/DeviceCheck) trên client; cần bật Enforcement trên Firebase Console để có hiệu lực |
-| T13 | Rollback phía máy chủ/phát lại bản ghi cũ | Thiết bị nhận bản cũ, khó phát hiện | Engine giữ dữ liệu local và đẩy revision mới; rules chặn hạ revision; AAD v2 ràng buộc revision; chưa có minh chứng chống sửa máy chủ |
+| T13 | Rollback phía máy chủ/phát lại bản ghi cũ | Thiết bị nhận bản cũ, khó phát hiện | Engine đối chiếu revision/updatedAt/deletedAt với bản đã biết khi đọc/hợp nhất, từ chối bản cũ hoặc sửa metadata (revision giảm/nhảy bậc, updatedAt/deletedAt lùi, tombstone hồi sinh), ghi lý do vào chẩn đoán, giữ dữ liệu local và lịch sử để khôi phục; rules bắt `revision == cũ + 1`, `updatedAt` không giảm, `deletedAt` hợp lệ/không lùi; AAD v2 ràng buộc revision/deletedAt; chưa có minh chứng công khai chống rollback máy chủ |
 | T14 | Xóa tài khoản nhưng còn dữ liệu Firestore | Dữ liệu còn sót theo UID | `deleteAccountAndCloudData` xóa subcollection theo UID rồi `User.delete()`; rules cho phép chủ UID xóa tài liệu của mình |
 | T15 | Secret bị commit (khóa ký, service account, `.env`, debug token) | Lộ bí mật | `.gitignore`, `tool/security_check.py` quét mẫu bí mật/tệp ký và workflow Security Audit; debug token App Check chỉ đăng ký trên Console, không commit |
 | T16 | Phụ thuộc không khóa/không rõ nguồn hoặc thiếu giấy phép dữ liệu | Rủi ro chuỗi cung ứng, vi phạm quyền nội dung | `tool/security_check.py` kiểm tra ràng buộc phụ thuộc (pub.dev, không `git`/`path`/`dependency_overrides`), `package.json`, nguồn/quyền dữ liệu trong `docs/`; Security Audit quét secret + phụ thuộc + giấy phép và `npm audit` |
@@ -137,30 +137,34 @@ Google ID token -> Xác định UID; Firestore Security Rules tin UID này
 
 ## Bằng chứng kiểm thử đã có
 
-Trên commit `465cec9`:
+Trên commit `3c06479`:
 
-- Firebase Emulator `#69`:
-  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51118150350>
+- Firebase Emulator `#74`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51124753388>
   — smoke test Auth + Firestore và 28/28 test Firestore Security Rules pass
   (0 fail, gồm `recordType = prayer`, tên vault, nhiều vault, truy vấn
-  `updatedAt`, thiết bị bị thu hồi không tự bỏ thu hồi hay sửa envelope/khóa,
-  không sửa được thiết bị khác và `cryptoVersion` v2 cho AAD ràng buộc metadata)
-  với `firebase` ^13.5.1, `@firebase/rules-unit-testing` 6.0.0, Node 24,
-  Java 25.
-- CI `#101`:
-  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51118150595>
+  `updatedAt`, `updatedAt` không giảm/`deletedAt` hợp lệ/không lùi khi xóa tiếp,
+  thiết bị bị thu hồi không tự bỏ thu hồi hay sửa envelope/khóa, không sửa được
+  thiết bị khác và `cryptoVersion` v2 cho AAD ràng buộc metadata) với `firebase`
+  ^13.5.1, `@firebase/rules-unit-testing` 6.0.0, Node 24, Java 25.
+- CI `#106`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51124753266>
   — `flutter analyze` (120 info/warning không chặn), bước `Format check` bắt buộc,
-  165 test Flutter (gồm 3 test AAD v2, 11 test sự kiện trong năm, 2 test thu hồi
-  thiết bị tự xoay khóa vault, 9 test lịch âm năm, 6 test tìm ngày tốt theo
-  việc, 32 test đồng bộ Firebase, 4 test Tổng quan hôm nay, 13 test bộ lọc sự
-  kiện trong tab Lịch, 19 test nhắc lịch theo múi giờ, 13 test lọc/sắp xếp sự
-  kiện trong tab Sự kiện) và 13 test backend pass.
-- Security Audit `#61`:
-  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51118150492>
+  169 test Flutter (gồm 4 test chống phát lại/sửa revision/metadata mới — bản cũ
+  sau bản mới bị từ chối và giữ dữ liệu local, updatedAt/deletedAt lùi, revision
+  nhảy bậc và tombstone hồi sinh bị từ chối, sửa revision/metadata làm sai toàn
+  vẹn, nhiều thiết bị gửi lệch thứ tự hợp nhất đúng; 3 test AAD v2, 11 test sự
+  kiện trong năm, 2 test thu hồi thiết bị tự xoay khóa vault, 9 test lịch âm năm,
+  6 test tìm ngày tốt theo việc, 36 test đồng bộ Firebase, 4 test Tổng quan hôm
+  nay, 13 test bộ lọc sự kiện trong tab Lịch, 19 test nhắc lịch theo múi giờ, 13
+  test lọc/sắp xếp sự kiện trong tab Sự kiện) và 13 test backend pass.
+- Security Audit `#66`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51124753256>
   — `tool/security_check.py` (secret, phụ thuộc, giấy phép/nguồn dữ liệu) pass,
   `npm audit` pass, Flutter và backend tests pass.
 
-Trước đó trên commit `e039da3`: CI `#98` (162 test Flutter), Security Audit `#58`
+Trước đó trên commit `465cec9`: CI `#101` (165 test Flutter), Security Audit `#61`
+và Firebase Emulator `#69` đã pass; trên commit `e039da3`: CI `#98` (162 test Flutter), Security Audit `#58`
 và Firebase Emulator `#66` đã pass; trên commit `3008f8d`: CI `#92` (151 test
 Flutter), Security Audit `#52`
 và Firebase Emulator `#60` đã pass; trên commit `283278e`: CI `#89` (149 test
@@ -229,9 +233,14 @@ Google Sign-In thật hay đồng bộ trên hai thiết bị thật.
    hồi), nhưng không xác minh chữ ký Ed25519 hay biết request đến từ thiết bị
    nào; ứng dụng chưa ghi các trường đánh dấu này.
 7. **Không chống rollback máy chủ / phát lại hoàn toàn**: rules ngăn hạ
-   `revision` qua đường client hợp lệ, nhưng người có quyền ghi Firestore (ví dụ
-   chủ project) vẫn có thể khôi phục ảnh chụp cũ; chưa có bằng chứng công khai
-   hay timestamping.
+   `revision` qua đường client hợp lệ và engine từ chối bản phát lại/sai
+   metadata khi đọc/hợp nhất (revision nhỏ hơn hoặc bằng bản đã biết, nhảy bậc
+   mà `updatedAt` không tăng, `updatedAt`/`deletedAt` lùi, tombstone bị hồi
+   sinh), ghi lý do trong chẩn đoán và giữ bản local/lịch sử để khôi phục.
+   Giới hạn: đọc tăng dần không thấy bản phát lại có `updatedAt` cũ hơn mốc cho
+   tới lần đọc đầy đủ định kỳ; người có quyền ghi Firestore (ví dụ chủ project)
+   vẫn có thể khôi phục ảnh chụp cũ hoặc sửa dữ liệu ngoài luồng rule; chưa có
+   bằng chứng công khai hay timestamping do máy chủ ký.
 8. **Metadata còn lộ**: UID, số vault, thời điểm tạo/cập nhật, kích thước bản
    mã, tên thiết bị, public key, trạng thái thu hồi, thời điểm hết hạn mã liên
    kết, lịch sử bản ghi (revision) vẫn thấy được trên Firestore.
