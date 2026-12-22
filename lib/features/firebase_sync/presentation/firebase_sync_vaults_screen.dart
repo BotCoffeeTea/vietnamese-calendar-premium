@@ -189,9 +189,8 @@ class _FirebaseSyncVaultsScreenState
                   child: const Text('Hủy'),
                 ),
                 FilledButton(
-                  onPressed: checked
-                      ? () => Navigator.pop(dialogContext, true)
-                      : null,
+                  onPressed:
+                      checked ? () => Navigator.pop(dialogContext, true) : null,
                   child: const Text('Xóa vault'),
                 ),
               ],
@@ -395,9 +394,8 @@ class _VaultCard extends StatelessWidget {
                 vault.isCurrent
                     ? Icons.lock_rounded
                     : Icons.lock_outline_rounded,
-                color: vault.isCurrent
-                    ? scheme.primary
-                    : scheme.onSurfaceVariant,
+                color:
+                    vault.isCurrent ? scheme.primary : scheme.onSurfaceVariant,
               ),
               const SizedBox(width: 10),
               Expanded(

@@ -2347,9 +2347,7 @@ void main() {
       expect(
         vaults.any(
           (vault) =>
-              vault.vaultId == vault1 &&
-              !vault.isCurrent &&
-              vault.hasLocalKey,
+              vault.vaultId == vault1 && !vault.isCurrent && vault.hasLocalKey,
         ),
         isTrue,
       );
@@ -2408,7 +2406,8 @@ void main() {
       final roomInfoAfter = remote.vaults[vault2Key]!;
       expect(roomInfoAfter.name, 'Công việc');
       expect(roomInfoAfter.keyEnvelope, roomInfoBefore.keyEnvelope);
-      expect(roomInfoAfter.keyEnvelopeVersion, roomInfoBefore.keyEnvelopeVersion);
+      expect(
+          roomInfoAfter.keyEnvelopeVersion, roomInfoBefore.keyEnvelopeVersion);
       expect(roomInfoAfter.createdAt, roomInfoBefore.createdAt);
       vaults = await a.engine.listVaults();
       expect(

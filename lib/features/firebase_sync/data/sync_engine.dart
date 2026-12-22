@@ -210,8 +210,8 @@ class FirebaseSyncEngine {
         if (vault == null) continue;
         var deviceCount = 0;
         try {
-          deviceCount = (await _remote.readDevices(account.uid, vaultId))
-              .length;
+          deviceCount =
+              (await _remote.readDevices(account.uid, vaultId)).length;
         } catch (_) {
           deviceCount = registry[vaultId]?.deviceCount ?? 0;
         }
@@ -1425,7 +1425,8 @@ class FirebaseSyncEngine {
         ),
         remoteFields,
       );
-      await _local.writeSyncRow(vaultId, 
+      await _local.writeSyncRow(
+        vaultId,
         FirebaseSyncRow(
           recordId: recordId,
           recordType: recordType,
@@ -1439,7 +1440,8 @@ class FirebaseSyncEngine {
           baseFields: remoteFields,
         ),
       );
-      await _local.addHistory(vaultId: vaultId, 
+      await _local.addHistory(
+        vaultId: vaultId,
         recordId: recordId,
         recordType: recordType,
         entityId: entityId,
@@ -1465,7 +1467,8 @@ class FirebaseSyncEngine {
         ),
         remoteFields,
       );
-      await _local.writeSyncRow(vaultId, 
+      await _local.writeSyncRow(
+        vaultId,
         FirebaseSyncRow(
           recordId: recordId,
           recordType: recordType,
@@ -1479,7 +1482,8 @@ class FirebaseSyncEngine {
           baseFields: remoteFields,
         ),
       );
-      await _local.addHistory(vaultId: vaultId, 
+      await _local.addHistory(
+        vaultId: vaultId,
         recordId: recordId,
         recordType: recordType,
         entityId: entityId,
@@ -1525,7 +1529,8 @@ class FirebaseSyncEngine {
           createdAt: now,
         );
         // Giữ phiên bản địa phương bị thua trong lịch sử để còn khôi phục được.
-        await _local.addHistory(vaultId: vaultId, 
+        await _local.addHistory(
+          vaultId: vaultId,
           recordId: recordId,
           recordType: recordType,
           entityId: entityId,
@@ -1553,7 +1558,8 @@ class FirebaseSyncEngine {
             row.revision != activeRemote.revision ||
             !syncFieldsEqual(row.baseFields, merged.fields);
         if (rowChanged) {
-          await _local.writeSyncRow(vaultId, 
+          await _local.writeSyncRow(
+            vaultId,
             FirebaseSyncRow(
               recordId: recordId,
               recordType: recordType,
@@ -1567,7 +1573,8 @@ class FirebaseSyncEngine {
               baseFields: merged.fields,
             ),
           );
-          await _local.addHistory(vaultId: vaultId, 
+          await _local.addHistory(
+            vaultId: vaultId,
             recordId: recordId,
             recordType: recordType,
             entityId: entityId,
@@ -1664,7 +1671,8 @@ class FirebaseSyncEngine {
       expectedRevision: expectedRevision,
     );
     if (outcome.written) {
-      await _local.writeSyncRow(vaultId, 
+      await _local.writeSyncRow(
+        vaultId,
         FirebaseSyncRow(
           recordId: recordId,
           recordType: recordType,
@@ -1678,7 +1686,8 @@ class FirebaseSyncEngine {
           baseFields: fields,
         ),
       );
-      await _local.addHistory(vaultId: vaultId, 
+      await _local.addHistory(
+        vaultId: vaultId,
         recordId: recordId,
         recordType: recordType,
         entityId: entityId,
@@ -2208,7 +2217,7 @@ class FirebaseSyncEngine {
         // Đã được mã hóa bằng khóa mới từ lần chạy trước; chỉ bảo đảm lịch sử
         // và bản ghi đồng bộ local khớp bản trên Firestore.
         await _rememberRotationHistory(
-            vaultId: vaultId,
+          vaultId: vaultId,
           recordId: recordId,
           recordType: record.recordType,
           entityId: entityId,
@@ -2216,7 +2225,8 @@ class FirebaseSyncEngine {
           deviceId: record.deviceId,
           fields: plain.fields,
         );
-        await _local.writeSyncRow(vaultId, 
+        await _local.writeSyncRow(
+          vaultId,
           FirebaseSyncRow(
             recordId: recordId,
             recordType: record.recordType,
@@ -2262,7 +2272,8 @@ class FirebaseSyncEngine {
             deviceId: active.deviceId,
             fields: activePlain.fields,
           );
-          await _local.writeSyncRow(vaultId, 
+          await _local.writeSyncRow(
+            vaultId,
             FirebaseSyncRow(
               recordId: recordId,
               recordType: record.recordType,
@@ -2301,7 +2312,8 @@ class FirebaseSyncEngine {
             deviceId: conflict.deviceId,
             fields: conflictPlain.fields,
           );
-          await _local.writeSyncRow(vaultId, 
+          await _local.writeSyncRow(
+            vaultId,
             FirebaseSyncRow(
               recordId: recordId,
               recordType: record.recordType,
@@ -2343,7 +2355,8 @@ class FirebaseSyncEngine {
       (entry) => entry.source == 'rotation' && entry.revision == oldRevision,
     );
     if (exists) return;
-    await _local.addHistory(vaultId: vaultId, 
+    await _local.addHistory(
+      vaultId: vaultId,
       recordId: recordId,
       recordType: recordType,
       entityId: entityId,
@@ -2590,8 +2603,7 @@ class FirebaseSyncEngine {
     Map<String, _KnownVault> registry,
   ) {
     final data = <String, Object?>{
-      for (final entry in registry.values)
-        entry.vaultId: entry.toJson(),
+      for (final entry in registry.values) entry.vaultId: entry.toJson(),
     };
     return _storage.write(
       key: _vaultRegistryKeyFor(uid),

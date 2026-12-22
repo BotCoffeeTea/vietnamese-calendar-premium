@@ -61,7 +61,8 @@ void main() {
       await appDb.close();
     });
 
-    test('nâng cấp schema v3 lên v4 thêm vault_id và giữ dữ liệu sync cũ', () async {
+    test('nâng cấp schema v3 lên v4 thêm vault_id và giữ dữ liệu sync cũ',
+        () async {
       final appDb = AppDatabase(
         databasePath: ':memory:',
         databaseFactoryOverride: databaseFactoryFfi,
