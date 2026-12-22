@@ -61,14 +61,9 @@ class NotificationService {
     required DateTime scheduledAt,
   }) async {
     await init();
-    final scheduled = tz.TZDateTime(
-      tz.local,
-      scheduledAt.year,
-      scheduledAt.month,
-      scheduledAt.day,
-      scheduledAt.hour,
-      scheduledAt.minute,
-    );
+    // `scheduledAt` là thời điểm tuyệt đối (UTC); plugin nhận giờ theo múi giờ
+    // của TZDateTime nên quy đổi sang tz.local mà vẫn giữ nguyên thời điểm.
+    final scheduled = tz.TZDateTime.from(scheduledAt, tz.local);
     if (!scheduled.isAfter(tz.TZDateTime.now(tz.local))) return;
 
     const details = NotificationDetails(

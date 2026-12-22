@@ -9,6 +9,8 @@ import '../../calendar/domain/vietnam_calendar_engine.dart';
 import '../../settings/domain/app_settings.dart';
 import '../../settings/presentation/settings_controller.dart';
 import '../domain/event_models.dart';
+import '../domain/reminder_timezone.dart';
+import 'reminder_timezone_controller.dart';
 
 class EventEditorScreen extends ConsumerStatefulWidget {
   const EventEditorScreen({
@@ -120,6 +122,10 @@ class _EventEditorScreenState extends ConsumerState<EventEditorScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final editing = widget.event != null;
+    final timezoneMode =
+        ref.watch(reminderTimezoneProvider).valueOrNull ??
+        ReminderTimezoneMode.vietnam;
+    final timezoneLabel = timezoneMode.fullLabel();
 
     return Scaffold(
       appBar: AppBar(
@@ -300,7 +306,10 @@ class _EventEditorScreenState extends ConsumerState<EventEditorScreen> {
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.notifications_active_outlined),
                 title: const Text('Nhắc trước'),
-                subtitle: Text(_reminderLabel(_reminderMinutesBefore)),
+                subtitle: Text(
+                  '${_reminderLabel(_reminderMinutesBefore)} • '
+                  '${_formatTime(_timeMinutes)} $timezoneLabel',
+                ),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: _pickReminderOffset,
               ),
@@ -308,9 +317,18 @@ class _EventEditorScreenState extends ConsumerState<EventEditorScreen> {
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.schedule_rounded),
                 title: const Text('Giờ của sự kiện'),
-                subtitle: Text(_formatTime(_timeMinutes)),
+                subtitle: Text('${_formatTime(_timeMinutes)} • $timezoneLabel'),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: _pickTime,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Múi giờ nhắc: $timezoneLabel. ${timezoneMode.description} '
+                'Ngày âm lịch đã tính và dữ liệu đồng bộ giữ nguyên; đổi lựa '
+                'chọn trong Cài đặt → Thông báo & nhắc lịch.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
               const SizedBox(height: 8),
               TextFormField(
@@ -550,6 +568,8 @@ class _EventEditorScreenState extends ConsumerState<EventEditorScreen> {
       180: 'Trước 3 giờ',
       1440: 'Trước 1 ngày',
       2880: 'Trước 2 ngày',
+      4320: 'Trước 3 ngày',
+      7200: 'Trước 5 ngày',
       10080: 'Trước 1 tuần',
     };
     final selected = await showModalBottomSheet<int>(
@@ -564,6 +584,10 @@ class _EventEditorScreenState extends ConsumerState<EventEditorScreen> {
                 title: Text(
                   'Chọn thời điểm nhắc',
                   style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: Text(
+                  'Với ngày giỗ, sinh nhật có thể chọn trước 3–5 ngày để '
+                  'chuẩn bị; giờ nhắc theo múi giờ đã chọn trong Cài đặt.',
                 ),
               ),
               for (final entry in options.entries)
@@ -586,13 +610,16 @@ class _EventEditorScreenState extends ConsumerState<EventEditorScreen> {
   }
 
   Future<void> _pickTime() async {
+    final mode =
+        ref.read(reminderTimezoneProvider).valueOrNull ??
+        ReminderTimezoneMode.vietnam;
     final picked = await showTimePicker(
       context: context,
       initialTime: TimeOfDay(
         hour: _timeMinutes ~/ 60,
         minute: _timeMinutes % 60,
       ),
-      helpText: 'Chọn giờ sự kiện',
+      helpText: 'Chọn giờ nhắc theo ${mode.label}',
     );
     if (picked == null) return;
     setState(() => _timeMinutes = picked.hour * 60 + picked.minute);

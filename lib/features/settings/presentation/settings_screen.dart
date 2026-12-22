@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers.dart';
 import '../../../core/widgets/surface_card.dart';
 import '../../events/data/notification_service.dart';
+import '../../events/domain/reminder_timezone.dart';
+import '../../events/presentation/reminder_timezone_controller.dart';
 import '../../weather/data/location_service.dart';
 import '../../weather/domain/weather_models.dart';
 import '../../weather/presentation/location_search_screen.dart';
@@ -19,6 +21,9 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settingsAsync = ref.watch(settingsProvider);
+    final timezoneMode =
+        ref.watch(reminderTimezoneProvider).valueOrNull ??
+        ReminderTimezoneMode.vietnam;
     return Scaffold(
       appBar: AppBar(title: const Text('Cài đặt')),
       body: SafeArea(
@@ -138,6 +143,48 @@ class SettingsScreen extends ConsumerWidget {
                         ref,
                         settings,
                         value,
+                      ),
+                    ),
+                    const Divider(),
+                    ListTile(
+                      leading: const Icon(Icons.public_rounded),
+                      title: const Text('Múi giờ nhắc lịch'),
+                      subtitle: Text(
+                        'Múi giờ đang dùng: ${timezoneMode.fullLabel()}',
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                      child: SegmentedButton<ReminderTimezoneMode>(
+                        showSelectedIcon: false,
+                        segments: const <ButtonSegment<ReminderTimezoneMode>>[
+                          ButtonSegment<ReminderTimezoneMode>(
+                            value: ReminderTimezoneMode.vietnam,
+                            label: Text('Giờ Việt Nam'),
+                          ),
+                          ButtonSegment<ReminderTimezoneMode>(
+                            value: ReminderTimezoneMode.device,
+                            label: Text('Giờ thiết bị'),
+                          ),
+                        ],
+                        selected: <ReminderTimezoneMode>{timezoneMode},
+                        onSelectionChanged: (values) {
+                          _setReminderTimezone(ref, settings, values.first);
+                        },
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                      child: Text(
+                        '${timezoneMode.description} Khi đi du lịch hoặc đổi '
+                        'múi giờ, nhắc lịch được tính lại theo lựa chọn này. '
+                        'Ngày âm lịch đã tính, dữ liệu sự kiện và đồng bộ '
+                        'E2EE giữ nguyên.',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ),
                     const Divider(),
@@ -385,6 +432,17 @@ class SettingsScreen extends ConsumerWidget {
     if (settings.notificationsEnabled) {
       await NotificationService.requestPermission();
     }
+  }
+
+  Future<void> _setReminderTimezone(
+    WidgetRef ref,
+    AppSettings settings,
+    ReminderTimezoneMode mode,
+  ) async {
+    await ref.read(reminderTimezoneProvider.notifier).setMode(mode);
+    await ref
+        .read(reminderSchedulerProvider)
+        .syncAll(enabled: settings.notificationsEnabled);
   }
 
   Future<void> _pickLocation(

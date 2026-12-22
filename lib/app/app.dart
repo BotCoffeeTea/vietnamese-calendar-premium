@@ -16,13 +16,35 @@ class LichVietApp extends ConsumerStatefulWidget {
   ConsumerState<LichVietApp> createState() => _LichVietAppState();
 }
 
-class _LichVietAppState extends ConsumerState<LichVietApp> {
+class _LichVietAppState extends ConsumerState<LichVietApp>
+    with WidgetsBindingObserver {
+  int _timezoneOffsetMinutes = 0;
+
   @override
   void initState() {
     super.initState();
+    _timezoneOffsetMinutes = DateTime.now().timeZoneOffset.inMinutes;
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _scheduleReminders();
     });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    final offset = DateTime.now().timeZoneOffset.inMinutes;
+    if (offset == _timezoneOffsetMinutes) return;
+    // Thiết bị vừa đổi múi giờ hoặc đi du lịch: lập lại giờ nhắc theo lựa
+    // chọn “Giờ Việt Nam” hoặc “Giờ thiết bị”.
+    _timezoneOffsetMinutes = offset;
+    _scheduleReminders();
   }
 
   Future<void> _scheduleReminders() async {
