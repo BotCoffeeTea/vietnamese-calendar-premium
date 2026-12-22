@@ -53,11 +53,7 @@ const List<SolarDate> golden1968TetCandidates = <SolarDate>[
 void main() {
   test('golden Tết Nguyên Đán 2000–2026 khớp các nguồn lịch công bố', () {
     goldenTetDates.forEach((year, monthDay) {
-      final solar = SolarDate(
-        year: year,
-        month: monthDay[0],
-        day: monthDay[1],
-      );
+      final solar = SolarDate(year: year, month: monthDay[0], day: monthDay[1]);
       final expected = LunarDate(day: 1, month: 1, year: year);
       final lunar = VietnamCalendarEngine.solarToLunar(solar);
       expect(lunar, expected, reason: 'Tết $year ngày $solar');
@@ -94,17 +90,19 @@ void main() {
     // 31/1/1968). Golden test không ép một nguồn mà ghi nhận: kết quả của
     // Calendar Engine phải trùng một trong các mốc đã ghi và toàn bộ khác biệt
     // được lưu tại golden1968TetCandidates.
-    final matches = golden1968TetCandidates
-        .where(
-          (candidate) =>
-              VietnamCalendarEngine.solarToLunar(candidate) ==
-              const LunarDate(day: 1, month: 1, year: 1968),
-        )
-        .toList();
+    final matches =
+        golden1968TetCandidates
+            .where(
+              (candidate) =>
+                  VietnamCalendarEngine.solarToLunar(candidate) ==
+                  const LunarDate(day: 1, month: 1, year: 1968),
+            )
+            .toList();
     expect(
       matches.length,
       1,
-      reason: 'Calendar Engine phải tính đúng một ngày mùng 1 Tết 1968 và ngày '
+      reason:
+          'Calendar Engine phải tính đúng một ngày mùng 1 Tết 1968 và ngày '
           'đó phải nằm trong các nguồn đã ghi (29/1, 30/1 hoặc 31/1/1968)',
     );
     expect(golden1968TetCandidates.length, 3);

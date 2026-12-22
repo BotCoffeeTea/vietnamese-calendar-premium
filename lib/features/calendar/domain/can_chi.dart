@@ -54,7 +54,10 @@ class CanChi {
   /// Can Chi của tháng âm lịch.
   ///
   /// Tháng 11 là tháng Tý, tháng 12 là tháng Sửu, tháng Giêng là tháng Dần.
-  factory CanChi.forLunarMonth({required int lunarYear, required int lunarMonth}) {
+  factory CanChi.forLunarMonth({
+    required int lunarYear,
+    required int lunarMonth,
+  }) {
     return CanChi(
       canIndex: (lunarYear * 12 + lunarMonth + 3) % 10,
       chiIndex: (lunarMonth + 1) % 12,

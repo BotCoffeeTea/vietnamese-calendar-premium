@@ -49,20 +49,15 @@ class _FakeSyncServer {
     if (decoded is! Map<Object?, Object?>) {
       return <String, Object?>{};
     }
-    return decoded.map(
-      (key, value) => MapEntry(key.toString(), value),
-    );
+    return decoded.map((key, value) => MapEntry(key.toString(), value));
   }
 
   http.Response _fail(String code, String message, int status) {
-    return _json(
-      <String, Object?>{
-        'ok': false,
-        'apiVersion': 1,
-        'error': <String, Object?>{'code': code, 'message': message},
-      },
-      status: status,
-    );
+    return _json(<String, Object?>{
+      'ok': false,
+      'apiVersion': 1,
+      'error': <String, Object?>{'code': code, 'message': message},
+    }, status: status);
   }
 
   Future<http.Response> handle(http.Request request) async {
@@ -74,10 +69,7 @@ class _FakeSyncServer {
       final id = body['deviceId']! as String;
       final token = 'token${++counter}';
       tokens[token] = id;
-      devices[id] = <String, Object?>{
-        ...body,
-        'token': token,
-      };
+      devices[id] = <String, Object?>{...body, 'token': token};
       return _json(<String, Object?>{
         'ok': true,
         'apiVersion': 1,
@@ -95,7 +87,9 @@ class _FakeSyncServer {
       if (action == 'create') {
         final linkId = 'link-${++counter}';
         final expiresAt =
-            DateTime.now().add(const Duration(minutes: 5)).millisecondsSinceEpoch;
+            DateTime.now()
+                .add(const Duration(minutes: 5))
+                .millisecondsSinceEpoch;
         links[linkId] = <String, Object?>{
           'linkId': linkId,
           'code': '123456',
@@ -145,7 +139,8 @@ class _FakeSyncServer {
 
       if (action == 'status') {
         final link = links[body['linkId']];
-        if (link == null) return _fail('link_not_found', 'Không thấy link', 404);
+        if (link == null)
+          return _fail('link_not_found', 'Không thấy link', 404);
         if (link['ownerDeviceId'] == deviceId) {
           return _json(<String, Object?>{
             'ok': true,
@@ -175,7 +170,8 @@ class _FakeSyncServer {
 
       if (action == 'complete') {
         final link = links[body['linkId']];
-        if (link == null) return _fail('link_not_found', 'Không thấy link', 404);
+        if (link == null)
+          return _fail('link_not_found', 'Không thấy link', 404);
         if (link['ownerDeviceId'] != deviceId) {
           return _fail('forbidden', 'Không phải chủ link', 403);
         }
@@ -199,23 +195,17 @@ class _FakeSyncServer {
       final existing = vaults[vaultId];
       if (existing == null) {
         if (baseVersion != 0) {
-          return _json(
-            <String, Object?>{
-              'ok': false,
-              'apiVersion': 1,
-              'error': <String, Object?>{
-                'code': 'conflict',
-                'message': 'Vault chưa tồn tại',
-                'currentVersion': 0,
-              },
+          return _json(<String, Object?>{
+            'ok': false,
+            'apiVersion': 1,
+            'error': <String, Object?>{
+              'code': 'conflict',
+              'message': 'Vault chưa tồn tại',
+              'currentVersion': 0,
             },
-            status: 409,
-          );
+          }, status: 409);
         }
-        vaults[vaultId] = <String, Object?>{
-          ...body,
-          'version': 1,
-        };
+        vaults[vaultId] = <String, Object?>{...body, 'version': 1};
         return _json(<String, Object?>{
           'ok': true,
           'apiVersion': 1,
@@ -224,24 +214,18 @@ class _FakeSyncServer {
       }
       final current = existing['version']! as int;
       if (baseVersion != current) {
-        return _json(
-          <String, Object?>{
-            'ok': false,
-            'apiVersion': 1,
-            'error': <String, Object?>{
-              'code': 'conflict',
-              'message': 'Vault đã thay đổi',
-              'currentVersion': current,
-            },
+        return _json(<String, Object?>{
+          'ok': false,
+          'apiVersion': 1,
+          'error': <String, Object?>{
+            'code': 'conflict',
+            'message': 'Vault đã thay đổi',
+            'currentVersion': current,
           },
-          status: 409,
-        );
+        }, status: 409);
       }
       final next = current + 1;
-      vaults[vaultId] = <String, Object?>{
-        ...body,
-        'version': next,
-      };
+      vaults[vaultId] = <String, Object?>{...body, 'version': next};
       return _json(<String, Object?>{
         'ok': true,
         'apiVersion': 1,
@@ -297,11 +281,7 @@ class _FakeSyncServer {
 }
 
 class _Device {
-  _Device({
-    required this.db,
-    required this.events,
-    required this.sync,
-  });
+  _Device({required this.db, required this.events, required this.sync});
 
   final AppDatabase db;
   final EventRepository events;
@@ -335,15 +315,14 @@ AppEvent buildEvent({
   return AppEvent(
     id: id,
     title: title,
-    kind: source == EventSource.personal
-        ? EventKind.birthday
-        : EventKind.other,
+    kind: source == EventSource.personal ? EventKind.birthday : EventKind.other,
     calendarType: CalendarType.solar,
     solarDate: SolarDate(year: 2024, month: 6, day: 10),
     repeatYearly: true,
-    category: source == EventSource.personal
-        ? EventCategory.birthday
-        : EventCategory.family,
+    category:
+        source == EventSource.personal
+            ? EventCategory.birthday
+            : EventCategory.family,
     createdAt: now,
     updatedAt: now,
     source: source,
@@ -364,53 +343,56 @@ void main() {
     });
   });
 
-  test('đăng ký, mã hóa vault, khóa khôi phục và khôi phục thiết bị mới', () async {
-    final server = _FakeSyncServer();
-    final a = await createDevice(server);
-    await a.events.save(
-      buildEvent(
-        id: 'evt-calendar',
-        title: 'Giỗ bà',
-        source: EventSource.calendar,
-      ),
-    );
-    await a.events.save(
-      buildEvent(
-        id: 'evt-personal',
-        title: 'Sinh nhật mẹ',
-        source: EventSource.personal,
-      ),
-    );
-    await a.sync.push();
+  test(
+    'đăng ký, mã hóa vault, khóa khôi phục và khôi phục thiết bị mới',
+    () async {
+      final server = _FakeSyncServer();
+      final a = await createDevice(server);
+      await a.events.save(
+        buildEvent(
+          id: 'evt-calendar',
+          title: 'Giỗ bà',
+          source: EventSource.calendar,
+        ),
+      );
+      await a.events.save(
+        buildEvent(
+          id: 'evt-personal',
+          title: 'Sinh nhật mẹ',
+          source: EventSource.personal,
+        ),
+      );
+      await a.sync.push();
 
-    final statusA = await a.sync.status();
-    expect(statusA.registered, isTrue);
-    expect(statusA.lastVersion, 1);
-    expect(statusA.deviceId, isNotNull);
-    expect(statusA.vaultId, isNotNull);
+      final statusA = await a.sync.status();
+      expect(statusA.registered, isTrue);
+      expect(statusA.lastVersion, 1);
+      expect(statusA.deviceId, isNotNull);
+      expect(statusA.vaultId, isNotNull);
 
-    final recoveryCode = await a.sync.createRecoveryKey();
-    expect(recoveryCode, hasLength(39));
+      final recoveryCode = await a.sync.createRecoveryKey();
+      expect(recoveryCode, hasLength(39));
 
-    final b = await createDevice(server);
-    await b.sync.recover(recoveryCode);
-    expect(await b.sync.pull(apply: true), isTrue);
+      final b = await createDevice(server);
+      await b.sync.recover(recoveryCode);
+      expect(await b.sync.pull(apply: true), isTrue);
 
-    final statusB = await b.sync.status();
-    expect(statusB.registered, isTrue);
-    expect(statusB.vaultId, statusA.vaultId);
-    expect(statusB.lastVersion, 1);
+      final statusB = await b.sync.status();
+      expect(statusB.registered, isTrue);
+      expect(statusB.vaultId, statusA.vaultId);
+      expect(statusB.lastVersion, 1);
 
-    final eventsB = await b.events.getAll();
-    expect(eventsB.length, 2);
-    expect(
-      eventsB.map((event) => event.title).toSet(),
-      <String>{'Giỗ bà', 'Sinh nhật mẹ'},
-    );
+      final eventsB = await b.events.getAll();
+      expect(eventsB.length, 2);
+      expect(eventsB.map((event) => event.title).toSet(), <String>{
+        'Giỗ bà',
+        'Sinh nhật mẹ',
+      });
 
-    await a.db.close();
-    await b.db.close();
-  });
+      await a.db.close();
+      await b.db.close();
+    },
+  );
 
   test('liên kết thiết bị bằng mã 6 số, E2EE và thu hồi thiết bị', () async {
     final server = _FakeSyncServer();
@@ -466,10 +448,7 @@ void main() {
 
     server.vaults[vaultId]!['version'] = 2;
 
-    await expectLater(
-      a.sync.push(),
-      throwsA(isA<SyncConflictException>()),
-    );
+    await expectLater(a.sync.push(), throwsA(isA<SyncConflictException>()));
     final db = await a.db.database;
     final conflicts = await db.query('conflict_records');
     expect(conflicts.length, 1);

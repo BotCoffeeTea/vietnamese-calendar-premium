@@ -22,11 +22,7 @@ abstract class FirebaseSyncRemote {
 
   Future<List<SyncDeviceInfo>> readDevices(String uid, String vaultId);
 
-  Future<void> writeDevice(
-    String uid,
-    String vaultId,
-    SyncDeviceInfo device,
-  );
+  Future<void> writeDevice(String uid, String vaultId, SyncDeviceInfo device);
 
   Future<List<SyncRemoteRecord>> readRecords(String uid, String vaultId);
 
@@ -50,11 +46,7 @@ abstract class FirebaseSyncRemote {
 
   Future<void> writeLink(String uid, String vaultId, SyncLinkInfo link);
 
-  Future<SyncLinkInfo?> readLink(
-    String uid,
-    String vaultId,
-    String linkId,
-  );
+  Future<SyncLinkInfo?> readLink(String uid, String vaultId, String linkId);
 
   Future<List<SyncLinkInfo>> readLinks(String uid, String vaultId);
 

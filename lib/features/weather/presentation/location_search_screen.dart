@@ -72,7 +72,8 @@ class _LocationSearchScreenState extends ConsumerState<LocationSearchScreen> {
       return const EmptyState(
         icon: Icons.location_searching_rounded,
         title: 'Tìm vị trí thời tiết',
-        message: 'Nhập tên thành phố hoặc khu vực. Dữ liệu địa điểm từ Open-Meteo '
+        message:
+            'Nhập tên thành phố hoặc khu vực. Dữ liệu địa điểm từ Open-Meteo '
             'Geocoding và không cần API key.',
       );
     }
@@ -86,7 +87,10 @@ class _LocationSearchScreenState extends ConsumerState<LocationSearchScreen> {
           onTap: () => Navigator.of(context).pop(location),
           child: Row(
             children: [
-              Icon(Icons.location_on_outlined, color: theme.colorScheme.primary),
+              Icon(
+                Icons.location_on_outlined,
+                color: theme.colorScheme.primary,
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -119,8 +123,9 @@ class _LocationSearchScreenState extends ConsumerState<LocationSearchScreen> {
       _error = null;
     });
     try {
-      final results =
-          await ref.read(weatherRepositoryProvider).searchLocations(query);
+      final results = await ref
+          .read(weatherRepositoryProvider)
+          .searchLocations(query);
       if (!mounted) return;
       setState(() {
         _results = results;

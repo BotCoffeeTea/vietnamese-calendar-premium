@@ -139,9 +139,10 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
                   ),
                   _StatusRow(
                     label: 'Đồng bộ gần nhất',
-                    value: status?.lastSyncAt == null
-                        ? 'Chưa đồng bộ'
-                        : _formatDate(status!.lastSyncAt!),
+                    value:
+                        status?.lastSyncAt == null
+                            ? 'Chưa đồng bộ'
+                            : _formatDate(status!.lastSyncAt!),
                   ),
                   const SizedBox(height: 12),
                   Wrap(
@@ -172,7 +173,8 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
             const SizedBox(height: 18),
             const SectionTitle(
               title: 'Liên kết thiết bị mới',
-              subtitle: 'Mã 6 số có thời hạn, khóa vault được bọc bằng X25519 + AES-GCM',
+              subtitle:
+                  'Mã 6 số có thời hạn, khóa vault được bọc bằng X25519 + AES-GCM',
             ),
             const SizedBox(height: 10),
             SurfaceCard(
@@ -270,7 +272,8 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
             const SizedBox(height: 18),
             const SectionTitle(
               title: 'Khóa khôi phục',
-              subtitle: 'Khôi phục vault khi mất thiết bị cũ; hãy lưu khóa an toàn',
+              subtitle:
+                  'Khôi phục vault khi mất thiết bị cũ; hãy lưu khóa an toàn',
             ),
             const SizedBox(height: 10),
             SurfaceCard(
@@ -470,11 +473,12 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
     ref.invalidate(prayerFavoritesProvider);
     ref.invalidate(prayerRecentProvider);
     ref.invalidate(personalPrayerArticlesProvider);
-    final AppSettings settings = ref.read(settingsProvider).valueOrNull ??
+    final AppSettings settings =
+        ref.read(settingsProvider).valueOrNull ??
         await ref.read(settingsProvider.future);
-    await ref.read(reminderSchedulerProvider).syncAll(
-          enabled: settings.notificationsEnabled,
-        );
+    await ref
+        .read(reminderSchedulerProvider)
+        .syncAll(enabled: settings.notificationsEnabled);
     await _loadStatus();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -555,7 +559,8 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                    color:
+                        Theme.of(context).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: SelectableText(
@@ -629,7 +634,9 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
       await _loadStatus();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Đã thu hồi quyền đồng bộ của thiết bị.')),
+          const SnackBar(
+            content: Text('Đã thu hồi quyền đồng bộ của thiết bị.'),
+          ),
         );
       }
     });
@@ -684,9 +691,9 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
 
   void _showError(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   String _formatDate(DateTime value) {

@@ -81,7 +81,10 @@ class _DateConverterScreenState extends State<DateConverterScreen> {
               },
             ),
             const SizedBox(height: 18),
-            if (_solarToLunar) _buildSolarInput(theme) else _buildLunarInput(theme),
+            if (_solarToLunar)
+              _buildSolarInput(theme)
+            else
+              _buildLunarInput(theme),
           ],
         ),
       ),
@@ -98,7 +101,8 @@ class _DateConverterScreenState extends State<DateConverterScreen> {
         PickerField(
           icon: Icons.calendar_month_rounded,
           label: 'Ngày dương lịch',
-          value: '${_solar.display} (${VietnamCalendarEngine.weekdayLabel(_solar.weekday)})',
+          value:
+              '${_solar.display} (${VietnamCalendarEngine.weekdayLabel(_solar.weekday)})',
           onTap: _pickSolarDate,
         ),
         const SizedBox(height: 16),
@@ -130,10 +134,14 @@ class _DateConverterScreenState extends State<DateConverterScreen> {
                     label:
                         'Tháng ${CanChi.forLunarMonth(lunarYear: lunar.year, lunarMonth: lunar.month).name}${lunar.isLeap ? ' nhuận' : ''}',
                   ),
-                  _InfoChip(label: 'Năm ${CanChi.forLunarYear(lunar.year).name}'),
+                  _InfoChip(
+                    label: 'Năm ${CanChi.forLunarYear(lunar.year).name}',
+                  ),
                   _InfoChip(label: 'Tháng có $days ngày'),
                   if (leapMonth != null)
-                    _InfoChip(label: 'Năm ${lunar.year} nhuận tháng $leapMonth'),
+                    _InfoChip(
+                      label: 'Năm ${lunar.year} nhuận tháng $leapMonth',
+                    ),
                 ],
               ),
               const SizedBox(height: 16),
@@ -174,9 +182,10 @@ class _DateConverterScreenState extends State<DateConverterScreen> {
           ),
         );
       } catch (exception) {
-        error = exception is ArgumentError
-            ? (exception.message ?? 'Ngày âm lịch không hợp lệ.')
-            : 'Ngày âm lịch không hợp lệ.';
+        error =
+            exception is ArgumentError
+                ? (exception.message ?? 'Ngày âm lịch không hợp lệ.')
+                : 'Ngày âm lịch không hợp lệ.';
       }
     }
 
@@ -272,7 +281,9 @@ class _DateConverterScreenState extends State<DateConverterScreen> {
                     !VietnamCalendarEngine.isLeapMonth(y, _lunarMonth))) {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text('Tháng này không phải tháng nhuận trong năm đã chọn.'),
+                  content: Text(
+                    'Tháng này không phải tháng nhuận trong năm đã chọn.',
+                  ),
                 ),
               );
               return;
@@ -307,9 +318,7 @@ class _DateConverterScreenState extends State<DateConverterScreen> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    _InfoChip(
-                      label: 'Ngày ${CanChi.forSolarDate(solar).name}',
-                    ),
+                    _InfoChip(label: 'Ngày ${CanChi.forSolarDate(solar).name}'),
                     _InfoChip(
                       label: 'Năm âm ${CanChi.forLunarYear(year!).name}',
                     ),
@@ -346,12 +355,7 @@ class _DateConverterScreenState extends State<DateConverterScreen> {
     if (year == null) return 30;
     try {
       return VietnamCalendarEngine.daysInLunarMonth(
-        LunarDate(
-          day: 1,
-          month: _lunarMonth,
-          year: year,
-          isLeap: _lunarLeap,
-        ),
+        LunarDate(day: 1, month: _lunarMonth, year: year, isLeap: _lunarLeap),
       );
     } catch (_) {
       return 30;

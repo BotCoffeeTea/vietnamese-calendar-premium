@@ -20,16 +20,16 @@ void main() {
     });
   });
 
-  testWidgets('ứng dụng mở màn hình lịch và có đủ 5 mục điều hướng', (tester) async {
+  testWidgets('ứng dụng mở màn hình lịch và có đủ 5 mục điều hướng', (
+    tester,
+  ) async {
     final appDb = AppDatabase(
       databasePath: ':memory:',
       databaseFactoryOverride: databaseFactoryFfi,
     );
     await tester.pumpWidget(
       ProviderScope(
-        overrides: <Override>[
-          appDatabaseProvider.overrideWithValue(appDb),
-        ],
+        overrides: <Override>[appDatabaseProvider.overrideWithValue(appDb)],
         child: const LichVietApp(),
       ),
     );

@@ -105,8 +105,8 @@ class SyncService {
     this._backup, {
     SecureKeyValueStore? storage,
     http.Client? client,
-  })  : _storage = storage ?? FlutterSecureKeyValueStore(),
-        _client = client ?? http.Client();
+  }) : _storage = storage ?? FlutterSecureKeyValueStore(),
+       _client = client ?? http.Client();
 
   static const String _serverUrlKey = 'sync_server_url';
   static const String _tokenKey = 'sync_token';
@@ -135,9 +135,7 @@ class SyncService {
     if (uri == null ||
         !(normalized.startsWith('https://') ||
             normalized.startsWith('http://localhost'))) {
-      throw const SyncException(
-        'Địa chỉ máy chủ phải bắt đầu bằng https://.',
-      );
+      throw const SyncException('Địa chỉ máy chủ phải bắt đầu bằng https://.');
     }
     await _storage.write(key: _serverUrlKey, value: normalized);
   }
@@ -232,7 +230,8 @@ class SyncService {
             'signature': base64.encode(signature.bytes),
           },
         );
-        final version = (response['version'] as num?)?.toInt() ?? baseVersion + 1;
+        final version =
+            (response['version'] as num?)?.toInt() ?? baseVersion + 1;
         await _storage.write(key: _lastVersionKey, value: '$version');
         await _storage.write(
           key: _lastSyncAtKey,
@@ -436,8 +435,7 @@ class SyncService {
     );
     final linkId = joinResponse['linkId']! as String;
     final vaultId = joinResponse['vaultId']! as String;
-    final ownerKeyText =
-        joinResponse['ownerExchangePublicKey']! as String;
+    final ownerKeyText = joinResponse['ownerExchangePublicKey']! as String;
     final shared = await X25519().sharedSecretKey(
       keyPair: identity.exchangeKeyPair,
       remotePublicKey: SimplePublicKey(
@@ -484,9 +482,8 @@ class SyncService {
     final identity = await _loadIdentity();
     final code = _formatRecoveryCode(_generateRecoveryCode());
     final normalized = _normalizeRecoveryCode(code);
-    final recoveryId = crypto.sha256
-        .convert(utf8.encode(normalized))
-        .toString();
+    final recoveryId =
+        crypto.sha256.convert(utf8.encode(normalized)).toString();
     final recoveryKey = await _deriveRecoveryKey(normalized);
     final secretBox = await AesGcm.with256bits().encrypt(
       base64.decode(identity.vaultKeyBase64),
@@ -516,18 +513,14 @@ class SyncService {
     if (normalized.length != 32) {
       throw const SyncException('Khóa khôi phục không hợp lệ.');
     }
-    final recoveryId = crypto.sha256
-        .convert(utf8.encode(normalized))
-        .toString();
+    final recoveryId =
+        crypto.sha256.convert(utf8.encode(normalized)).toString();
     final recoveryKey = await _deriveRecoveryKey(normalized);
     final response = await _post(
       url,
       '/sync/recovery',
       token: token,
-      body: <String, Object?>{
-        'action': 'fetch',
-        'recoveryId': recoveryId,
-      },
+      body: <String, Object?>{'action': 'fetch', 'recoveryId': recoveryId},
     );
     final ciphertext = base64.decode(response['ciphertext']! as String);
     final nonce = base64.decode(response['nonce']! as String);
@@ -588,20 +581,23 @@ class SyncService {
     final ok = decoded['ok'] == true;
     if (response.statusCode == 409) {
       final error = decoded['error'];
-      final errorMap = error is Map<Object?, Object?>
-          ? error.map((key, value) => MapEntry(key.toString(), value))
-          : <String, Object?>{};
+      final errorMap =
+          error is Map<Object?, Object?>
+              ? error.map((key, value) => MapEntry(key.toString(), value))
+              : <String, Object?>{};
       throw SyncConflictException(
         serverVersion: (errorMap['currentVersion'] as num?)?.toInt() ?? 0,
-        message: (errorMap['message'] ?? 'Dữ liệu trên máy chủ đã thay đổi.')
-            as String,
+        message:
+            (errorMap['message'] ?? 'Dữ liệu trên máy chủ đã thay đổi.')
+                as String,
       );
     }
     if (response.statusCode >= 400 || !ok) {
       final error = decoded['error'];
-      final errorMap = error is Map<Object?, Object?>
-          ? error.map((key, value) => MapEntry(key.toString(), value))
-          : <String, Object?>{};
+      final errorMap =
+          error is Map<Object?, Object?>
+              ? error.map((key, value) => MapEntry(key.toString(), value))
+              : <String, Object?>{};
       throw SyncException(
         (errorMap['message'] ?? 'Máy chủ trả về lỗi ${response.statusCode}.')
             as String,
@@ -617,19 +613,15 @@ class SyncService {
     required String resolution,
   }) async {
     final db = await _database.database;
-    await db.insert(
-      'conflict_records',
-      <String, Object?>{
-        'id': 'conflict_${DateTime.now().microsecondsSinceEpoch}',
-        'entity_type': entityType,
-        'entity_id': entityId,
-        'local_json': localJson,
-        'remote_json': null,
-        'resolution': resolution,
-        'created_at': DateTime.now().millisecondsSinceEpoch,
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await db.insert('conflict_records', <String, Object?>{
+      'id': 'conflict_${DateTime.now().microsecondsSinceEpoch}',
+      'entity_type': entityType,
+      'entity_id': entityId,
+      'local_json': localJson,
+      'remote_json': null,
+      'resolution': resolution,
+      'created_at': DateTime.now().millisecondsSinceEpoch,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   Future<String> _requireServerUrl() async {
@@ -720,10 +712,7 @@ class SyncService {
     return X25519().newKeyPairFromSeed(seed);
   }
 
-  Future<List<int>> _deriveWrappingKey(
-    SecretKey shared,
-    String linkId,
-  ) async {
+  Future<List<int>> _deriveWrappingKey(SecretKey shared, String linkId) async {
     final bytes = await shared.extractBytes();
     final hkdf = Hkdf(hmac: Hmac.sha256(), outputLength: 32);
     final key = await hkdf.deriveKey(
@@ -747,9 +736,9 @@ class SyncService {
   }
 
   String _randomHex(int byteLength) {
-    return _randomBytes(byteLength)
-        .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
-        .join();
+    return _randomBytes(
+      byteLength,
+    ).map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
   }
 
   String _generateRecoveryCode() {

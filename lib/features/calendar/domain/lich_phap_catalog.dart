@@ -235,7 +235,8 @@ class LichPhapCatalog {
       goodFor: _strings(map['goodFor']),
       avoid: _strings(map['avoid']),
       formula: map['formula'] is String ? map['formula']! as String : null,
-      direction: map['direction'] is String ? map['direction']! as String : null,
+      direction:
+          map['direction'] is String ? map['direction']! as String : null,
       element: map['element'] is String ? map['element']! as String : null,
       order: map['order'] is num ? (map['order']! as num).toInt() : null,
       calculationMethod: _str(map['calculationMethod']),

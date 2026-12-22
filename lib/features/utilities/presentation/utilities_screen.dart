@@ -98,10 +98,7 @@ class UtilitiesScreen extends StatelessWidget {
                         ),
                       ),
                       const Spacer(),
-                      Text(
-                        tool.title,
-                        style: theme.textTheme.titleMedium,
-                      ),
+                      Text(tool.title, style: theme.textTheme.titleMedium),
                       const SizedBox(height: 4),
                       Text(
                         tool.subtitle,

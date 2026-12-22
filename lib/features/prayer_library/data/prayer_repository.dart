@@ -38,14 +38,10 @@ class PrayerRepository {
       limit: 1,
     );
     if (existing.isEmpty) {
-      await db.insert(
-        'prayer_favorites',
-        <String, Object?>{
-          'article_id': articleId,
-          'created_at': DateTime.now().millisecondsSinceEpoch,
-        },
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+      await db.insert('prayer_favorites', <String, Object?>{
+        'article_id': articleId,
+        'created_at': DateTime.now().millisecondsSinceEpoch,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
     } else {
       await db.delete(
         'prayer_favorites',
@@ -65,23 +61,16 @@ class PrayerRepository {
       limit: 1,
     );
     if (existing.isEmpty) {
-      await db.insert(
-        'prayer_history',
-        <String, Object?>{
-          'article_id': articleId,
-          'last_read_at': now,
-          'read_count': 1,
-        },
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+      await db.insert('prayer_history', <String, Object?>{
+        'article_id': articleId,
+        'last_read_at': now,
+        'read_count': 1,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
     } else {
       final count = (existing.first['read_count'] as int?) ?? 1;
       await db.update(
         'prayer_history',
-        <String, Object?>{
-          'last_read_at': now,
-          'read_count': count + 1,
-        },
+        <String, Object?>{'last_read_at': now, 'read_count': count + 1},
         where: 'article_id = ?',
         whereArgs: <Object?>[articleId],
       );
@@ -120,36 +109,31 @@ class PrayerRepository {
       whereArgs: <Object?>[article.id],
       limit: 1,
     );
-    final createdAt = existing.isEmpty
-        ? now
-        : (existing.first['created_at'] as int?) ?? now;
-    await db.insert(
-      'prayer_personal_articles',
-      <String, Object?>{
-        'id': article.id,
-        'based_on_id': article.basedOnId,
-        'title': article.title,
-        'category': article.category,
-        'occasion': article.occasion,
-        'tradition': article.tradition,
-        'intro': article.intro,
-        'offering_guide': article.offeringGuide,
-        'prayer_text': article.prayerText,
-        'explanation': article.explanation,
-        'source_refs_json': jsonEncode(
-          article.sourceReferences
-              .map((reference) => reference.toJson())
-              .toList(growable: false),
-        ),
-        'editorial_status': article.editorialStatus.name,
-        'license_status': article.licenseStatus.name,
-        'version': article.version,
-        'created_at': createdAt,
-        'updated_at': now,
-        'deleted_at': null,
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    final createdAt =
+        existing.isEmpty ? now : (existing.first['created_at'] as int?) ?? now;
+    await db.insert('prayer_personal_articles', <String, Object?>{
+      'id': article.id,
+      'based_on_id': article.basedOnId,
+      'title': article.title,
+      'category': article.category,
+      'occasion': article.occasion,
+      'tradition': article.tradition,
+      'intro': article.intro,
+      'offering_guide': article.offeringGuide,
+      'prayer_text': article.prayerText,
+      'explanation': article.explanation,
+      'source_refs_json': jsonEncode(
+        article.sourceReferences
+            .map((reference) => reference.toJson())
+            .toList(growable: false),
+      ),
+      'editorial_status': article.editorialStatus.name,
+      'license_status': article.licenseStatus.name,
+      'version': article.version,
+      'created_at': createdAt,
+      'updated_at': now,
+      'deleted_at': null,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   /// Xóa mềm một bài riêng để không làm mất dữ liệu ngay lập tức.
@@ -158,10 +142,7 @@ class PrayerRepository {
     final now = DateTime.now().millisecondsSinceEpoch;
     await db.update(
       'prayer_personal_articles',
-      <String, Object?>{
-        'updated_at': now,
-        'deleted_at': now,
-      },
+      <String, Object?>{'updated_at': now, 'deleted_at': now},
       where: 'id = ?',
       whereArgs: <Object?>[id],
     );
@@ -193,10 +174,12 @@ class PrayerRepository {
       prayerText: row['prayer_text']! as String,
       explanation: (row['explanation'] as String?) ?? '',
       sourceReferences: List<PrayerSourceReference>.unmodifiable(references),
-      editorialStatus:
-          PrayerEditorialStatus.fromName(row['editorial_status'] as String?),
-      licenseStatus:
-          PrayerLicenseStatus.fromName(row['license_status'] as String?),
+      editorialStatus: PrayerEditorialStatus.fromName(
+        row['editorial_status'] as String?,
+      ),
+      licenseStatus: PrayerLicenseStatus.fromName(
+        row['license_status'] as String?,
+      ),
       version: (row['version'] as String?) ?? '1.0',
       basedOnId: row['based_on_id'] as String?,
       isPersonal: true,

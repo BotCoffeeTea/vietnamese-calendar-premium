@@ -18,19 +18,24 @@ class LichPhapPurpose {
 const List<LichPhapPurpose> lichPhapPurposes = <LichPhapPurpose>[
   LichPhapPurpose('cuoi_hoi', 'Cưới hỏi', <String>['Cưới', 'Hôn nhân']),
   LichPhapPurpose('khai_truong', 'Khai trương', <String>['Khai trương']),
-  LichPhapPurpose('dong_tho', 'Động thổ', <String>['Động thổ', 'Phá dỡ', 'Xây']),
+  LichPhapPurpose('dong_tho', 'Động thổ', <String>[
+    'Động thổ',
+    'Phá dỡ',
+    'Xây',
+  ]),
   LichPhapPurpose('nhap_trach', 'Nhập trạch', <String>['Nhập trạch']),
-  LichPhapPurpose(
-    'xuat_hanh',
+  LichPhapPurpose('xuat_hanh', 'Xuất hành', <String>[
     'Xuất hành',
-    <String>['Xuất hành', 'Đi xa', 'Gặp gỡ', 'Việc công'],
-  ),
+    'Đi xa',
+    'Gặp gỡ',
+    'Việc công',
+  ]),
   LichPhapPurpose('an_tang', 'An táng', <String>['Mai táng', 'An táng']),
-  LichPhapPurpose(
-    'cau_an',
+  LichPhapPurpose('cau_an', 'Cầu an', <String>[
     'Cầu an',
-    <String>['Cầu an', 'Cầu phúc', 'Cúng tế'],
-  ),
+    'Cầu phúc',
+    'Cúng tế',
+  ]),
   LichPhapPurpose('ky_ket', 'Ký kết', <String>['Ký kết']),
   LichPhapPurpose('giao_dich', 'Giao dịch', <String>['Giao dịch']),
 ];
@@ -319,12 +324,14 @@ class LichPhapEngine {
         LichPhapFactor(
           layer: '12 thần ngày',
           entryId: thanNgay.id,
-          text: isHoangDao
-              ? 'Ngày hoàng đạo (${thanNgay.name}) theo 12 thần ngày; quan niệm truyền thống coi là thuận cho việc thường ngày.'
-              : 'Ngày hắc đạo (${thanNgay.name}) theo 12 thần ngày; quan niệm truyền thống thường coi là kỵ việc lớn.',
-          kind: isHoangDao
-              ? LichPhapFactorKind.positive
-              : LichPhapFactorKind.negative,
+          text:
+              isHoangDao
+                  ? 'Ngày hoàng đạo (${thanNgay.name}) theo 12 thần ngày; quan niệm truyền thống coi là thuận cho việc thường ngày.'
+                  : 'Ngày hắc đạo (${thanNgay.name}) theo 12 thần ngày; quan niệm truyền thống thường coi là kỵ việc lớn.',
+          kind:
+              isHoangDao
+                  ? LichPhapFactorKind.positive
+                  : LichPhapFactorKind.negative,
           ruleSummary: catalog.methodFor('day_officer_by_month'),
           sourceIds: thanNgay.sourceIds,
           verifiedRule: true,
@@ -339,7 +346,8 @@ class LichPhapEngine {
         LichPhapFactor(
           layer: 'Cát tinh',
           entryId: entry.id,
-          text: 'Cát tinh ${entry.name} ghi việc phù hợp: ${matched.join(', ')}.',
+          text:
+              'Cát tinh ${entry.name} ghi việc phù hợp: ${matched.join(', ')}.',
           kind: LichPhapFactorKind.positive,
           ruleSummary: catalog.methodFor(entry.formula),
           sourceIds: entry.sourceIds,
@@ -355,7 +363,8 @@ class LichPhapEngine {
         LichPhapFactor(
           layer: 'Hung tinh',
           entryId: entry.id,
-          text: 'Hung tinh ${entry.name} ghi việc kiêng: ${matched.join(', ')}.',
+          text:
+              'Hung tinh ${entry.name} ghi việc kiêng: ${matched.join(', ')}.',
           kind: LichPhapFactorKind.negative,
           ruleSummary: catalog.methodFor(entry.formula),
           sourceIds: entry.sourceIds,
@@ -364,10 +373,12 @@ class LichPhapEngine {
       );
     }
 
-    final hasPositive =
-        factors.any((factor) => factor.kind == LichPhapFactorKind.positive);
-    final hasNegative =
-        factors.any((factor) => factor.kind == LichPhapFactorKind.negative);
+    final hasPositive = factors.any(
+      (factor) => factor.kind == LichPhapFactorKind.positive,
+    );
+    final hasNegative = factors.any(
+      (factor) => factor.kind == LichPhapFactorKind.negative,
+    );
     final String verdict;
     final String label;
     if (hasPositive && hasNegative) {

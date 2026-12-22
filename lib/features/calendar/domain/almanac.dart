@@ -82,7 +82,9 @@ class AlmanacInfo {
       hours.where((hour) => hour.isAuspicious).toList(growable: false);
 
   String get dayQualityLabel =>
-      truc.isGood ? 'Ngày tốt (tham khảo theo Trực)' : 'Ngày xấu (tham khảo theo Trực)';
+      truc.isGood
+          ? 'Ngày tốt (tham khảo theo Trực)'
+          : 'Ngày xấu (tham khảo theo Trực)';
 
   String get monthCanChiLabel {
     final base = monthCanChi.name;
@@ -256,8 +258,7 @@ class AlmanacRules {
 
     // Trực theo tháng lệnh tiết khí (nguồn chính); dị bản tháng âm lịch được
     // giữ lại để hiển thị khi khác nhau.
-    final monthBranchTietKhi =
-        monthBranchByTietKhi ?? (lunar.month + 1) % 12;
+    final monthBranchTietKhi = monthBranchByTietKhi ?? (lunar.month + 1) % 12;
     final trucIndex = (dayCanChi.chiIndex - monthBranchTietKhi + 12) % 12;
     final monthBranchLunar = (lunar.month + 1) % 12;
     final trucIndexLunar = (dayCanChi.chiIndex - monthBranchLunar + 12) % 12;

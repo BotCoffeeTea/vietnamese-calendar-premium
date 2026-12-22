@@ -37,11 +37,7 @@ class BackupParseResult {
 }
 
 class BackupService {
-  BackupService(
-    this._database,
-    this._events,
-    this._notes,
-  );
+  BackupService(this._database, this._events, this._notes);
 
   static const String plainFormat = 'lichviet-premium-backup';
   static const String encryptedFormat = 'lichviet-premium-encrypted-backup';
@@ -119,15 +115,10 @@ class BackupService {
 
   Future<String> exportEncryptedJson({required String passphrase}) async {
     if (passphrase.trim().length < 8) {
-      throw const BackupException(
-        'Mật khẩu sao lưu cần ít nhất 8 ký tự.',
-      );
+      throw const BackupException('Mật khẩu sao lưu cần ít nhất 8 ký tự.');
     }
     final plain = await exportPlainJson(pretty: false);
-    final salt = List<int>.generate(
-      _saltLength,
-      (_) => _random.nextInt(256),
-    );
+    final salt = List<int>.generate(_saltLength, (_) => _random.nextInt(256));
     final pbkdf2 = Pbkdf2(
       macAlgorithm: Hmac.sha256(),
       iterations: _pbkdf2Iterations,
@@ -175,9 +166,7 @@ class BackupService {
     if (decoded is! Map<Object?, Object?>) {
       throw const BackupException('Sao lưu phải là một đối tượng JSON.');
     }
-    final map = decoded.map(
-      (key, value) => MapEntry(key.toString(), value),
-    );
+    final map = decoded.map((key, value) => MapEntry(key.toString(), value));
 
     final format = map['format'];
     if (format == encryptedFormat) {
@@ -272,11 +261,7 @@ class BackupService {
       );
       final algorithm = AesGcm.with256bits();
       final clear = await algorithm.decrypt(
-        SecretBox(
-          cipherText,
-          nonce: nonce,
-          mac: Mac(mac),
-        ),
+        SecretBox(cipherText, nonce: nonce, mac: Mac(mac)),
         secretKey: key,
       );
       return utf8.decode(clear);
@@ -306,9 +291,7 @@ class BackupService {
 
       if (eventsRaw is List<Object?>) {
         for (final item in eventsRaw.whereType<Map<Object?, Object?>>()) {
-          final map = item.map(
-            (key, value) => MapEntry(key.toString(), value),
-          );
+          final map = item.map((key, value) => MapEntry(key.toString(), value));
           final source = map['source'] as String? ?? 'calendar';
           final table =
               source == 'personal' ? 'personal_events' : 'calendar_events';
@@ -323,9 +306,7 @@ class BackupService {
 
       if (notesRaw is List<Object?>) {
         for (final item in notesRaw.whereType<Map<Object?, Object?>>()) {
-          final map = item.map(
-            (key, value) => MapEntry(key.toString(), value),
-          );
+          final map = item.map((key, value) => MapEntry(key.toString(), value));
           await txn.insert(
             'notes',
             map,
@@ -336,9 +317,7 @@ class BackupService {
 
       if (favoritesRaw is List<Object?>) {
         for (final item in favoritesRaw.whereType<Map<Object?, Object?>>()) {
-          final map = item.map(
-            (key, value) => MapEntry(key.toString(), value),
-          );
+          final map = item.map((key, value) => MapEntry(key.toString(), value));
           await txn.insert(
             'prayer_favorites',
             map,
@@ -349,9 +328,7 @@ class BackupService {
 
       if (historyRaw is List<Object?>) {
         for (final item in historyRaw.whereType<Map<Object?, Object?>>()) {
-          final map = item.map(
-            (key, value) => MapEntry(key.toString(), value),
-          );
+          final map = item.map((key, value) => MapEntry(key.toString(), value));
           await txn.insert(
             'prayer_history',
             map,
@@ -366,9 +343,7 @@ class BackupService {
         await txn.delete('prayer_personal_articles');
         for (final item
             in personalPrayersRaw.whereType<Map<Object?, Object?>>()) {
-          final map = item.map(
-            (key, value) => MapEntry(key.toString(), value),
-          );
+          final map = item.map((key, value) => MapEntry(key.toString(), value));
           await txn.insert(
             'prayer_personal_articles',
             map,

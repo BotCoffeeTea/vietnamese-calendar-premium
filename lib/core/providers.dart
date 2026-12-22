@@ -98,12 +98,12 @@ final firebaseSyncEngineProvider = Provider<FirebaseSyncEngine>((ref) {
 
 final legacyCloudflareVaultImporterProvider =
     Provider<LegacyCloudflareVaultImporter>((ref) {
-  return LegacyCloudflareVaultImporter(
-    source: SyncServiceLegacyVaultSource(ref.watch(syncServiceProvider)),
-    backup: ref.watch(backupServiceProvider),
-    engine: ref.watch(firebaseSyncEngineProvider),
-  );
-});
+      return LegacyCloudflareVaultImporter(
+        source: SyncServiceLegacyVaultSource(ref.watch(syncServiceProvider)),
+        backup: ref.watch(backupServiceProvider),
+        engine: ref.watch(firebaseSyncEngineProvider),
+      );
+    });
 
 final weatherRepositoryProvider = Provider<WeatherRepository>((ref) {
   return WeatherRepository(
@@ -119,15 +119,16 @@ final reminderSchedulerProvider = Provider<ReminderScheduler>((ref) {
   );
 });
 
-final selectedDateProvider =
-    StateProvider<SolarDate>((ref) => _today());
+final selectedDateProvider = StateProvider<SolarDate>((ref) => _today());
 
 final lichPhapCatalogProvider = FutureProvider<LichPhapCatalog>((ref) {
   return LichPhapCatalog.load();
 });
 
-final lichPhapDayProvider =
-    FutureProvider.family<LichPhapDayInfo, SolarDate>((ref, date) async {
+final lichPhapDayProvider = FutureProvider.family<LichPhapDayInfo, SolarDate>((
+  ref,
+  date,
+) async {
   final catalog = await ref.watch(lichPhapCatalogProvider.future);
   return LichPhapDayInfo.compute(solar: date, catalog: catalog);
 });
@@ -136,8 +137,9 @@ final xuatHanhCatalogProvider = FutureProvider<XuatHanhCatalog>((ref) async {
   return XuatHanhCatalog.load();
 });
 
-final calendarViewModeProvider =
-    StateProvider<CalendarViewMode>((ref) => CalendarViewMode.month);
+final calendarViewModeProvider = StateProvider<CalendarViewMode>(
+  (ref) => CalendarViewMode.month,
+);
 
 final eventsProvider = FutureProvider<List<AppEvent>>((ref) async {
   return ref.watch(eventRepositoryProvider).getAll();
@@ -145,17 +147,16 @@ final eventsProvider = FutureProvider<List<AppEvent>>((ref) async {
 
 final occurrencesOnDateProvider =
     FutureProvider.family<List<EventOccurrence>, SolarDate>((ref, date) async {
-  return ref.watch(eventRepositoryProvider).occurrencesOn(date);
-});
+      return ref.watch(eventRepositoryProvider).occurrencesOn(date);
+    });
 
-final upcomingEventsProvider =
-    FutureProvider<List<EventOccurrence>>((ref) async {
+final upcomingEventsProvider = FutureProvider<List<EventOccurrence>>((
+  ref,
+) async {
   final today = _today();
-  return ref.watch(eventRepositoryProvider).upcoming(
-        from: today,
-        days: 365,
-        limit: 100,
-      );
+  return ref
+      .watch(eventRepositoryProvider)
+      .upcoming(from: today, days: 365, limit: 100);
 });
 
 final prayerLibraryProvider = FutureProvider<List<PrayerArticle>>((ref) async {
@@ -170,8 +171,9 @@ final prayerRecentProvider = FutureProvider<List<String>>((ref) async {
   return ref.watch(prayerRepositoryProvider).recentArticleIds(limit: 12);
 });
 
-final personalPrayerArticlesProvider =
-    FutureProvider<List<PrayerArticle>>((ref) async {
+final personalPrayerArticlesProvider = FutureProvider<List<PrayerArticle>>((
+  ref,
+) async {
   return ref.watch(prayerRepositoryProvider).personalArticles();
 });
 
@@ -179,7 +181,9 @@ final weatherProvider = FutureProvider.autoDispose<WeatherData?>((ref) async {
   final settings =
       ref.watch(settingsProvider).valueOrNull ?? AppSettings.defaults;
   if (!settings.weatherEnabled) return null;
-  return ref.watch(weatherRepositoryProvider).getWeather(
+  return ref
+      .watch(weatherRepositoryProvider)
+      .getWeather(
         latitude: settings.weatherLatitude,
         longitude: settings.weatherLongitude,
         locationName: settings.weatherLocationName,

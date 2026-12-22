@@ -63,9 +63,10 @@ class NoteItem {
       updatedAt: DateTime.fromMillisecondsSinceEpoch(
         (map['updated_at'] as int?) ?? 0,
       ),
-      deletedAt: map['deleted_at'] == null
-          ? null
-          : DateTime.fromMillisecondsSinceEpoch(map['deleted_at']! as int),
+      deletedAt:
+          map['deleted_at'] == null
+              ? null
+              : DateTime.fromMillisecondsSinceEpoch(map['deleted_at']! as int),
     );
   }
 }

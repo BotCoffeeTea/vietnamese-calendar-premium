@@ -45,10 +45,7 @@ class DayDetailScreen extends ConsumerWidget {
   }) async {
     final result = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
-        builder: (_) => EventEditorScreen(
-          event: existing,
-          initialDate: date,
-        ),
+        builder: (_) => EventEditorScreen(event: existing, initialDate: date),
       ),
     );
     if (result == true) {

@@ -41,19 +41,22 @@ class FirebaseClientConfig {
     const projectIdRaw = String.fromEnvironment('FIREBASE_PROJECT_ID');
     const apiKeyRaw = String.fromEnvironment('FIREBASE_API_KEY');
     const appIdRaw = String.fromEnvironment('FIREBASE_APP_ID');
-    const messagingSenderIdRaw =
-        String.fromEnvironment('FIREBASE_MESSAGING_SENDER_ID');
+    const messagingSenderIdRaw = String.fromEnvironment(
+      'FIREBASE_MESSAGING_SENDER_ID',
+    );
     const iosAppIdRaw = String.fromEnvironment('FIREBASE_IOS_APP_ID');
     const authDomain = String.fromEnvironment('FIREBASE_AUTH_DOMAIN');
     const storageBucket = String.fromEnvironment('FIREBASE_STORAGE_BUCKET');
-    const googleServerClientId =
-        String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
+    const googleServerClientId = String.fromEnvironment(
+      'GOOGLE_SERVER_CLIENT_ID',
+    );
     const googleIosClientId = String.fromEnvironment('GOOGLE_IOS_CLIENT_ID');
     const useEmulatorFlag = String.fromEnvironment('FIREBASE_USE_EMULATOR');
     const emulatorHost = String.fromEnvironment('FIREBASE_EMULATOR_HOST');
     const authPortRaw = String.fromEnvironment('FIREBASE_AUTH_EMULATOR_PORT');
-    const firestorePortRaw =
-        String.fromEnvironment('FIREBASE_FIRESTORE_EMULATOR_PORT');
+    const firestorePortRaw = String.fromEnvironment(
+      'FIREBASE_FIRESTORE_EMULATOR_PORT',
+    );
     const appCheckEnabledRaw = String.fromEnvironment(
       'FIREBASE_APP_CHECK_ENABLED',
       defaultValue: 'true',
@@ -63,22 +66,24 @@ class FirebaseClientConfig {
     final useEmulator = useEmulatorFlag == 'true' || emulatorHost.isNotEmpty;
     // Debug provider cho môi trường thử nghiệm/emulator; chỉ bật khi
     // FIREBASE_APP_CHECK_DEBUG=true hoặc khi chạy emulator mà không tắt rõ ràng.
-    final appCheckDebug = appCheckDebugRaw == 'true' ||
-        (useEmulator && appCheckDebugRaw.isEmpty);
+    final appCheckDebug =
+        appCheckDebugRaw == 'true' || (useEmulator && appCheckDebugRaw.isEmpty);
     return FirebaseClientConfig(
-      projectId: projectIdRaw.isEmpty && useEmulator
-          ? 'demo-lichviet'
-          : projectIdRaw,
+      projectId:
+          projectIdRaw.isEmpty && useEmulator ? 'demo-lichviet' : projectIdRaw,
       apiKey: apiKeyRaw.isEmpty && useEmulator ? 'demo-api-key' : apiKeyRaw,
-      appId: appIdRaw.isEmpty && useEmulator
-          ? '1:000000000000:android:demo'
-          : appIdRaw,
-      messagingSenderId: messagingSenderIdRaw.isEmpty && useEmulator
-          ? '000000000000'
-          : messagingSenderIdRaw,
-      iosAppId: iosAppIdRaw.isEmpty && useEmulator
-          ? '1:000000000000:ios:demo'
-          : iosAppIdRaw,
+      appId:
+          appIdRaw.isEmpty && useEmulator
+              ? '1:000000000000:android:demo'
+              : appIdRaw,
+      messagingSenderId:
+          messagingSenderIdRaw.isEmpty && useEmulator
+              ? '000000000000'
+              : messagingSenderIdRaw,
+      iosAppId:
+          iosAppIdRaw.isEmpty && useEmulator
+              ? '1:000000000000:ios:demo'
+              : iosAppIdRaw,
       authDomain: authDomain,
       storageBucket: storageBucket,
       googleServerClientId: googleServerClientId,

@@ -51,11 +51,7 @@ http.Response jsonResponse(Object body, {int status = 200}) {
 
 class _FakeWeatherService extends WeatherService {
   _FakeWeatherService({required this.onFetch})
-      : super(
-          client: MockClient(
-            (_) async => http.Response('{}', 500),
-          ),
-        );
+    : super(client: MockClient((_) async => http.Response('{}', 500)));
 
   Future<WeatherData> Function() onFetch;
   int fetchCalls = 0;
@@ -141,9 +137,9 @@ void main() {
   });
 
   test('báo lỗi có cấu trúc khi máy chủ thời tiết lỗi', () async {
-    final client = MockClient((_) async => jsonResponse(<String, Object?>{
-          'error': true,
-        }, status: 500));
+    final client = MockClient(
+      (_) async => jsonResponse(<String, Object?>{'error': true}, status: 500),
+    );
     final service = WeatherService(client: client);
     await expectLater(
       service.fetchWeather(
@@ -160,9 +156,7 @@ void main() {
       databasePath: ':memory:',
       databaseFactoryOverride: databaseFactoryFfi,
     );
-    final service = _FakeWeatherService(
-      onFetch: () async => sampleWeather(),
-    );
+    final service = _FakeWeatherService(onFetch: () async => sampleWeather());
     final repository = WeatherRepository(appDb, service);
 
     final first = await repository.getWeather(

@@ -254,15 +254,15 @@ class VietnamHolidays {
     for (final holiday in results) {
       unique['${holiday.date.iso}|${holiday.name}'] = holiday;
     }
-    final sorted = unique.values.toList()
-      ..sort((a, b) => a.date.compareTo(b.date));
+    final sorted =
+        unique.values.toList()..sort((a, b) => a.date.compareTo(b.date));
     return sorted;
   }
 
   static List<HolidayOccurrence> holidaysOn(SolarDate date) {
-    return forSolarYear(date.year)
-        .where((holiday) => holiday.date == date)
-        .toList(growable: false);
+    return forSolarYear(
+      date.year,
+    ).where((holiday) => holiday.date == date).toList(growable: false);
   }
 
   static SolarDate? _safeLunarToSolar(LunarDate lunar) {

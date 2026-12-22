@@ -53,20 +53,20 @@ class SolarDate implements Comparable<SolarDate> {
   int get weekday => toDateTime().weekday;
 
   SolarDate addDays(int days) {
-    return SolarDate.fromDateTime(
-      toDateTime().add(Duration(days: days)),
-    );
+    return SolarDate.fromDateTime(toDateTime().add(Duration(days: days)));
   }
 
   int differenceInDays(SolarDate other) {
     return toDateTime().difference(other.toDateTime()).inDays;
   }
 
-  String get iso => '${year.toString().padLeft(4, '0')}-'
+  String get iso =>
+      '${year.toString().padLeft(4, '0')}-'
       '${month.toString().padLeft(2, '0')}-'
       '${day.toString().padLeft(2, '0')}';
 
-  String get display => '${day.toString().padLeft(2, '0')}/'
+  String get display =>
+      '${day.toString().padLeft(2, '0')}/'
       '${month.toString().padLeft(2, '0')}/$year';
 
   @override

@@ -6,10 +6,7 @@ import 'package:sqflite/sqflite.dart';
 /// Dữ liệu cá nhân (sự kiện, ghi chú, thư viện yêu thích, cài đặt) được lưu
 /// riêng khỏi dữ liệu tĩnh đi kèm ứng dụng (assets/data/prayers.json).
 class AppDatabase {
-  AppDatabase({
-    this.databasePath,
-    this.databaseFactoryOverride,
-  });
+  AppDatabase({this.databasePath, this.databaseFactoryOverride});
 
   static const int schemaVersion = 3;
   static const String databaseName = 'lich_viet_premium.db';
@@ -23,8 +20,7 @@ class AppDatabase {
   Future<Database> get database async {
     final existing = _database;
     if (existing != null) return existing;
-    final path = databasePath ??
-        p.join(await getDatabasesPath(), databaseName);
+    final path = databasePath ?? p.join(await getDatabasesPath(), databaseName);
     final factory = databaseFactoryOverride ?? databaseFactory;
     final opened = await factory.openDatabase(
       path,
@@ -37,9 +33,7 @@ class AppDatabase {
           await createSchema(db, version);
         },
         onUpgrade: (db, oldVersion, newVersion) async {
-          for (var version = oldVersion + 1;
-              version <= newVersion;
-              version++) {
+          for (var version = oldVersion + 1; version <= newVersion; version++) {
             await migrateTo(db, version);
           }
         },
@@ -231,27 +225,17 @@ class AppDatabase {
     await db.execute(
       'CREATE INDEX idx_personal_events_deleted ON personal_events(deleted_at)',
     );
-    await db.execute(
-      'CREATE INDEX idx_reminders_event ON reminders(event_id)',
-    );
-    await db.execute(
-      'CREATE INDEX idx_notes_event ON notes(event_id)',
-    );
-    await db.execute(
-      'CREATE INDEX idx_notes_deleted ON notes(deleted_at)',
-    );
+    await db.execute('CREATE INDEX idx_reminders_event ON reminders(event_id)');
+    await db.execute('CREATE INDEX idx_notes_event ON notes(event_id)');
+    await db.execute('CREATE INDEX idx_notes_deleted ON notes(deleted_at)');
 
     await createFirebaseSyncTables(db);
     await createPersonalPrayerTables(db);
 
-    await db.insert(
-      'schema_migrations',
-      <String, Object?>{
-        'version': version,
-        'applied_at': DateTime.now().millisecondsSinceEpoch,
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await db.insert('schema_migrations', <String, Object?>{
+      'version': version,
+      'applied_at': DateTime.now().millisecondsSinceEpoch,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   /// Bảng trạng thái đồng bộ Firestore (schema v2).
@@ -332,25 +316,17 @@ class AppDatabase {
         break;
       case 2:
         await createFirebaseSyncTables(db);
-        await db.insert(
-          'schema_migrations',
-          <String, Object?>{
-            'version': 2,
-            'applied_at': DateTime.now().millisecondsSinceEpoch,
-          },
-          conflictAlgorithm: ConflictAlgorithm.replace,
-        );
+        await db.insert('schema_migrations', <String, Object?>{
+          'version': 2,
+          'applied_at': DateTime.now().millisecondsSinceEpoch,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
         break;
       case 3:
         await createPersonalPrayerTables(db);
-        await db.insert(
-          'schema_migrations',
-          <String, Object?>{
-            'version': 3,
-            'applied_at': DateTime.now().millisecondsSinceEpoch,
-          },
-          conflictAlgorithm: ConflictAlgorithm.replace,
-        );
+        await db.insert('schema_migrations', <String, Object?>{
+          'version': 3,
+          'applied_at': DateTime.now().millisecondsSinceEpoch,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
         break;
       default:
         // Các migration tương lai được thêm vào đây, mỗi phiên bản một nhánh.

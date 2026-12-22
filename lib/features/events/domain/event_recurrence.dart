@@ -107,8 +107,7 @@ class EventRecurrence {
     final lastYear = math.min(2200, endLunarYear + 1);
 
     for (var lunarYear = firstYear; lunarYear <= lastYear; lunarYear++) {
-      final hasLeapMonth =
-          VietnamCalendarEngine.isLeapMonth(lunarYear, month);
+      final hasLeapMonth = VietnamCalendarEngine.isLeapMonth(lunarYear, month);
 
       switch (event.leapPolicy) {
         case LeapPolicy.regular:

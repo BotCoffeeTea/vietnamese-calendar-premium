@@ -28,9 +28,9 @@ class SyncRecordCrypto {
     required List<int> vaultKeyBytes,
     Random? random,
     String cryptoVersion = firebaseSyncCryptoVersion,
-  })  : _vaultKey = SecretKey(vaultKeyBytes),
-        _random = random ?? Random.secure(),
-        _cryptoVersion = cryptoVersion;
+  }) : _vaultKey = SecretKey(vaultKeyBytes),
+       _random = random ?? Random.secure(),
+       _cryptoVersion = cryptoVersion;
 
   static const String aadPrefix = 'lichviet-firebase-record-v1';
 
@@ -69,10 +69,7 @@ class SyncRecordCrypto {
         version == firebaseSyncCryptoVersionXChaCha20
             ? _xchachaNonceLength
             : _gcmNonceLength;
-    final nonce = List<int>.generate(
-      nonceLength,
-      (_) => _random.nextInt(256),
-    );
+    final nonce = List<int>.generate(nonceLength, (_) => _random.nextInt(256));
     final aad = _aad(
       vaultId,
       record.recordId,
@@ -80,10 +77,7 @@ class SyncRecordCrypto {
       firebaseSyncSchemaVersion,
     );
     final box = await _encrypt(plain, nonce, aad, version);
-    final combined = <int>[
-      ...box.cipherText,
-      ...box.mac.bytes,
-    ];
+    final combined = <int>[...box.cipherText, ...box.mac.bytes];
     return SyncRemoteRecord(
       recordId: record.recordId,
       recordType: record.recordType,
@@ -123,9 +117,7 @@ class SyncRecordCrypto {
       );
     }
     if (combined.length <= _aeadMacLength) {
-      throw SyncCryptoException(
-        'Bản ghi mã hóa quá ngắn: ${record.recordId}.',
-      );
+      throw SyncCryptoException('Bản ghi mã hóa quá ngắn: ${record.recordId}.');
     }
     final cipherBytes = combined.sublist(0, combined.length - _aeadMacLength);
     final macBytes = combined.sublist(combined.length - _aeadMacLength);
@@ -135,12 +127,7 @@ class SyncRecordCrypto {
         cipherBytes,
         nonce,
         macBytes,
-        _aad(
-          vaultId,
-          record.recordId,
-          record.recordType,
-          record.schemaVersion,
-        ),
+        _aad(vaultId, record.recordId, record.recordType, record.schemaVersion),
         record.cryptoVersion,
       );
     } catch (_) {
@@ -199,11 +186,7 @@ class SyncRecordCrypto {
     List<int> aad,
     String version,
   ) {
-    final box = SecretBox(
-      cipherText,
-      nonce: nonce,
-      mac: Mac(macBytes),
-    );
+    final box = SecretBox(cipherText, nonce: nonce, mac: Mac(macBytes));
     if (version == firebaseSyncCryptoVersionXChaCha20) {
       return Xchacha20.poly1305Aead().decrypt(
         box,
@@ -211,18 +194,13 @@ class SyncRecordCrypto {
         aad: aad,
       );
     }
-    return AesGcm.with256bits().decrypt(
-      box,
-      secretKey: _vaultKey,
-      aad: aad,
-    );
+    return AesGcm.with256bits().decrypt(box, secretKey: _vaultKey, aad: aad);
   }
 }
 
 /// Bọc/giải bọc khóa vault bằng X25519 + HKDF-SHA-256 + AES-256-GCM.
 class VaultKeyEnvelopeCodec {
-  VaultKeyEnvelopeCodec({Random? random})
-      : _random = random ?? Random.secure();
+  VaultKeyEnvelopeCodec({Random? random}) : _random = random ?? Random.secure();
 
   final Random _random;
 

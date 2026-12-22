@@ -80,10 +80,7 @@ class YearView extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Năm $yearCanChi',
-                      style: theme.textTheme.titleMedium,
-                    ),
+                    Text('Năm $yearCanChi', style: theme.textTheme.titleMedium),
                     const SizedBox(height: 4),
                     Text(
                       leapMonths.isEmpty
@@ -126,12 +123,10 @@ class YearView extends ConsumerWidget {
         targetYear > VietnamCalendarEngine.maxYear) {
       return;
     }
-    final day = selected.day
-        .clamp(
-          1,
-          SolarDate.daysInMonth(targetYear, selected.month),
-        )
-        .toInt();
+    final day =
+        selected.day
+            .clamp(1, SolarDate.daysInMonth(targetYear, selected.month))
+            .toInt();
     ref.read(selectedDateProvider.notifier).state = SolarDate(
       year: targetYear,
       month: selected.month,
@@ -164,12 +159,14 @@ class _MonthSummaryCard extends StatelessWidget {
     final firstLunar = VietnamCalendarEngine.solarToLunar(firstDay);
     final lastLunar = VietnamCalendarEngine.solarToLunar(lastDay);
 
-    final sameLunarMonth = firstLunar.year == lastLunar.year &&
+    final sameLunarMonth =
+        firstLunar.year == lastLunar.year &&
         firstLunar.month == lastLunar.month &&
         firstLunar.isLeap == lastLunar.isLeap;
-    final lunarRange = sameLunarMonth
-        ? 'Tháng ${firstLunar.month}${firstLunar.isLeap ? ' nhuận' : ''} âm'
-        : '${_shortLunar(firstLunar)} → ${_shortLunar(lastLunar)}';
+    final lunarRange =
+        sameLunarMonth
+            ? 'Tháng ${firstLunar.month}${firstLunar.isLeap ? ' nhuận' : ''} âm'
+            : '${_shortLunar(firstLunar)} → ${_shortLunar(lastLunar)}';
 
     return SurfaceCard(
       onTap: onTap,
@@ -196,10 +193,7 @@ class _MonthSummaryCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Tháng $month/$year',
-                  style: theme.textTheme.titleMedium,
-                ),
+                Text('Tháng $month/$year', style: theme.textTheme.titleMedium),
                 const SizedBox(height: 4),
                 Text(
                   '$lunarRange • ${SolarDate.daysInMonth(year, month)} ngày dương',

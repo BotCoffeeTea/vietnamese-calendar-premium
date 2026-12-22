@@ -41,8 +41,9 @@ class FirebaseGoogleAccountGateway implements GoogleAccountGateway {
       idToken: authentication.idToken,
       accessToken: authentication.accessToken,
     );
-    final userCredential =
-        await FirebaseAuth.instance.signInWithCredential(credential);
+    final userCredential = await FirebaseAuth.instance.signInWithCredential(
+      credential,
+    );
     return _toAccount(userCredential.user);
   }
 

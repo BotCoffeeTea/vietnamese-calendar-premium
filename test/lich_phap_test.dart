@@ -7,54 +7,58 @@ import 'package:vietnamese_calendar_premium/features/calendar/domain/vietnam_cal
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('kho lịch pháp: đủ 12 Trực, 28 Tú, sao và thần ngày có đủ trường', () async {
-    final catalog = await LichPhapCatalog.load();
-    expect(catalog.truc.length, 12);
-    expect(catalog.nhiThapBatTu.length, 28);
-    expect(catalog.thanNgay.length, 12);
-    expect(catalog.catStars.length, 22);
-    expect(catalog.hungStars.length, 20);
-    expect(catalog.sources, isNotEmpty);
+  test(
+    'kho lịch pháp: đủ 12 Trực, 28 Tú, sao và thần ngày có đủ trường',
+    () async {
+      final catalog = await LichPhapCatalog.load();
+      expect(catalog.truc.length, 12);
+      expect(catalog.nhiThapBatTu.length, 28);
+      expect(catalog.thanNgay.length, 12);
+      expect(catalog.catStars.length, 22);
+      expect(catalog.hungStars.length, 20);
+      expect(catalog.sources, isNotEmpty);
 
-    final ids = <String>{};
-    final allEntries = <LichPhapEntry>[
-      ...catalog.truc,
-      ...catalog.nhiThapBatTu,
-      ...catalog.catStars,
-      ...catalog.hungStars,
-      ...catalog.thanNgay,
-    ];
-    for (final entry in allEntries) {
-      expect(entry.id, isNotEmpty);
-      expect(ids.add(entry.id), isTrue, reason: 'ID trùng: ${entry.id}');
-      expect(entry.name, isNotEmpty, reason: entry.id);
-      expect(entry.hanViet, isNotEmpty, reason: entry.id);
-      expect(entry.meaning, isNotEmpty, reason: entry.id);
-      expect(entry.classification, isNotEmpty, reason: entry.id);
-      expect(entry.sourceIds, isNotEmpty, reason: entry.id);
-      for (final sourceId in entry.sourceIds) {
-        expect(
-          catalog.sourceById(sourceId),
-          isNotNull,
-          reason: '${entry.id} dẫn nguồn chưa khai báo: $sourceId',
-        );
+      final ids = <String>{};
+      final allEntries = <LichPhapEntry>[
+        ...catalog.truc,
+        ...catalog.nhiThapBatTu,
+        ...catalog.catStars,
+        ...catalog.hungStars,
+        ...catalog.thanNgay,
+      ];
+      for (final entry in allEntries) {
+        expect(entry.id, isNotEmpty);
+        expect(ids.add(entry.id), isTrue, reason: 'ID trùng: ${entry.id}');
+        expect(entry.name, isNotEmpty, reason: entry.id);
+        expect(entry.hanViet, isNotEmpty, reason: entry.id);
+        expect(entry.meaning, isNotEmpty, reason: entry.id);
+        expect(entry.classification, isNotEmpty, reason: entry.id);
+        expect(entry.sourceIds, isNotEmpty, reason: entry.id);
+        for (final sourceId in entry.sourceIds) {
+          expect(
+            catalog.sourceById(sourceId),
+            isNotNull,
+            reason: '${entry.id} dẫn nguồn chưa khai báo: $sourceId',
+          );
+        }
+        expect(entry.confidence, isNotEmpty, reason: entry.id);
+        expect(entry.license, isNotEmpty, reason: entry.id);
+        expect(entry.version, isNotEmpty, reason: entry.id);
+        if (entry.hasImplementedFormula) {
+          expect(
+            LichPhapEngine.knownFormulas,
+            contains(entry.formula),
+            reason: entry.id,
+          );
+          expect(
+            catalog.methodFor(entry.formula),
+            isNotEmpty,
+            reason: entry.id,
+          );
+        }
       }
-      expect(entry.confidence, isNotEmpty, reason: entry.id);
-      expect(entry.license, isNotEmpty, reason: entry.id);
-      expect(entry.version, isNotEmpty, reason: entry.id);
-      if (entry.hasImplementedFormula) {
-        expect(
-          LichPhapEngine.knownFormulas,
-          contains(entry.formula),
-          reason: entry.id,
-        );
-        expect(catalog.methodFor(entry.formula), isNotEmpty, reason: entry.id);
-      }
-    }
 
-    expect(
-      catalog.truc.map((entry) => entry.name).toList(),
-      <String>[
+      expect(catalog.truc.map((entry) => entry.name).toList(), <String>[
         'Kiến',
         'Trừ',
         'Mãn',
@@ -67,128 +71,125 @@ void main() {
         'Thu',
         'Khai',
         'Bế',
-      ],
-    );
-    expect(catalog.truc.first.hanViet, '建');
-    expect(catalog.truc.last.hanViet, '閉');
-    expect(catalog.trucCalculationMethod, contains('tiết khí'));
-    expect(catalog.trucVariantNotes, contains('tháng âm lịch'));
-  });
+      ]);
+      expect(catalog.truc.first.hanViet, '建');
+      expect(catalog.truc.last.hanViet, '閉');
+      expect(catalog.trucCalculationMethod, contains('tiết khí'));
+      expect(catalog.trucVariantNotes, contains('tháng âm lịch'));
+    },
+  );
 
-  test('Nhị Thập Bát Tú: thứ tự, Hán tự, phương vị và ngũ hành đầy đủ', () async {
-    final catalog = await LichPhapCatalog.load();
-    final tu = catalog.nhiThapBatTu;
-    for (var index = 0; index < tu.length; index++) {
-      expect(tu[index].order, index + 1, reason: tu[index].id);
-      expect(tu[index].direction, isNotNull, reason: tu[index].id);
-      expect(tu[index].element, isNotNull, reason: tu[index].id);
-      expect(tu[index].hasImplementedFormula, isFalse);
-    }
-    expect(tu.first.name, 'Giác Mộc Giao');
-    expect(tu.first.hanViet, '角木蛟');
-    expect(tu.first.direction, 'Đông');
-    expect(tu.first.element, 'Mộc');
-    expect(tu[11].hanViet, '危月燕');
-    expect(tu[11].direction, 'Bắc');
-    expect(tu[11].element, 'Nguyệt');
-    expect(tu.last.name, 'Chẩn Thủy Dẫn');
-    expect(tu.last.hanViet, '軫水蚓');
-    expect(tu.last.direction, 'Nam');
-    expect(tu.last.element, 'Thủy');
-    expect(tu.where((entry) => entry.direction == 'Đông').length, 7);
-    expect(tu.where((entry) => entry.direction == 'Bắc').length, 7);
-    expect(tu.where((entry) => entry.direction == 'Tây').length, 7);
-    expect(tu.where((entry) => entry.direction == 'Nam').length, 7);
-    expect(catalog.tuAnchorStatus, 'unverified');
-    expect(catalog.tuCalculationMethod, contains('28'));
-  });
+  test(
+    'Nhị Thập Bát Tú: thứ tự, Hán tự, phương vị và ngũ hành đầy đủ',
+    () async {
+      final catalog = await LichPhapCatalog.load();
+      final tu = catalog.nhiThapBatTu;
+      for (var index = 0; index < tu.length; index++) {
+        expect(tu[index].order, index + 1, reason: tu[index].id);
+        expect(tu[index].direction, isNotNull, reason: tu[index].id);
+        expect(tu[index].element, isNotNull, reason: tu[index].id);
+        expect(tu[index].hasImplementedFormula, isFalse);
+      }
+      expect(tu.first.name, 'Giác Mộc Giao');
+      expect(tu.first.hanViet, '角木蛟');
+      expect(tu.first.direction, 'Đông');
+      expect(tu.first.element, 'Mộc');
+      expect(tu[11].hanViet, '危月燕');
+      expect(tu[11].direction, 'Bắc');
+      expect(tu[11].element, 'Nguyệt');
+      expect(tu.last.name, 'Chẩn Thủy Dẫn');
+      expect(tu.last.hanViet, '軫水蚓');
+      expect(tu.last.direction, 'Nam');
+      expect(tu.last.element, 'Thủy');
+      expect(tu.where((entry) => entry.direction == 'Đông').length, 7);
+      expect(tu.where((entry) => entry.direction == 'Bắc').length, 7);
+      expect(tu.where((entry) => entry.direction == 'Tây').length, 7);
+      expect(tu.where((entry) => entry.direction == 'Nam').length, 7);
+      expect(catalog.tuAnchorStatus, 'unverified');
+      expect(catalog.tuCalculationMethod, contains('28'));
+    },
+  );
 
-  test('Trực theo tiết khí: tháng lệnh đổi theo tiết khí, không theo mùng Một', () {
-    int branchOf(int year, int month, int day) =>
-        VietnamCalendarEngine.monthBranchByTietKhi(
-          SolarDate(year: year, month: month, day: day),
+  test(
+    'Trực theo tiết khí: tháng lệnh đổi theo tiết khí, không theo mùng Một',
+    () {
+      int branchOf(int year, int month, int day) =>
+          VietnamCalendarEngine.monthBranchByTietKhi(
+            SolarDate(year: year, month: month, day: day),
+          );
+
+      // Giữa mỗi tháng lệnh (tránh ngày sát tiết khí vì thuật toán thiên văn
+      // gần đúng trong Calendar Engine có thể lệch ngày sát nửa đêm).
+      expect(branchOf(2024, 1, 1), 0); // tháng Tý (Đại Tuyết)
+      expect(branchOf(2024, 1, 15), 1); // tháng Sửu (Tiểu Hàn)
+      expect(branchOf(2024, 2, 10), 2); // tháng Dần (Lập Xuân)
+      expect(branchOf(2024, 3, 10), 3); // tháng Mão (Kinh Trập)
+      expect(branchOf(2024, 4, 10), 4); // tháng Thìn (Thanh Minh)
+      expect(branchOf(2024, 5, 10), 5); // tháng Tỵ (Lập Hạ)
+      expect(branchOf(2024, 6, 10), 6); // tháng Ngọ (Mang Chủng)
+      expect(branchOf(2024, 7, 10), 7); // tháng Mùi (Tiểu Thử)
+      expect(branchOf(2024, 8, 10), 8); // tháng Thân (Lập Thu)
+      expect(branchOf(2024, 9, 10), 9); // tháng Dậu (Bạch Lộ)
+      expect(branchOf(2024, 10, 10), 10); // tháng Tuất (Hàn Lộ)
+      expect(branchOf(2024, 11, 10), 11); // tháng Hợi (Lập Đông)
+      expect(branchOf(2024, 12, 10), 0); // tháng Tý (Đại Tuyết)
+
+      final almanac = VietnamCalendarEngine.almanacFor(
+        SolarDate(year: 2024, month: 2, day: 10),
+      );
+      expect(almanac.monthBranchByTietKhi, 'Dần');
+      expect(almanac.truc.name, 'Mãn');
+      expect(almanac.trucByLunarMonth, 'Mãn');
+      expect(almanac.trucDiffersFromLunarMonth, isFalse);
+
+      // 2024-02-04 là ngày Lập Xuân, còn tháng âm lịch mới là tháng Chạp:
+      // hai cách tính lệch nhau một Trực và ứng dụng ghi rõ khác biệt.
+      final lapXuan = VietnamCalendarEngine.almanacFor(
+        SolarDate(year: 2024, month: 2, day: 4),
+      );
+      expect(lapXuan.monthBranchByTietKhi, 'Dần');
+      expect(lapXuan.lunarDate.month, 12);
+      expect(lapXuan.truc.name, 'Thành');
+      expect(lapXuan.trucByLunarMonth, 'Thu');
+      expect(lapXuan.trucDiffersFromLunarMonth, isTrue);
+    },
+  );
+
+  test(
+    'Trực trong lịch vạn niên khớp với kho dữ liệu Trực theo tiết khí',
+    () async {
+      final catalog = await LichPhapCatalog.load();
+      var start = SolarDate(year: 2024, month: 1, day: 1);
+      for (var offset = 0; offset < 400; offset++) {
+        final date = SolarDate.fromDateTime(
+          DateTime(2024, 1, 1).add(Duration(days: offset)),
         );
-
-    // Giữa mỗi tháng lệnh (tránh ngày sát tiết khí vì thuật toán thiên văn
-    // gần đúng trong Calendar Engine có thể lệch ngày sát nửa đêm).
-    expect(branchOf(2024, 1, 1), 0); // tháng Tý (Đại Tuyết)
-    expect(branchOf(2024, 1, 15), 1); // tháng Sửu (Tiểu Hàn)
-    expect(branchOf(2024, 2, 10), 2); // tháng Dần (Lập Xuân)
-    expect(branchOf(2024, 3, 10), 3); // tháng Mão (Kinh Trập)
-    expect(branchOf(2024, 4, 10), 4); // tháng Thìn (Thanh Minh)
-    expect(branchOf(2024, 5, 10), 5); // tháng Tỵ (Lập Hạ)
-    expect(branchOf(2024, 6, 10), 6); // tháng Ngọ (Mang Chủng)
-    expect(branchOf(2024, 7, 10), 7); // tháng Mùi (Tiểu Thử)
-    expect(branchOf(2024, 8, 10), 8); // tháng Thân (Lập Thu)
-    expect(branchOf(2024, 9, 10), 9); // tháng Dậu (Bạch Lộ)
-    expect(branchOf(2024, 10, 10), 10); // tháng Tuất (Hàn Lộ)
-    expect(branchOf(2024, 11, 10), 11); // tháng Hợi (Lập Đông)
-    expect(branchOf(2024, 12, 10), 0); // tháng Tý (Đại Tuyết)
-
-    final almanac = VietnamCalendarEngine.almanacFor(
-      SolarDate(year: 2024, month: 2, day: 10),
-    );
-    expect(almanac.monthBranchByTietKhi, 'Dần');
-    expect(almanac.truc.name, 'Mãn');
-    expect(almanac.trucByLunarMonth, 'Mãn');
-    expect(almanac.trucDiffersFromLunarMonth, isFalse);
-
-    // 2024-02-04 là ngày Lập Xuân, còn tháng âm lịch mới là tháng Chạp:
-    // hai cách tính lệch nhau một Trực và ứng dụng ghi rõ khác biệt.
-    final lapXuan = VietnamCalendarEngine.almanacFor(
-      SolarDate(year: 2024, month: 2, day: 4),
-    );
-    expect(lapXuan.monthBranchByTietKhi, 'Dần');
-    expect(lapXuan.lunarDate.month, 12);
-    expect(lapXuan.truc.name, 'Thành');
-    expect(lapXuan.trucByLunarMonth, 'Thu');
-    expect(lapXuan.trucDiffersFromLunarMonth, isTrue);
-  });
-
-  test('Trực trong lịch vạn niên khớp với kho dữ liệu Trực theo tiết khí', () async {
-    final catalog = await LichPhapCatalog.load();
-    var start = SolarDate(year: 2024, month: 1, day: 1);
-    for (var offset = 0; offset < 400; offset++) {
-      final date = SolarDate.fromDateTime(
-        DateTime(2024, 1, 1).add(Duration(days: offset)),
-      );
-      final almanac = VietnamCalendarEngine.almanacFor(date);
-      final index = VietnamCalendarEngine.trucIndexByTietKhi(date);
-      final entry = catalog.trucAt(index)!;
-      expect(almanac.truc.name, entry.name, reason: '$date');
-      expect(almanac.truc.goodFor, entry.goodFor, reason: '$date');
-      expect(almanac.truc.avoid, entry.avoid, reason: '$date');
-      expect(
-        almanac.truc.isGood,
-        const <int>{0, 2, 3, 4, 8, 10}.contains(index),
-        reason: '$date',
-      );
-    }
-    start = SolarDate(year: 2024, month: 1, day: 1);
-    expect(start.year, 2024);
-  });
+        final almanac = VietnamCalendarEngine.almanacFor(date);
+        final index = VietnamCalendarEngine.trucIndexByTietKhi(date);
+        final entry = catalog.trucAt(index)!;
+        expect(almanac.truc.name, entry.name, reason: '$date');
+        expect(almanac.truc.goodFor, entry.goodFor, reason: '$date');
+        expect(almanac.truc.avoid, entry.avoid, reason: '$date');
+        expect(
+          almanac.truc.isGood,
+          const <int>{0, 2, 3, 4, 8, 10}.contains(index),
+          reason: '$date',
+        );
+      }
+      start = SolarDate(year: 2024, month: 1, day: 1);
+      expect(start.year, 2024);
+    },
+  );
 
   test('12 thần ngày hoàng đạo/hắc đạo theo tháng lệnh tiết khí', () async {
     final catalog = await LichPhapCatalog.load();
     // Tháng Dần (2): ngày Tý khởi Thanh Long.
-    expect(
-      LichPhapEngine.dayOfficerIndex(monthBranch: 2, dayChi: 0),
-      0,
-    );
-    expect(
-      LichPhapEngine.dayOfficerIndex(monthBranch: 2, dayChi: 4),
-      4,
-    );
+    expect(LichPhapEngine.dayOfficerIndex(monthBranch: 2, dayChi: 0), 0);
+    expect(LichPhapEngine.dayOfficerIndex(monthBranch: 2, dayChi: 4), 4);
     // Tháng Tý (0): ngày Thân khởi Thanh Long.
-    expect(
-      LichPhapEngine.dayOfficerIndex(monthBranch: 0, dayChi: 8),
-      0,
-    );
+    expect(LichPhapEngine.dayOfficerIndex(monthBranch: 0, dayChi: 8), 0);
     // Tháng Sửu (1): ngày Tuất khởi Thanh Long.
-    expect(
-      LichPhapEngine.dayOfficerIndex(monthBranch: 1, dayChi: 10),
-      0,
-    );
+    expect(LichPhapEngine.dayOfficerIndex(monthBranch: 1, dayChi: 10), 0);
     const hoangDao = <String>{
       'Thanh Long',
       'Minh Đường',
@@ -200,7 +201,10 @@ void main() {
     for (var index = 0; index < 12; index++) {
       final entry = catalog.thanNgayAt(index)!;
       expect(entry.order, index);
-      expect(hoangDao.contains(entry.name), LichPhapEngine.isHoangDaoIndex(index));
+      expect(
+        hoangDao.contains(entry.name),
+        LichPhapEngine.isHoangDaoIndex(index),
+      );
     }
 
     final first = LichPhapDayInfo.compute(
@@ -218,115 +222,128 @@ void main() {
     expect(second.isHoangDao, isFalse);
   });
 
-  test('sao tốt/xấu đã xác minh công thức: Nguyệt Phá, Tuế Phá, Tam Sát, Thiên Mã', () async {
-    final catalog = await LichPhapCatalog.load();
+  test(
+    'sao tốt/xấu đã xác minh công thức: Nguyệt Phá, Tuế Phá, Tam Sát, Thiên Mã',
+    () async {
+      final catalog = await LichPhapCatalog.load();
 
-    // 2024-02-11 là ngày Tỵ, tháng Dần, năm Thìn: Tam Sát của năm Thìn
-    // (Thân–Tý–Thìn) là Tỵ–Ngọ–Mùi.
-    final tamSat = LichPhapDayInfo.compute(
-      solar: SolarDate(year: 2024, month: 2, day: 11),
-      catalog: catalog,
-    );
-    expect(
-      tamSat.hungHits.map((entry) => entry.id),
-      contains('hung_tam_sat'),
-    );
-    expect(tamSat.catHits, isEmpty);
-
-    // 2024-02-16 là ngày Tuất, xung chi năm Thìn → Tuế Phá.
-    final tuePha = LichPhapDayInfo.compute(
-      solar: SolarDate(year: 2024, month: 2, day: 16),
-      catalog: catalog,
-    );
-    expect(
-      tuePha.hungHits.map((entry) => entry.id),
-      contains('hung_tue_pha'),
-    );
-
-    // 2024-02-14 là ngày Thân, xung chi tháng Dần → Nguyệt Phá; đồng thời là
-    // ngày Thiên Mã theo nhóm tam hợp của tháng Dần → có cả cát tinh và hung
-    // tinh trong ngày.
-    final conflict = LichPhapDayInfo.compute(
-      solar: SolarDate(year: 2024, month: 2, day: 14),
-      catalog: catalog,
-    );
-    expect(
-      conflict.hungHits.map((entry) => entry.id),
-      contains('hung_nguyet_pha'),
-    );
-    expect(
-      conflict.catHits.map((entry) => entry.id),
-      contains('cat_thien_ma'),
-    );
-
-    final purpose = conflict.purposes
-        .firstWhere((evaluation) => evaluation.purpose.id == 'xuat_hanh');
-    expect(purpose.verdict, 'xung_dot');
-    expect(
-      purpose.factors.map((factor) => factor.kind).toSet(),
-      <LichPhapFactorKind>{
-        LichPhapFactorKind.positive,
-        LichPhapFactorKind.negative,
-      },
-    );
-    expect(
-      purpose.factors.any((factor) => factor.layer == 'Cát tinh'),
-      isTrue,
-    );
-    expect(
-      purpose.factors.any((factor) => factor.layer == 'Hung tinh'),
-      isTrue,
-    );
-    expect(purpose.priorityRule, contains('Không cộng điểm'));
-    for (final factor in purpose.factors) {
-      expect(factor.sourceIds, isNotEmpty);
-      expect(factor.ruleSummary, isNotEmpty);
-    }
-
-    // Ngày hoàng đạo, Trực Mãn: không có yếu tố kỵ cho cưới hỏi.
-    final goodDay = LichPhapDayInfo.compute(
-      solar: SolarDate(year: 2024, month: 2, day: 10),
-      catalog: catalog,
-    );
-    expect(goodDay.catHits, isEmpty);
-    expect(goodDay.hungHits, isEmpty);
-    final marriage = goodDay.purposes
-        .firstWhere((evaluation) => evaluation.purpose.id == 'cuoi_hoi');
-    expect(marriage.verdict, 'thuan_loi');
-    expect(marriage.factors, isNotEmpty);
-  });
-
-  test('đánh giá theo mục đích: đủ 9 mục đích, không có điểm tổng hợp', () async {
-    final catalog = await LichPhapCatalog.load();
-    final day = LichPhapDayInfo.compute(
-      solar: SolarDate(year: 2024, month: 2, day: 14),
-      catalog: catalog,
-    );
-    expect(
-      day.purposes.map((evaluation) => evaluation.purpose.id).toList(),
-      <String>[
-        'cuoi_hoi',
-        'khai_truong',
-        'dong_tho',
-        'nhap_trach',
-        'xuat_hanh',
-        'an_tang',
-        'cau_an',
-        'ky_ket',
-        'giao_dich',
-      ],
-    );
-    for (final evaluation in day.purposes) {
-      expect(
-        <String>['thuan_loi', 'co_yeu_to_ky', 'xung_dot', 'khong_co_yeu_to'],
-        contains(evaluation.verdict),
+      // 2024-02-11 là ngày Tỵ, tháng Dần, năm Thìn: Tam Sát của năm Thìn
+      // (Thân–Tý–Thìn) là Tỵ–Ngọ–Mùi.
+      final tamSat = LichPhapDayInfo.compute(
+        solar: SolarDate(year: 2024, month: 2, day: 11),
+        catalog: catalog,
       );
-      expect(evaluation.verdictLabel, isNotEmpty);
-      expect(evaluation.priorityRule.toLowerCase(), contains('không cộng điểm'));
-    }
-    // Tú chưa được tính vì chưa xác minh mốc chu kỳ 28 ngày.
-    expect(day.tuComputed, isFalse);
-    expect(catalog.catStars.where((e) => e.hasImplementedFormula).length, 1);
-    expect(catalog.hungStars.where((e) => e.hasImplementedFormula).length, 3);
-  });
+      expect(
+        tamSat.hungHits.map((entry) => entry.id),
+        contains('hung_tam_sat'),
+      );
+      expect(tamSat.catHits, isEmpty);
+
+      // 2024-02-16 là ngày Tuất, xung chi năm Thìn → Tuế Phá.
+      final tuePha = LichPhapDayInfo.compute(
+        solar: SolarDate(year: 2024, month: 2, day: 16),
+        catalog: catalog,
+      );
+      expect(
+        tuePha.hungHits.map((entry) => entry.id),
+        contains('hung_tue_pha'),
+      );
+
+      // 2024-02-14 là ngày Thân, xung chi tháng Dần → Nguyệt Phá; đồng thời là
+      // ngày Thiên Mã theo nhóm tam hợp của tháng Dần → có cả cát tinh và hung
+      // tinh trong ngày.
+      final conflict = LichPhapDayInfo.compute(
+        solar: SolarDate(year: 2024, month: 2, day: 14),
+        catalog: catalog,
+      );
+      expect(
+        conflict.hungHits.map((entry) => entry.id),
+        contains('hung_nguyet_pha'),
+      );
+      expect(
+        conflict.catHits.map((entry) => entry.id),
+        contains('cat_thien_ma'),
+      );
+
+      final purpose = conflict.purposes.firstWhere(
+        (evaluation) => evaluation.purpose.id == 'xuat_hanh',
+      );
+      expect(purpose.verdict, 'xung_dot');
+      expect(
+        purpose.factors.map((factor) => factor.kind).toSet(),
+        <LichPhapFactorKind>{
+          LichPhapFactorKind.positive,
+          LichPhapFactorKind.negative,
+        },
+      );
+      expect(
+        purpose.factors.any((factor) => factor.layer == 'Cát tinh'),
+        isTrue,
+      );
+      expect(
+        purpose.factors.any((factor) => factor.layer == 'Hung tinh'),
+        isTrue,
+      );
+      expect(purpose.priorityRule, contains('Không cộng điểm'));
+      for (final factor in purpose.factors) {
+        expect(factor.sourceIds, isNotEmpty);
+        expect(factor.ruleSummary, isNotEmpty);
+      }
+
+      // Ngày hoàng đạo, Trực Mãn: không có yếu tố kỵ cho cưới hỏi.
+      final goodDay = LichPhapDayInfo.compute(
+        solar: SolarDate(year: 2024, month: 2, day: 10),
+        catalog: catalog,
+      );
+      expect(goodDay.catHits, isEmpty);
+      expect(goodDay.hungHits, isEmpty);
+      final marriage = goodDay.purposes.firstWhere(
+        (evaluation) => evaluation.purpose.id == 'cuoi_hoi',
+      );
+      expect(marriage.verdict, 'thuan_loi');
+      expect(marriage.factors, isNotEmpty);
+    },
+  );
+
+  test(
+    'đánh giá theo mục đích: đủ 9 mục đích, không có điểm tổng hợp',
+    () async {
+      final catalog = await LichPhapCatalog.load();
+      final day = LichPhapDayInfo.compute(
+        solar: SolarDate(year: 2024, month: 2, day: 14),
+        catalog: catalog,
+      );
+      expect(
+        day.purposes.map((evaluation) => evaluation.purpose.id).toList(),
+        <String>[
+          'cuoi_hoi',
+          'khai_truong',
+          'dong_tho',
+          'nhap_trach',
+          'xuat_hanh',
+          'an_tang',
+          'cau_an',
+          'ky_ket',
+          'giao_dich',
+        ],
+      );
+      for (final evaluation in day.purposes) {
+        expect(<String>[
+          'thuan_loi',
+          'co_yeu_to_ky',
+          'xung_dot',
+          'khong_co_yeu_to',
+        ], contains(evaluation.verdict));
+        expect(evaluation.verdictLabel, isNotEmpty);
+        expect(
+          evaluation.priorityRule.toLowerCase(),
+          contains('không cộng điểm'),
+        );
+      }
+      // Tú chưa được tính vì chưa xác minh mốc chu kỳ 28 ngày.
+      expect(day.tuComputed, isFalse);
+      expect(catalog.catStars.where((e) => e.hasImplementedFormula).length, 1);
+      expect(catalog.hungStars.where((e) => e.hasImplementedFormula).length, 3);
+    },
+  );
 }

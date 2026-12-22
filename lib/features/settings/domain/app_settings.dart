@@ -64,17 +64,17 @@ class AppSettings {
         (value) => value.name == json['themeMode'],
         orElse: () => ThemeMode.system,
       ),
-      fontScale: ((json['fontScale'] as num?)?.toDouble() ?? 1.0)
-          .clamp(0.85, 1.4)
-          .toDouble(),
+      fontScale:
+          ((json['fontScale'] as num?)?.toDouble() ?? 1.0)
+              .clamp(0.85, 1.4)
+              .toDouble(),
       notificationsEnabled: (json['notificationsEnabled'] as bool?) ?? true,
       weatherEnabled: (json['weatherEnabled'] as bool?) ?? true,
       weatherAutoLocation: (json['weatherAutoLocation'] as bool?) ?? false,
       weatherLatitude: (json['weatherLatitude'] as num?)?.toDouble() ?? 21.0278,
       weatherLongitude:
           (json['weatherLongitude'] as num?)?.toDouble() ?? 105.8342,
-      weatherLocationName:
-          (json['weatherLocationName'] as String?) ?? 'Hà Nội',
+      weatherLocationName: (json['weatherLocationName'] as String?) ?? 'Hà Nội',
     );
   }
 }

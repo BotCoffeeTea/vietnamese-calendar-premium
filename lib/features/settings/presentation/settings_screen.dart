@@ -24,277 +24,318 @@ class SettingsScreen extends ConsumerWidget {
       body: SafeArea(
         child: settingsAsync.when(
           loading: () => const LoadingView(label: 'Đang tải cài đặt…'),
-          error: (error, _) => ErrorView(
-            message: 'Không tải được cài đặt: $error',
-            onRetry: () => ref.invalidate(settingsProvider),
-          ),
-          data: (settings) => ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 36),
-            children: [
-              const SectionTitle(
-                title: 'Giao diện',
-                subtitle: 'Áp dụng cho toàn bộ ứng dụng',
+          error:
+              (error, _) => ErrorView(
+                message: 'Không tải được cài đặt: $error',
+                onRetry: () => ref.invalidate(settingsProvider),
               ),
-              const SizedBox(height: 10),
-              SurfaceCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Chế độ màu', style: Theme.of(context).textTheme.titleMedium),
-                    const SizedBox(height: 10),
-                    SegmentedButton<ThemeMode>(
-                      showSelectedIcon: false,
-                      segments: const <ButtonSegment<ThemeMode>>[
-                        ButtonSegment<ThemeMode>(
-                          value: ThemeMode.system,
-                          label: Text('Theo máy'),
+          data:
+              (settings) => ListView(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 36),
+                children: [
+                  const SectionTitle(
+                    title: 'Giao diện',
+                    subtitle: 'Áp dụng cho toàn bộ ứng dụng',
+                  ),
+                  const SizedBox(height: 10),
+                  SurfaceCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Chế độ màu',
+                          style: Theme.of(context).textTheme.titleMedium,
                         ),
-                        ButtonSegment<ThemeMode>(
-                          value: ThemeMode.light,
-                          label: Text('Sáng'),
-                        ),
-                        ButtonSegment<ThemeMode>(
-                          value: ThemeMode.dark,
-                          label: Text('Tối'),
+                        const SizedBox(height: 10),
+                        SegmentedButton<ThemeMode>(
+                          showSelectedIcon: false,
+                          segments: const <ButtonSegment<ThemeMode>>[
+                            ButtonSegment<ThemeMode>(
+                              value: ThemeMode.system,
+                              label: Text('Theo máy'),
+                            ),
+                            ButtonSegment<ThemeMode>(
+                              value: ThemeMode.light,
+                              label: Text('Sáng'),
+                            ),
+                            ButtonSegment<ThemeMode>(
+                              value: ThemeMode.dark,
+                              label: Text('Tối'),
+                            ),
+                          ],
+                          selected: <ThemeMode>{settings.themeMode},
+                          onSelectionChanged: (values) {
+                            _update(
+                              ref,
+                              settings.copyWith(themeMode: values.first),
+                            );
+                          },
                         ),
                       ],
-                      selected: <ThemeMode>{settings.themeMode},
-                      onSelectionChanged: (values) {
-                        _update(
-                          ref,
-                          settings.copyWith(themeMode: values.first),
-                        );
-                      },
                     ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              SurfaceCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+                  ),
+                  const SizedBox(height: 12),
+                  SurfaceCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          child: Text(
-                            'Cỡ chữ',
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Cỡ chữ',
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
+                            ),
+                            Text(
+                              '${(settings.fontScale * 100).round()}%',
+                              style: Theme.of(context).textTheme.labelLarge,
+                            ),
+                          ],
+                        ),
+                        Slider(
+                          value: settings.fontScale,
+                          min: 0.85,
+                          max: 1.4,
+                          divisions: 11,
+                          label: '${(settings.fontScale * 100).round()}%',
+                          onChanged: (value) {
+                            _update(ref, settings.copyWith(fontScale: value));
+                          },
                         ),
                         Text(
-                          '${(settings.fontScale * 100).round()}%',
-                          style: Theme.of(context).textTheme.labelLarge,
+                          'Hỗ trợ đọc dễ hơn trên màn hình nhỏ. Một số bố cục có thể '
+                          'tự điều chỉnh để tránh tràn chữ.',
+                          style: Theme.of(
+                            context,
+                          ).textTheme.bodySmall?.copyWith(
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
                         ),
                       ],
                     ),
-                    Slider(
-                      value: settings.fontScale,
-                      min: 0.85,
-                      max: 1.4,
-                      divisions: 11,
-                      label: '${(settings.fontScale * 100).round()}%',
-                      onChanged: (value) {
-                        _update(ref, settings.copyWith(fontScale: value));
-                      },
+                  ),
+                  const SizedBox(height: 22),
+                  const SectionTitle(
+                    title: 'Thông báo & nhắc lịch',
+                    subtitle: 'Nhắc theo sự kiện đã tạo',
+                  ),
+                  const SizedBox(height: 10),
+                  SurfaceCard(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
                     ),
-                    Text(
-                      'Hỗ trợ đọc dễ hơn trên màn hình nhỏ. Một số bố cục có thể '
-                      'tự điều chỉnh để tránh tràn chữ.',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    child: Column(
+                      children: [
+                        SwitchListTile.adaptive(
+                          title: const Text('Bật thông báo nhắc lịch'),
+                          subtitle: const Text(
+                            'Nhắc sinh nhật, ngày giỗ và sự kiện',
                           ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 22),
-              const SectionTitle(
-                title: 'Thông báo & nhắc lịch',
-                subtitle: 'Nhắc theo sự kiện đã tạo',
-              ),
-              const SizedBox(height: 10),
-              SurfaceCard(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                child: Column(
-                  children: [
-                    SwitchListTile.adaptive(
-                      title: const Text('Bật thông báo nhắc lịch'),
-                      subtitle: const Text('Nhắc sinh nhật, ngày giỗ và sự kiện'),
-                      value: settings.notificationsEnabled,
-                      onChanged: (value) =>
-                          _toggleNotifications(context, ref, settings, value),
-                    ),
-                    const Divider(),
-                    ListTile(
-                      leading: const Icon(Icons.sync_rounded),
-                      title: const Text('Đồng bộ lại nhắc lịch'),
-                      subtitle: const Text('Lập lại lịch nhắc cho lần sự kiện tới'),
-                      onTap: () => _reschedule(ref, settings),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 22),
-              const SectionTitle(
-                title: 'Thời tiết',
-                subtitle: 'Open-Meteo miễn phí, không cần API key',
-              ),
-              const SizedBox(height: 10),
-              SurfaceCard(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                child: Column(
-                  children: [
-                    SwitchListTile.adaptive(
-                      title: const Text('Hiển thị thời tiết'),
-                      subtitle: const Text('Tắt hoàn toàn nếu không muốn dùng'),
-                      value: settings.weatherEnabled,
-                      onChanged: (value) {
-                        _update(ref, settings.copyWith(weatherEnabled: value));
-                        ref.invalidate(weatherProvider);
-                      },
-                    ),
-                    const Divider(),
-                    ListTile(
-                      leading: const Icon(Icons.location_on_outlined),
-                      title: Text(settings.weatherLocationName),
-                      subtitle: Text(
-                        '${settings.weatherLatitude.toStringAsFixed(3)}, '
-                        '${settings.weatherLongitude.toStringAsFixed(3)}',
-                      ),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: settings.weatherEnabled
-                          ? () => _pickLocation(context, ref, settings)
-                          : null,
-                    ),
-                    SwitchListTile.adaptive(
-                      title: const Text('Dùng vị trí hiện tại'),
-                      subtitle: const Text(
-                        'Cần quyền vị trí khi bạn cho phép; có thể tắt bất cứ lúc nào',
-                      ),
-                      value: settings.weatherAutoLocation,
-                      onChanged: settings.weatherEnabled
-                          ? (value) => _toggleAutoLocation(
+                          value: settings.notificationsEnabled,
+                          onChanged:
+                              (value) => _toggleNotifications(
                                 context,
                                 ref,
                                 settings,
                                 value,
-                              )
-                          : null,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 22),
-              const SectionTitle(
-                title: 'Dữ liệu & quyền riêng tư',
-                subtitle: 'Dữ liệu cá nhân lưu trên thiết bị',
-              ),
-              const SizedBox(height: 10),
-              SurfaceCard(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                child: Column(
-                  children: [
-                    ListTile(
-                      leading: const Icon(Icons.backup_outlined),
-                      title: const Text('Sao lưu & khôi phục'),
-                      subtitle: const Text('Xuất JSON, sao lưu mã hóa, kiểm tra toàn vẹn'),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () {
-                        Navigator.of(context).push<void>(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const BackupScreen(),
+                              ),
+                        ),
+                        const Divider(),
+                        ListTile(
+                          leading: const Icon(Icons.sync_rounded),
+                          title: const Text('Đồng bộ lại nhắc lịch'),
+                          subtitle: const Text(
+                            'Lập lại lịch nhắc cho lần sự kiện tới',
                           ),
-                        );
-                      },
+                          onTap: () => _reschedule(ref, settings),
+                        ),
+                      ],
                     ),
-                    const Divider(),
-                    const ListTile(
-                      leading: Icon(Icons.privacy_tip_outlined),
-                      title: Text('Quyền riêng tư'),
-                      subtitle: Text(
-                        'Không yêu cầu email hoặc số điện thoại. Dữ liệu sự kiện, '
-                        'ghi chú và thư viện yêu thích nằm trong SQLite trên máy. '
-                        'Không tự động gửi lên Internet.',
-                      ),
+                  ),
+                  const SizedBox(height: 22),
+                  const SectionTitle(
+                    title: 'Thời tiết',
+                    subtitle: 'Open-Meteo miễn phí, không cần API key',
+                  ),
+                  const SizedBox(height: 10),
+                  SurfaceCard(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
                     ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 22),
-              const SectionTitle(
-                title: 'Thiết bị & đồng bộ',
-                subtitle: 'Mã hóa đầu cuối tùy chọn, không cần tài khoản',
-              ),
-              const SizedBox(height: 10),
-              SurfaceCard(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                child: Column(
-                  children: [
-                    ListTile(
-                      leading: const Icon(Icons.cloud_outlined),
-                      title: const Text('Đồng bộ Firebase (Google)'),
-                      subtitle: const Text(
-                        'Đăng nhập Google tùy chọn, Firestore mã hóa đầu cuối',
-                      ),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () {
-                        Navigator.of(context).push<void>(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const FirebaseSyncScreen(),
+                    child: Column(
+                      children: [
+                        SwitchListTile.adaptive(
+                          title: const Text('Hiển thị thời tiết'),
+                          subtitle: const Text(
+                            'Tắt hoàn toàn nếu không muốn dùng',
                           ),
-                        );
-                      },
-                    ),
-                    const Divider(),
-                    ListTile(
-                      leading: const Icon(Icons.devices_outlined),
-                      title: const Text('Đồng bộ E2EE'),
-                      subtitle: const Text(
-                        'Máy chủ Cloudflare cũ: mã liên kết thiết bị và khóa khôi phục',
-                      ),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () {
-                        Navigator.of(context).push<void>(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const SyncScreen(),
+                          value: settings.weatherEnabled,
+                          onChanged: (value) {
+                            _update(
+                              ref,
+                              settings.copyWith(weatherEnabled: value),
+                            );
+                            ref.invalidate(weatherProvider);
+                          },
+                        ),
+                        const Divider(),
+                        ListTile(
+                          leading: const Icon(Icons.location_on_outlined),
+                          title: Text(settings.weatherLocationName),
+                          subtitle: Text(
+                            '${settings.weatherLatitude.toStringAsFixed(3)}, '
+                            '${settings.weatherLongitude.toStringAsFixed(3)}',
                           ),
-                        );
-                      },
+                          trailing: const Icon(Icons.chevron_right_rounded),
+                          onTap:
+                              settings.weatherEnabled
+                                  ? () => _pickLocation(context, ref, settings)
+                                  : null,
+                        ),
+                        SwitchListTile.adaptive(
+                          title: const Text('Dùng vị trí hiện tại'),
+                          subtitle: const Text(
+                            'Cần quyền vị trí khi bạn cho phép; có thể tắt bất cứ lúc nào',
+                          ),
+                          value: settings.weatherAutoLocation,
+                          onChanged:
+                              settings.weatherEnabled
+                                  ? (value) => _toggleAutoLocation(
+                                    context,
+                                    ref,
+                                    settings,
+                                    value,
+                                  )
+                                  : null,
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 22),
+                  const SectionTitle(
+                    title: 'Dữ liệu & quyền riêng tư',
+                    subtitle: 'Dữ liệu cá nhân lưu trên thiết bị',
+                  ),
+                  const SizedBox(height: 10),
+                  SurfaceCard(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    child: Column(
+                      children: [
+                        ListTile(
+                          leading: const Icon(Icons.backup_outlined),
+                          title: const Text('Sao lưu & khôi phục'),
+                          subtitle: const Text(
+                            'Xuất JSON, sao lưu mã hóa, kiểm tra toàn vẹn',
+                          ),
+                          trailing: const Icon(Icons.chevron_right_rounded),
+                          onTap: () {
+                            Navigator.of(context).push<void>(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const BackupScreen(),
+                              ),
+                            );
+                          },
+                        ),
+                        const Divider(),
+                        const ListTile(
+                          leading: Icon(Icons.privacy_tip_outlined),
+                          title: Text('Quyền riêng tư'),
+                          subtitle: Text(
+                            'Không yêu cầu email hoặc số điện thoại. Dữ liệu sự kiện, '
+                            'ghi chú và thư viện yêu thích nằm trong SQLite trên máy. '
+                            'Không tự động gửi lên Internet.',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+                  const SectionTitle(
+                    title: 'Thiết bị & đồng bộ',
+                    subtitle: 'Mã hóa đầu cuối tùy chọn, không cần tài khoản',
+                  ),
+                  const SizedBox(height: 10),
+                  SurfaceCard(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    child: Column(
+                      children: [
+                        ListTile(
+                          leading: const Icon(Icons.cloud_outlined),
+                          title: const Text('Đồng bộ Firebase (Google)'),
+                          subtitle: const Text(
+                            'Đăng nhập Google tùy chọn, Firestore mã hóa đầu cuối',
+                          ),
+                          trailing: const Icon(Icons.chevron_right_rounded),
+                          onTap: () {
+                            Navigator.of(context).push<void>(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const FirebaseSyncScreen(),
+                              ),
+                            );
+                          },
+                        ),
+                        const Divider(),
+                        ListTile(
+                          leading: const Icon(Icons.devices_outlined),
+                          title: const Text('Đồng bộ E2EE'),
+                          subtitle: const Text(
+                            'Máy chủ Cloudflare cũ: mã liên kết thiết bị và khóa khôi phục',
+                          ),
+                          trailing: const Icon(Icons.chevron_right_rounded),
+                          onTap: () {
+                            Navigator.of(context).push<void>(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const SyncScreen(),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+                  const SectionTitle(title: 'Giới thiệu'),
+                  const SizedBox(height: 10),
+                  SurfaceCard(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    child: Column(
+                      children: [
+                        ListTile(
+                          leading: const Icon(Icons.info_outline_rounded),
+                          title: const Text('Về Lịch Việt Nam Premium'),
+                          subtitle: const Text('Phiên bản 1.0.0'),
+                          onTap: () => _showAbout(context),
+                        ),
+                        const Divider(),
+                        ListTile(
+                          leading: const Icon(Icons.description_outlined),
+                          title: const Text('Giấy phép mã nguồn mở'),
+                          onTap: () {
+                            showLicensePage(
+                              context: context,
+                              applicationName: 'Lịch Việt Nam Premium',
+                              applicationVersion: '1.0.0',
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 22),
-              const SectionTitle(title: 'Giới thiệu'),
-              const SizedBox(height: 10),
-              SurfaceCard(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                child: Column(
-                  children: [
-                    ListTile(
-                      leading: const Icon(Icons.info_outline_rounded),
-                      title: const Text('Về Lịch Việt Nam Premium'),
-                      subtitle: const Text('Phiên bản 1.0.0'),
-                      onTap: () => _showAbout(context),
-                    ),
-                    const Divider(),
-                    ListTile(
-                      leading: const Icon(Icons.description_outlined),
-                      title: const Text('Giấy phép mã nguồn mở'),
-                      onTap: () {
-                        showLicensePage(
-                          context: context,
-                          applicationName: 'Lịch Việt Nam Premium',
-                          applicationVersion: '1.0.0',
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );
@@ -343,9 +384,9 @@ class SettingsScreen extends ConsumerWidget {
   }
 
   Future<void> _reschedule(WidgetRef ref, AppSettings settings) async {
-    await ref.read(reminderSchedulerProvider).syncAll(
-          enabled: settings.notificationsEnabled,
-        );
+    await ref
+        .read(reminderSchedulerProvider)
+        .syncAll(enabled: settings.notificationsEnabled);
     if (settings.notificationsEnabled) {
       await NotificationService.requestPermission();
     }
@@ -398,9 +439,9 @@ class SettingsScreen extends ConsumerWidget {
       ref.invalidate(weatherProvider);
     } catch (error) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('$error')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('$error')));
       }
     }
   }

@@ -16,8 +16,7 @@ class PrayerDetailScreen extends ConsumerStatefulWidget {
   final PrayerArticle article;
 
   @override
-  ConsumerState<PrayerDetailScreen> createState() =>
-      _PrayerDetailScreenState();
+  ConsumerState<PrayerDetailScreen> createState() => _PrayerDetailScreenState();
 }
 
 class _PrayerDetailScreenState extends ConsumerState<PrayerDetailScreen> {
@@ -57,7 +56,8 @@ class _PrayerDetailScreenState extends ConsumerState<PrayerDetailScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final personal = ref.watch(personalPrayerArticlesProvider).valueOrNull ??
+    final personal =
+        ref.watch(personalPrayerArticlesProvider).valueOrNull ??
         const <PrayerArticle>[];
 
     var article = widget.article;
@@ -90,13 +90,19 @@ class _PrayerDetailScreenState extends ConsumerState<PrayerDetailScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(article.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: Text(
+          article.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
           IconButton(
             tooltip: isFavorite ? 'Bỏ yêu thích' : 'Yêu thích',
             onPressed: _toggleFavorite,
             icon: Icon(
-              isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+              isFavorite
+                  ? Icons.favorite_rounded
+                  : Icons.favorite_border_rounded,
             ),
           ),
           IconButton(
@@ -118,12 +124,7 @@ class _PrayerDetailScreenState extends ConsumerState<PrayerDetailScreen> {
       body: SafeArea(
         child: ListView(
           controller: _scrollController,
-          padding: EdgeInsets.fromLTRB(
-            20,
-            8,
-            20,
-            _focusMode ? 48 : 32,
-          ),
+          padding: EdgeInsets.fromLTRB(20, 8, 20, _focusMode ? 48 : 32),
           children: [
             if (!_focusMode) ...[
               Wrap(
@@ -200,16 +201,18 @@ class _PrayerDetailScreenState extends ConsumerState<PrayerDetailScreen> {
               children: [
                 IconButton.outlined(
                   tooltip: 'Giảm cỡ chữ',
-                  onPressed: _fontSize > 14
-                      ? () => setState(() => _fontSize -= 1)
-                      : null,
+                  onPressed:
+                      _fontSize > 14
+                          ? () => setState(() => _fontSize -= 1)
+                          : null,
                   icon: const Icon(Icons.text_decrease_rounded),
                 ),
                 IconButton.outlined(
                   tooltip: 'Tăng cỡ chữ',
-                  onPressed: _fontSize < 28
-                      ? () => setState(() => _fontSize += 1)
-                      : null,
+                  onPressed:
+                      _fontSize < 28
+                          ? () => setState(() => _fontSize += 1)
+                          : null,
                   icon: const Icon(Icons.text_increase_rounded),
                 ),
                 FilledButton.tonalIcon(
@@ -360,9 +363,7 @@ class _PrayerDetailScreenState extends ConsumerState<PrayerDetailScreen> {
   ) async {
     final base = personalCopy ?? article;
     await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => PrayerEditorScreen(base: base),
-      ),
+      MaterialPageRoute<void>(builder: (_) => PrayerEditorScreen(base: base)),
     );
     if (!mounted) return;
     ref.invalidate(personalPrayerArticlesProvider);
@@ -371,28 +372,27 @@ class _PrayerDetailScreenState extends ConsumerState<PrayerDetailScreen> {
   Future<void> _confirmDelete(PrayerArticle article) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Xóa bài riêng?'),
-        content: Text(
-          'Bài riêng “${article.title}” sẽ được xóa khỏi thiết bị này. '
-          'Bài gốc trong thư viện không bị ảnh hưởng.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Hủy'),
+      builder:
+          (dialogContext) => AlertDialog(
+            title: const Text('Xóa bài riêng?'),
+            content: Text(
+              'Bài riêng “${article.title}” sẽ được xóa khỏi thiết bị này. '
+              'Bài gốc trong thư viện không bị ảnh hưởng.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Hủy'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('Xóa'),
+              ),
+            ],
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Xóa'),
-          ),
-        ],
-      ),
     );
     if (confirmed != true) return;
-    await ref
-        .read(prayerRepositoryProvider)
-        .deletePersonalArticle(article.id);
+    await ref.read(prayerRepositoryProvider).deletePersonalArticle(article.id);
     ref.invalidate(personalPrayerArticlesProvider);
     if (!mounted) return;
     Navigator.of(context).pop();
@@ -530,17 +530,19 @@ class _PersonalStatusCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final isPersonal = article.isPersonal;
-    final title = isPersonal
-        ? 'Bài riêng của bạn'
-        : personalCopy != null
+    final title =
+        isPersonal
+            ? 'Bài riêng của bạn'
+            : personalCopy != null
             ? 'Bản riêng của bạn'
             : 'Lưu bản riêng';
-    final message = isPersonal
-        ? article.basedOnId != null
-            ? 'Bản chỉnh sửa riêng lưu trên thiết bị này; nguồn và trạng thái '
-                'quyền giữ theo bài gốc.'
-            : 'Bài do bạn tự soạn, lưu trên thiết bị này.'
-        : personalCopy != null
+    final message =
+        isPersonal
+            ? article.basedOnId != null
+                ? 'Bản chỉnh sửa riêng lưu trên thiết bị này; nguồn và trạng thái '
+                    'quyền giữ theo bài gốc.'
+                : 'Bài do bạn tự soạn, lưu trên thiết bị này.'
+            : personalCopy != null
             ? 'Bạn đã lưu một bản chỉnh sửa riêng cho bài này; bài gốc không '
                 'bị thay đổi.'
             : 'Bạn có thể chỉnh sửa bài này và lưu thành bài riêng trên thiết '
@@ -599,17 +601,16 @@ class _MetaChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: emphasized
-            ? scheme.primaryContainer
-            : scheme.secondaryContainer,
+        color: emphasized ? scheme.primaryContainer : scheme.secondaryContainer,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         label,
         style: theme.textTheme.labelSmall?.copyWith(
-          color: emphasized
-              ? scheme.onPrimaryContainer
-              : scheme.onSecondaryContainer,
+          color:
+              emphasized
+                  ? scheme.onPrimaryContainer
+                  : scheme.onSecondaryContainer,
           fontWeight: FontWeight.w600,
         ),
       ),

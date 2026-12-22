@@ -39,9 +39,7 @@ List<int> _randomBytes(Random random, int length) {
 
 /// Sinh khóa khôi phục 160-bit ngẫu nhiên từ CSPRNG (32 ký tự base32).
 String generateFirebaseRecoveryKey(Random random) {
-  return _encodeBase32(
-    _randomBytes(random, firebaseRecoveryKeyRandomBytes),
-  );
+  return _encodeBase32(_randomBytes(random, firebaseRecoveryKeyRandomBytes));
 }
 
 /// Hiển thị khóa khôi phục thành từng nhóm 4 ký tự, ngăn cách bằng dấu `-`.
@@ -49,10 +47,7 @@ String formatFirebaseRecoveryKey(String code) {
   final groups = <String>[];
   for (var index = 0; index < code.length; index += 4) {
     groups.add(
-      code.substring(
-        index,
-        index + 4 > code.length ? code.length : index + 4,
-      ),
+      code.substring(index, index + 4 > code.length ? code.length : index + 4),
     );
   }
   return groups.join('-');
@@ -89,9 +84,7 @@ String normalizeFirebaseLinkCode(String code) {
 /// Băm mã liên kết cùng linkId để không lưu plaintext mã trên Firestore.
 String hashFirebaseLinkCode(String linkId, String normalizedCode) {
   return crypto.sha256
-      .convert(
-        utf8.encode('lichviet-firebase-link-v1|$linkId|$normalizedCode'),
-      )
+      .convert(utf8.encode('lichviet-firebase-link-v1|$linkId|$normalizedCode'))
       .toString();
 }
 
@@ -113,7 +106,7 @@ String firebaseLinkApprovalMessage({
 /// khóa vault nằm trong tài liệu vault.
 class RecoveryKeyEnvelopeCodec {
   RecoveryKeyEnvelopeCodec({Random? random})
-      : _random = random ?? Random.secure();
+    : _random = random ?? Random.secure();
 
   final Random _random;
 

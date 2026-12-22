@@ -11,10 +11,7 @@ import '../domain/firebase_sync_models.dart';
 /// Không chặn khởi động ứng dụng; khi chưa đăng nhập hoặc chưa cấu hình
 /// Firebase thì không làm gì.
 class FirebaseSyncAutoSync extends ConsumerStatefulWidget {
-  const FirebaseSyncAutoSync({
-    super.key,
-    required this.child,
-  });
+  const FirebaseSyncAutoSync({super.key, required this.child});
 
   final Widget child;
 
@@ -81,10 +78,7 @@ class _FirebaseSyncAutoSyncState extends ConsumerState<FirebaseSyncAutoSync>
     }
     final index = _retryStep.clamp(0, _retrySeconds.length - 1);
     _retryStep += 1;
-    _retryTimer = Timer(
-      Duration(seconds: _retrySeconds[index]),
-      _autoSync,
-    );
+    _retryTimer = Timer(Duration(seconds: _retrySeconds[index]), _autoSync);
   }
 
   @override

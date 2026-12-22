@@ -34,10 +34,7 @@ class NotesRepository {
     final now = DateTime.now().millisecondsSinceEpoch;
     await db.update(
       'notes',
-      <String, Object?>{
-        'deleted_at': now,
-        'updated_at': now,
-      },
+      <String, Object?>{'deleted_at': now, 'updated_at': now},
       where: 'id = ?',
       whereArgs: <Object?>[note.id],
     );

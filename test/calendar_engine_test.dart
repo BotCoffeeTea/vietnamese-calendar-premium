@@ -17,16 +17,46 @@ void main() {
 
     test('chuyển ngày dương sang âm với các mốc đã đối chiếu', () {
       const cases = <(SolarDate, LunarDate)>[
-        (SolarDate(year: 2024, month: 2, day: 10), LunarDate(day: 1, month: 1, year: 2024)),
-        (SolarDate(year: 2025, month: 1, day: 29), LunarDate(day: 1, month: 1, year: 2025)),
-        (SolarDate(year: 2026, month: 2, day: 17), LunarDate(day: 1, month: 1, year: 2026)),
-        (SolarDate(year: 2023, month: 1, day: 22), LunarDate(day: 1, month: 1, year: 2023)),
-        (SolarDate(year: 2020, month: 5, day: 23), LunarDate(day: 1, month: 4, year: 2020, isLeap: true)),
-        (SolarDate(year: 2023, month: 3, day: 22), LunarDate(day: 1, month: 2, year: 2023, isLeap: true)),
-        (SolarDate(year: 1968, month: 1, day: 29), LunarDate(day: 1, month: 1, year: 1968)),
-        (SolarDate(year: 1968, month: 1, day: 30), LunarDate(day: 2, month: 1, year: 1968)),
-        (SolarDate(year: 1800, month: 1, day: 1), LunarDate(day: 7, month: 12, year: 1799)),
-        (SolarDate(year: 2199, month: 12, day: 31), LunarDate(day: 14, month: 11, year: 2199)),
+        (
+          SolarDate(year: 2024, month: 2, day: 10),
+          LunarDate(day: 1, month: 1, year: 2024),
+        ),
+        (
+          SolarDate(year: 2025, month: 1, day: 29),
+          LunarDate(day: 1, month: 1, year: 2025),
+        ),
+        (
+          SolarDate(year: 2026, month: 2, day: 17),
+          LunarDate(day: 1, month: 1, year: 2026),
+        ),
+        (
+          SolarDate(year: 2023, month: 1, day: 22),
+          LunarDate(day: 1, month: 1, year: 2023),
+        ),
+        (
+          SolarDate(year: 2020, month: 5, day: 23),
+          LunarDate(day: 1, month: 4, year: 2020, isLeap: true),
+        ),
+        (
+          SolarDate(year: 2023, month: 3, day: 22),
+          LunarDate(day: 1, month: 2, year: 2023, isLeap: true),
+        ),
+        (
+          SolarDate(year: 1968, month: 1, day: 29),
+          LunarDate(day: 1, month: 1, year: 1968),
+        ),
+        (
+          SolarDate(year: 1968, month: 1, day: 30),
+          LunarDate(day: 2, month: 1, year: 1968),
+        ),
+        (
+          SolarDate(year: 1800, month: 1, day: 1),
+          LunarDate(day: 7, month: 12, year: 1799),
+        ),
+        (
+          SolarDate(year: 2199, month: 12, day: 31),
+          LunarDate(day: 14, month: 11, year: 2199),
+        ),
       ];
 
       for (final item in cases) {
@@ -104,7 +134,10 @@ void main() {
 
       expect(CanChi.forSolarDate(solar).name, 'Giáp Thìn');
       expect(
-        CanChi.forLunarMonth(lunarYear: lunar.year, lunarMonth: lunar.month).name,
+        CanChi.forLunarMonth(
+          lunarYear: lunar.year,
+          lunarMonth: lunar.month,
+        ).name,
         'Bính Dần',
       );
       expect(CanChi.forLunarYear(2024).name, 'Giáp Thìn');
@@ -119,11 +152,23 @@ void main() {
         return terms.firstWhere((item) => item.term == term).date;
       }
 
-      expect(dateOf(SolarTerm.lapXuan), SolarDate(year: 2024, month: 2, day: 4));
-      expect(dateOf(SolarTerm.xuanPhan), SolarDate(year: 2024, month: 3, day: 20));
+      expect(
+        dateOf(SolarTerm.lapXuan),
+        SolarDate(year: 2024, month: 2, day: 4),
+      );
+      expect(
+        dateOf(SolarTerm.xuanPhan),
+        SolarDate(year: 2024, month: 3, day: 20),
+      );
       expect(dateOf(SolarTerm.haChi), SolarDate(year: 2024, month: 6, day: 21));
-      expect(dateOf(SolarTerm.thuPhan), SolarDate(year: 2024, month: 9, day: 22));
-      expect(dateOf(SolarTerm.dongChi), SolarDate(year: 2024, month: 12, day: 21));
+      expect(
+        dateOf(SolarTerm.thuPhan),
+        SolarDate(year: 2024, month: 9, day: 22),
+      );
+      expect(
+        dateOf(SolarTerm.dongChi),
+        SolarDate(year: 2024, month: 12, day: 21),
+      );
 
       expect(
         VietnamCalendarEngine.solarTermOnDate(
@@ -163,10 +208,7 @@ void main() {
       expect(week.length, 7);
       expect(week.first, SolarDate(year: 2024, month: 2, day: 5));
       expect(week.last, SolarDate(year: 2024, month: 2, day: 11));
-      expect(
-        VietnamCalendarEngine.daysInSolarMonth(2024, 2).length,
-        29,
-      );
+      expect(VietnamCalendarEngine.daysInSolarMonth(2024, 2).length, 29);
     });
 
     test('phạm vi hỗ trợ', () {
@@ -220,9 +262,10 @@ void main() {
           isTrue,
         );
       }
-      final keys = holidays
-          .map((holiday) => '${holiday.date.iso}|${holiday.name}')
-          .toSet();
+      final keys =
+          holidays
+              .map((holiday) => '${holiday.date.iso}|${holiday.name}')
+              .toSet();
       expect(keys.length, holidays.length);
     });
   });

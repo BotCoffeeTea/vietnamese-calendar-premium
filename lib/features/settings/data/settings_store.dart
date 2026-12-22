@@ -23,7 +23,8 @@ class SettingsStore {
     };
     return AppSettings(
       themeMode: themeMode,
-      fontScale: (prefs.getDouble(_fontScaleKey) ?? 1.0).clamp(0.85, 1.4).toDouble(),
+      fontScale:
+          (prefs.getDouble(_fontScaleKey) ?? 1.0).clamp(0.85, 1.4).toDouble(),
       notificationsEnabled: prefs.getBool(_notificationsKey) ?? true,
       weatherEnabled: prefs.getBool(_weatherEnabledKey) ?? true,
       weatherAutoLocation: prefs.getBool(_weatherAutoKey) ?? false,

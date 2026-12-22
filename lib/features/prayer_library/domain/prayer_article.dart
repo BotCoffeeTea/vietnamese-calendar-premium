@@ -148,16 +148,16 @@ class PrayerArticle {
       sourceReferences.map((reference) => reference.title).join('; ');
 
   /// Tương thích: nhãn và mô tả trạng thái quyền sử dụng.
-  String get license =>
-      '${licenseStatus.label}: ${licenseStatus.description}';
+  String get license => '${licenseStatus.label}: ${licenseStatus.description}';
 
   /// Tương thích: truyền thống/vùng miền của bài.
   String get region => tradition;
 
-  String get searchText => '$title $category $occasion $tradition '
-      '$intro $offeringGuide $prayerText $explanation '
-      '${sourceReferences.map((reference) => '${reference.title} ${reference.note}').join(' ')}'
-      .toLowerCase();
+  String get searchText =>
+      '$title $category $occasion $tradition '
+              '$intro $offeringGuide $prayerText $explanation '
+              '${sourceReferences.map((reference) => '${reference.title} ${reference.note}').join(' ')}'
+          .toLowerCase();
 
   /// Đọc bài theo cấu trúc dữ liệu mới (bài riêng hoặc JSON mới).
   factory PrayerArticle.fromJson(Map<String, Object?> json) {
@@ -183,10 +183,12 @@ class PrayerArticle {
       prayerText: (json['prayerText'] ?? json['content'] ?? '') as String,
       explanation: (json['explanation'] ?? '') as String,
       sourceReferences: List<PrayerSourceReference>.unmodifiable(references),
-      editorialStatus:
-          PrayerEditorialStatus.fromName(json['editorialStatus'] as String?),
-      licenseStatus:
-          PrayerLicenseStatus.fromName(json['licenseStatus'] as String?),
+      editorialStatus: PrayerEditorialStatus.fromName(
+        json['editorialStatus'] as String?,
+      ),
+      licenseStatus: PrayerLicenseStatus.fromName(
+        json['licenseStatus'] as String?,
+      ),
       version: (json['version'] ?? '1.0') as String,
       basedOnId: json['basedOnId'] as String?,
       isPersonal: json['isPersonal'] == true,
@@ -209,38 +211,42 @@ class PrayerArticle {
       category: category,
       occasion: occasion,
       tradition: (json['region'] ?? '') as String,
-      intro: 'Bài văn khấn thuộc nhóm “$category”, dịp $occasionLabel. '
+      intro:
+          'Bài văn khấn thuộc nhóm “$category”, dịp $occasionLabel. '
           'Nội dung được biên tập ngắn gọn theo lưu truyền dân gian, chỉ mang '
           'tính tham khảo, không bắt buộc, có thể có dị bản theo vùng miền và '
           'gia đình. Khi hành lễ có thể đọc tên người, ngày tháng theo phong '
           'tục địa phương.',
-      offeringGuide: 'Lễ vật tùy tâm, tùy điều kiện và phong tục từng vùng '
+      offeringGuide:
+          'Lễ vật tùy tâm, tùy điều kiện và phong tục từng vùng '
           'miền; thường là hương, hoa, trà quả, trầu cau, bánh kẹo hoặc mâm '
           'cúng truyền thống. Không bắt buộc đầy đủ các món; quan trọng là '
           'lòng thành.',
       prayerText: (json['content'] ?? '') as String,
-      explanation: 'Khi hành lễ nên ăn mặc chỉnh tề, giữ lòng thành kính, '
+      explanation:
+          'Khi hành lễ nên ăn mặc chỉnh tề, giữ lòng thành kính, '
           'đọc rõ ràng, không vội vàng. Tên người, ngày tháng trong bài có '
           'thể thay bằng thông tin thực tế. Mỗi vùng miền và gia đình có thể '
           'có cách khấn khác; bài này chỉ là bản tham khảo, chưa đối chiếu '
           'với ấn phẩm in cụ thể.',
-      sourceReferences: List<PrayerSourceReference>.unmodifiable(
-        <PrayerSourceReference>[
-          PrayerSourceReference(
-            title: 'Ghi chú nguồn của bộ dữ liệu cũ',
-            note: legacySource.isEmpty
-                ? 'Không có ghi chú nguồn trong dữ liệu cũ.'
-                : legacySource,
-          ),
-          const PrayerSourceReference(
-            title: 'Nguồn tham khảo do người dùng cung cấp',
-            note: 'Trang lichngaytot.com do người dùng chỉ định để tham khảo; '
-                'chưa tải hoặc đối chiếu nội dung từng bài, không khẳng định '
-                'đây là nguồn gốc của bài.',
-            url: 'https://lichngaytot.com/van-khan-co-truyen.html',
-          ),
-        ],
-      ),
+      sourceReferences:
+          List<PrayerSourceReference>.unmodifiable(<PrayerSourceReference>[
+            PrayerSourceReference(
+              title: 'Ghi chú nguồn của bộ dữ liệu cũ',
+              note:
+                  legacySource.isEmpty
+                      ? 'Không có ghi chú nguồn trong dữ liệu cũ.'
+                      : legacySource,
+            ),
+            const PrayerSourceReference(
+              title: 'Nguồn tham khảo do người dùng cung cấp',
+              note:
+                  'Trang lichngaytot.com do người dùng chỉ định để tham khảo; '
+                  'chưa tải hoặc đối chiếu nội dung từng bài, không khẳng định '
+                  'đây là nguồn gốc của bài.',
+              url: 'https://lichngaytot.com/van-khan-co-truyen.html',
+            ),
+          ]),
       editorialStatus: PrayerEditorialStatus.needsVerification,
       licenseStatus: PrayerLicenseStatus.unverified,
       version: (json['version'] ?? '1.0') as String,
@@ -286,33 +292,23 @@ class PrayerSearchGroup {
   /// Từ khóa chỉ xét tiêu đề, danh mục, dịp và truyền thống để tránh bài nào
   /// cũng khớp vì nhắc tới Thổ Công hay Gia tiên trong phần nội dung.
   bool matches(PrayerArticle article) {
-    final header = '${article.title} ${article.category} '
-        '${article.occasion} ${article.tradition}'.toLowerCase();
+    final header =
+        '${article.title} ${article.category} '
+                '${article.occasion} ${article.tradition}'
+            .toLowerCase();
     return keywords.any((keyword) => header.contains(keyword));
   }
 }
 
 const List<PrayerSearchGroup> prayerSearchGroups = <PrayerSearchGroup>[
-  PrayerSearchGroup(
-    id: 'gia_tien',
-    label: 'Gia tiên',
-    keywords: ['gia tiên'],
-  ),
-  PrayerSearchGroup(
-    id: 'tho_cong',
-    label: 'Thổ Công',
-    keywords: ['thổ công'],
-  ),
+  PrayerSearchGroup(id: 'gia_tien', label: 'Gia tiên', keywords: ['gia tiên']),
+  PrayerSearchGroup(id: 'tho_cong', label: 'Thổ Công', keywords: ['thổ công']),
   PrayerSearchGroup(
     id: 'mung_mot',
     label: 'Mùng Một',
     keywords: ['mùng một', 'mùng 1', 'mồng một', 'mồng 1'],
   ),
-  PrayerSearchGroup(
-    id: 'ram',
-    label: 'Rằm',
-    keywords: ['rằm'],
-  ),
+  PrayerSearchGroup(id: 'ram', label: 'Rằm', keywords: ['rằm']),
   PrayerSearchGroup(
     id: 'giao_thua',
     label: 'Giao thừa',
@@ -323,11 +319,7 @@ const List<PrayerSearchGroup> prayerSearchGroups = <PrayerSearchGroup>[
     label: 'Tết',
     keywords: ['tết', 'nguyên đán', 'tất niên', 'khai xuân', 'xông đất'],
   ),
-  PrayerSearchGroup(
-    id: 'tao_quan',
-    label: 'Táo Quân',
-    keywords: ['táo quân'],
-  ),
+  PrayerSearchGroup(id: 'tao_quan', label: 'Táo Quân', keywords: ['táo quân']),
   PrayerSearchGroup(
     id: 'ram_thang_gieng',
     label: 'Rằm tháng Giêng',
@@ -353,11 +345,7 @@ const List<PrayerSearchGroup> prayerSearchGroups = <PrayerSearchGroup>[
     label: 'Trung Thu',
     keywords: ['trung thu', 'trăng rằm'],
   ),
-  PrayerSearchGroup(
-    id: 'gio',
-    label: 'Giỗ',
-    keywords: ['giỗ'],
-  ),
+  PrayerSearchGroup(id: 'gio', label: 'Giỗ', keywords: ['giỗ']),
   PrayerSearchGroup(
     id: 'nhap_trach',
     label: 'Nhập trạch',
@@ -399,13 +387,6 @@ const List<PrayerSearchGroup> prayerSearchGroups = <PrayerSearchGroup>[
   PrayerSearchGroup(
     id: 'dinh_den_mieu_phu',
     label: 'Đình đền miếu phủ',
-    keywords: [
-      'đình',
-      'đền',
-      'miếu',
-      'phủ',
-      'thành hoàng',
-      'tổ nghề',
-    ],
+    keywords: ['đình', 'đền', 'miếu', 'phủ', 'thành hoàng', 'tổ nghề'],
   ),
 ];

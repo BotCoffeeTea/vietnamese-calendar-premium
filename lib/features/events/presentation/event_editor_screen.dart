@@ -187,8 +187,9 @@ class _EventEditorScreenState extends ConsumerState<EventEditorScreen> {
                         // Giữ ngày dương hiện tại.
                       }
                     } else {
-                      final lunar =
-                          VietnamCalendarEngine.solarToLunar(_solarDate);
+                      final lunar = VietnamCalendarEngine.solarToLunar(
+                        _solarDate,
+                      );
                       _lunarDay = lunar.day;
                       _lunarMonth = lunar.month;
                       _lunarYear = lunar.year;
@@ -331,13 +332,14 @@ class _EventEditorScreenState extends ConsumerState<EventEditorScreen> {
         minimum: const EdgeInsets.fromLTRB(20, 8, 20, 16),
         child: FilledButton.icon(
           onPressed: _saving ? null : _save,
-          icon: _saving
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.check_rounded),
+          icon:
+              _saving
+                  ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                  : const Icon(Icons.check_rounded),
           label: Text(editing ? 'Lưu thay đổi' : 'Lưu sự kiện'),
         ),
       ),
@@ -371,13 +373,15 @@ class _EventEditorScreenState extends ConsumerState<EventEditorScreen> {
             isLeap: _lunarLeap,
           ),
         );
-        preview = 'Dương lịch tương ứng: ${solar.display} '
+        preview =
+            'Dương lịch tương ứng: ${solar.display} '
             '(${VietnamCalendarEngine.weekdayLabel(solar.weekday)})';
       }
     } catch (error) {
-      preview = error is ArgumentError
-          ? error.message ?? 'Ngày âm lịch chưa hợp lệ.'
-          : 'Ngày âm lịch chưa hợp lệ.';
+      preview =
+          error is ArgumentError
+              ? error.message ?? 'Ngày âm lịch chưa hợp lệ.'
+              : 'Ngày âm lịch chưa hợp lệ.';
     }
 
     return Column(
@@ -455,10 +459,7 @@ class _EventEditorScreenState extends ConsumerState<EventEditorScreen> {
               _lunarYear = year;
               if (_lunarLeap) {
                 if (year == null ||
-                    !VietnamCalendarEngine.isLeapMonth(
-                      year,
-                      _lunarMonth,
-                    )) {
+                    !VietnamCalendarEngine.isLeapMonth(year, _lunarMonth)) {
                   _lunarLeap = false;
                 }
               }
@@ -478,7 +479,9 @@ class _EventEditorScreenState extends ConsumerState<EventEditorScreen> {
                     !VietnamCalendarEngine.isLeapMonth(year, _lunarMonth))) {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text('Tháng này không phải tháng nhuận trong năm đã chọn.'),
+                  content: Text(
+                    'Tháng này không phải tháng nhuận trong năm đã chọn.',
+                  ),
                 ),
               );
               return;
@@ -511,12 +514,7 @@ class _EventEditorScreenState extends ConsumerState<EventEditorScreen> {
     if (year == null) return 30;
     try {
       return VietnamCalendarEngine.daysInLunarMonth(
-        LunarDate(
-          day: 1,
-          month: _lunarMonth,
-          year: year,
-          isLeap: _lunarLeap,
-        ),
+        LunarDate(day: 1, month: _lunarMonth, year: year, isLeap: _lunarLeap),
       );
     } catch (_) {
       return 30;
@@ -637,12 +635,13 @@ class _EventEditorScreenState extends ConsumerState<EventEditorScreen> {
         );
         _solarDate = solar;
       } catch (error) {
-        final message = error is ArgumentError
-            ? (error.message ?? 'Ngày âm lịch không hợp lệ.')
-            : 'Ngày âm lịch không hợp lệ.';
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(message)),
-        );
+        final message =
+            error is ArgumentError
+                ? (error.message ?? 'Ngày âm lịch không hợp lệ.')
+                : 'Ngày âm lịch không hợp lệ.';
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(message)));
         return;
       }
     }
@@ -657,7 +656,8 @@ class _EventEditorScreenState extends ConsumerState<EventEditorScreen> {
         description: _descriptionController.text.trim(),
         kind: _kind,
         calendarType: _calendarType,
-        solarDate: _calendarType == CalendarType.solar ? _solarDate : _solarDate,
+        solarDate:
+            _calendarType == CalendarType.solar ? _solarDate : _solarDate,
         lunarDay: _lunarDay,
         lunarMonth: _lunarMonth,
         lunarYear: _lunarYear,
@@ -679,16 +679,16 @@ class _EventEditorScreenState extends ConsumerState<EventEditorScreen> {
       ref.invalidate(occurrencesOnDateProvider);
       final settings =
           ref.read(settingsProvider).valueOrNull ?? AppSettings.defaults;
-      await ref.read(reminderSchedulerProvider).syncAll(
-            enabled: settings.notificationsEnabled,
-          );
+      await ref
+          .read(reminderSchedulerProvider)
+          .syncAll(enabled: settings.notificationsEnabled);
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Không lưu được sự kiện: $error')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Không lưu được sự kiện: $error')));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -729,16 +729,16 @@ class _EventEditorScreenState extends ConsumerState<EventEditorScreen> {
       ref.invalidate(occurrencesOnDateProvider);
       final settings =
           ref.read(settingsProvider).valueOrNull ?? AppSettings.defaults;
-      await ref.read(reminderSchedulerProvider).syncAll(
-            enabled: settings.notificationsEnabled,
-          );
+      await ref
+          .read(reminderSchedulerProvider)
+          .syncAll(enabled: settings.notificationsEnabled);
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Không xóa được sự kiện: $error')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Không xóa được sự kiện: $error')));
     } finally {
       if (mounted) setState(() => _saving = false);
     }

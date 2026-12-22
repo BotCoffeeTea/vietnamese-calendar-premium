@@ -28,9 +28,9 @@ class _LichVietAppState extends ConsumerState<LichVietApp> {
   Future<void> _scheduleReminders() async {
     try {
       final settings = await ref.read(settingsProvider.future);
-      await ref.read(reminderSchedulerProvider).syncAll(
-            enabled: settings.notificationsEnabled,
-          );
+      await ref
+          .read(reminderSchedulerProvider)
+          .syncAll(enabled: settings.notificationsEnabled);
     } catch (_) {
       // Nhắc lịch không được làm hỏng khởi động ứng dụng.
     }
@@ -48,10 +48,7 @@ class _LichVietAppState extends ConsumerState<LichVietApp> {
       darkTheme: AppTheme.dark(),
       themeMode: settings.themeMode,
       locale: const Locale('vi'),
-      supportedLocales: const <Locale>[
-        Locale('vi'),
-        Locale('en'),
-      ],
+      supportedLocales: const <Locale>[Locale('vi'), Locale('en')],
       localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,

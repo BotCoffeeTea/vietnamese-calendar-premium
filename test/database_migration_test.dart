@@ -80,7 +80,10 @@ void main() {
       expect(active.length, 1);
       expect(active.first.source, EventSource.personal);
       expect(active.first.title, 'Giỗ bà nội');
-      expect(active.first.lunarDate, const LunarDate(day: 10, month: 3, year: 2024));
+      expect(
+        active.first.lunarDate,
+        const LunarDate(day: 10, month: 3, year: 2024),
+      );
 
       await repository.softDelete(event);
       expect((await repository.getAll()).isEmpty, isTrue);

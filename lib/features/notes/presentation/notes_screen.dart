@@ -42,31 +42,35 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
             Expanded(
               child: notes.when(
                 loading: () => const LoadingView(),
-                error: (error, _) => ErrorView(
-                  message: 'Không tải được ghi chú: $error',
-                  onRetry: () => ref.invalidate(notesProvider),
-                ),
+                error:
+                    (error, _) => ErrorView(
+                      message: 'Không tải được ghi chú: $error',
+                      onRetry: () => ref.invalidate(notesProvider),
+                    ),
                 data: (items) {
                   final normalized = _query.trim().toLowerCase();
-                  final filtered = normalized.isEmpty
-                      ? items
-                      : items
-                          .where(
-                            (note) => '${note.title} ${note.content}'
-                                .toLowerCase()
-                                .contains(normalized),
-                          )
-                          .toList(growable: false);
+                  final filtered =
+                      normalized.isEmpty
+                          ? items
+                          : items
+                              .where(
+                                (note) => '${note.title} ${note.content}'
+                                    .toLowerCase()
+                                    .contains(normalized),
+                              )
+                              .toList(growable: false);
                   if (filtered.isEmpty) {
                     return EmptyState(
                       icon: Icons.sticky_note_2_outlined,
-                      title: normalized.isEmpty
-                          ? 'Chưa có ghi chú'
-                          : 'Không tìm thấy ghi chú',
-                      message: normalized.isEmpty
-                          ? 'Ghi lại việc cần làm, lời nhắc hoặc thông tin quan trọng. '
-                              'Ghi chú được lưu offline trong SQLite.'
-                          : 'Thử từ khóa khác.',
+                      title:
+                          normalized.isEmpty
+                              ? 'Chưa có ghi chú'
+                              : 'Không tìm thấy ghi chú',
+                      message:
+                          normalized.isEmpty
+                              ? 'Ghi lại việc cần làm, lời nhắc hoặc thông tin quan trọng. '
+                                  'Ghi chú được lưu offline trong SQLite.'
+                              : 'Thử từ khóa khác.',
                       action: FilledButton.icon(
                         onPressed: () => _openEditor(),
                         icon: const Icon(Icons.add_rounded),
@@ -101,11 +105,14 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
                             const SizedBox(height: 8),
                             Text(
                               _formatDate(note.updatedAt),
-                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant,
-                                  ),
+                              style: Theme.of(
+                                context,
+                              ).textTheme.bodySmall?.copyWith(
+                                color:
+                                    Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
+                              ),
                             ),
                           ],
                         ),
@@ -131,9 +138,7 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
 
   Future<void> _openEditor({NoteItem? existing}) async {
     await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => NoteEditorScreen(note: existing),
-      ),
+      MaterialPageRoute<void>(builder: (_) => NoteEditorScreen(note: existing)),
     );
     ref.invalidate(notesProvider);
   }

@@ -38,7 +38,8 @@ class _CanChiLookupScreenState extends State<CanChiLookupScreen> {
             PickerField(
               icon: Icons.calendar_month_rounded,
               label: 'Chọn ngày dương lịch',
-              value: '${_solarDate.display} (${VietnamCalendarEngine.weekdayLabel(_solarDate.weekday)})',
+              value:
+                  '${_solarDate.display} (${VietnamCalendarEngine.weekdayLabel(_solarDate.weekday)})',
               onTap: _pickDate,
             ),
             const SizedBox(height: 16),
@@ -46,20 +47,14 @@ class _CanChiLookupScreenState extends State<CanChiLookupScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Can Chi theo ngày đã chọn', style: theme.textTheme.titleMedium),
+                  Text(
+                    'Can Chi theo ngày đã chọn',
+                    style: theme.textTheme.titleMedium,
+                  ),
                   const SizedBox(height: 12),
-                  _ResultRow(
-                    label: 'Ngày',
-                    value: almanac.dayCanChi.name,
-                  ),
-                  _ResultRow(
-                    label: 'Tháng',
-                    value: almanac.monthCanChiLabel,
-                  ),
-                  _ResultRow(
-                    label: 'Năm',
-                    value: almanac.yearCanChi.name,
-                  ),
+                  _ResultRow(label: 'Ngày', value: almanac.dayCanChi.name),
+                  _ResultRow(label: 'Tháng', value: almanac.monthCanChiLabel),
+                  _ResultRow(label: 'Năm', value: almanac.yearCanChi.name),
                   const SizedBox(height: 10),
                   Text(
                     'Âm lịch: ${lunar.display}',
@@ -135,7 +130,8 @@ class _SolarTermsScreenState extends State<SolarTermsScreen> {
               children: [
                 IconButton(
                   tooltip: 'Năm trước',
-                  onPressed: _year > 1800 ? () => setState(() => _year--) : null,
+                  onPressed:
+                      _year > 1800 ? () => setState(() => _year--) : null,
                   icon: const Icon(Icons.chevron_left_rounded),
                 ),
                 Expanded(
@@ -147,7 +143,8 @@ class _SolarTermsScreenState extends State<SolarTermsScreen> {
                 ),
                 IconButton(
                   tooltip: 'Năm sau',
-                  onPressed: _year < 2199 ? () => setState(() => _year++) : null,
+                  onPressed:
+                      _year < 2199 ? () => setState(() => _year++) : null,
                   icon: const Icon(Icons.chevron_right_rounded),
                 ),
               ],
@@ -182,17 +179,23 @@ class _SolarTermsScreenState extends State<SolarTermsScreen> {
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: occurrence.term.isMajor
-                                  ? theme.colorScheme.primaryContainer
-                                  : theme.colorScheme.secondaryContainer,
+                              color:
+                                  occurrence.term.isMajor
+                                      ? theme.colorScheme.primaryContainer
+                                      : theme.colorScheme.secondaryContainer,
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
-                              occurrence.term.isMajor ? 'Trung khí' : 'Tiết khí',
+                              occurrence.term.isMajor
+                                  ? 'Trung khí'
+                                  : 'Tiết khí',
                               style: theme.textTheme.labelSmall?.copyWith(
-                                color: occurrence.term.isMajor
-                                    ? theme.colorScheme.onPrimaryContainer
-                                    : theme.colorScheme.onSecondaryContainer,
+                                color:
+                                    occurrence.term.isMajor
+                                        ? theme.colorScheme.onPrimaryContainer
+                                        : theme
+                                            .colorScheme
+                                            .onSecondaryContainer,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -244,7 +247,8 @@ class _AlmanacLookupScreenState extends ConsumerState<AlmanacLookupScreen> {
               PickerField(
                 icon: Icons.calendar_month_rounded,
                 label: 'Chọn ngày cần xem',
-                value: '${_solarDate.display} (${VietnamCalendarEngine.weekdayLabel(_solarDate.weekday)})',
+                value:
+                    '${_solarDate.display} (${VietnamCalendarEngine.weekdayLabel(_solarDate.weekday)})',
                 onTap: _pickDate,
               ),
               const SizedBox(height: 16),
@@ -277,10 +281,8 @@ class _AlmanacLookupScreenState extends ConsumerState<AlmanacLookupScreen> {
   Future<void> _openEditor({AppEvent? existing}) async {
     final result = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
-        builder: (_) => EventEditorScreen(
-          event: existing,
-          initialDate: _solarDate,
-        ),
+        builder:
+            (_) => EventEditorScreen(event: existing, initialDate: _solarDate),
       ),
     );
     if (result == true) {
@@ -320,7 +322,8 @@ class _BirthLookupScreenState extends State<BirthLookupScreen> {
             PickerField(
               icon: Icons.cake_outlined,
               label: 'Ngày sinh dương lịch',
-              value: '${_birthDate.display} (${VietnamCalendarEngine.weekdayLabel(_birthDate.weekday)})',
+              value:
+                  '${_birthDate.display} (${VietnamCalendarEngine.weekdayLabel(_birthDate.weekday)})',
               onTap: _pickDate,
             ),
             const SizedBox(height: 16),
@@ -328,32 +331,31 @@ class _BirthLookupScreenState extends State<BirthLookupScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Thông tin ngày sinh', style: theme.textTheme.titleMedium),
+                  Text(
+                    'Thông tin ngày sinh',
+                    style: theme.textTheme.titleMedium,
+                  ),
                   const SizedBox(height: 12),
                   _ResultRow(
                     label: 'Âm lịch',
-                    value: '${lunar.day} ${VietnamCalendarEngine.lunarMonthDisplay(lunar.month, isLeap: lunar.isLeap)} năm ${lunar.year}',
+                    value:
+                        '${lunar.day} ${VietnamCalendarEngine.lunarMonthDisplay(lunar.month, isLeap: lunar.isLeap)} năm ${lunar.year}',
                   ),
                   _ResultRow(
                     label: 'Năm sinh Can Chi',
                     value: birthCanChi.name,
                   ),
-                  _ResultRow(
-                    label: 'Con giáp',
-                    value: birthCanChi.chi,
-                  ),
+                  _ResultRow(label: 'Con giáp', value: birthCanChi.chi),
                   _ResultRow(
                     label: 'Tháng sinh Can Chi',
-                    value: '${CanChi.forLunarMonth(lunarYear: lunar.year, lunarMonth: lunar.month).name}${lunar.isLeap ? ' nhuận' : ''}',
+                    value:
+                        '${CanChi.forLunarMonth(lunarYear: lunar.year, lunarMonth: lunar.month).name}${lunar.isLeap ? ' nhuận' : ''}',
                   ),
                   _ResultRow(
                     label: 'Ngày sinh Can Chi',
                     value: CanChi.forSolarDate(_birthDate).name,
                   ),
-                  _ResultRow(
-                    label: 'Tuổi âm (ước tính)',
-                    value: '$age tuổi',
-                  ),
+                  _ResultRow(label: 'Tuổi âm (ước tính)', value: '$age tuổi'),
                 ],
               ),
             ),
@@ -362,7 +364,10 @@ class _BirthLookupScreenState extends State<BirthLookupScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Sinh nhật âm lịch sắp tới', style: theme.textTheme.titleMedium),
+                  Text(
+                    'Sinh nhật âm lịch sắp tới',
+                    style: theme.textTheme.titleMedium,
+                  ),
                   const SizedBox(height: 8),
                   if (nextBirthday != null)
                     Text(

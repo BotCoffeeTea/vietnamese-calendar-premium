@@ -3,8 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/settings_store.dart';
 import '../domain/app_settings.dart';
 
-final settingsProvider =
-    AsyncNotifierProvider<SettingsController, AppSettings>(
+final settingsProvider = AsyncNotifierProvider<SettingsController, AppSettings>(
   SettingsController.new,
 );
 

@@ -153,10 +153,7 @@ class _FakeSyncRemote implements FirebaseSyncRemote {
   }
 
   @override
-  Future<List<SyncDeviceInfo>> readDevices(
-    String uid,
-    String vaultId,
-  ) async {
+  Future<List<SyncDeviceInfo>> readDevices(String uid, String vaultId) async {
     _check();
     final bucket = devices[vaultKey(uid, vaultId)];
     if (bucket == null) return const <SyncDeviceInfo>[];
@@ -170,8 +167,11 @@ class _FakeSyncRemote implements FirebaseSyncRemote {
     SyncDeviceInfo device,
   ) async {
     _check();
-    devices.putIfAbsent(vaultKey(uid, vaultId), () => <String, SyncDeviceInfo>{})
-        [device.deviceId] = device;
+    devices.putIfAbsent(
+          vaultKey(uid, vaultId),
+          () => <String, SyncDeviceInfo>{},
+        )[device.deviceId] =
+        device;
   }
 
   @override
@@ -214,22 +214,20 @@ class _FakeSyncRemote implements FirebaseSyncRemote {
   }) async {
     _check();
     syncMetadata.putIfAbsent(
-      vaultKey(uid, vaultId),
-      () => <String, int>{},
-    )[deviceId] = lastRevision;
+          vaultKey(uid, vaultId),
+          () => <String, int>{},
+        )[deviceId] =
+        lastRevision;
   }
 
   @override
-  Future<void> writeLink(
-    String uid,
-    String vaultId,
-    SyncLinkInfo link,
-  ) async {
+  Future<void> writeLink(String uid, String vaultId, SyncLinkInfo link) async {
     _check();
     links.putIfAbsent(
-      vaultKey(uid, vaultId),
-      () => <String, SyncLinkInfo>{},
-    )[link.linkId] = link;
+          vaultKey(uid, vaultId),
+          () => <String, SyncLinkInfo>{},
+        )[link.linkId] =
+        link;
   }
 
   @override
@@ -267,15 +265,15 @@ class _FakeSettingsStore implements SyncSettingsStore {
   _FakeSettingsStore() : values = _defaultSettings();
 
   static Map<String, Object?> _defaultSettings() => <String, Object?>{
-        'themeMode': 'system',
-        'fontScale': 1.0,
-        'notificationsEnabled': true,
-        'weatherEnabled': true,
-        'weatherAutoLocation': false,
-        'weatherLatitude': 21.0278,
-        'weatherLongitude': 105.8342,
-        'weatherLocationName': 'Hà Nội',
-      };
+    'themeMode': 'system',
+    'fontScale': 1.0,
+    'notificationsEnabled': true,
+    'weatherEnabled': true,
+    'weatherAutoLocation': false,
+    'weatherLatitude': 21.0278,
+    'weatherLongitude': 105.8342,
+    'weatherLocationName': 'Hà Nội',
+  };
 
   Map<String, Object?> values;
 
@@ -350,7 +348,9 @@ Future<_TestDevice> createDevice(
   _FakeAccountGateway? gateway,
   FirebaseClientConfig config = _config,
 }) async {
-  final directory = Directory.systemTemp.createTempSync('lichviet_firebase_sync_');
+  final directory = Directory.systemTemp.createTempSync(
+    'lichviet_firebase_sync_',
+  );
   final db = AppDatabase(
     databasePath: p.join(directory.path, 'device.db'),
     databaseFactoryOverride: databaseFactoryFfi,
@@ -398,10 +398,7 @@ Future<void> shareVaultIdentity(_TestDevice from, _TestDevice to) async {
   }
 }
 
-AppEvent buildEvent({
-  String id = _eventId,
-  String title = 'Giỗ bà',
-}) {
+AppEvent buildEvent({String id = _eventId, String title = 'Giỗ bà'}) {
   final now = DateTime(2024, 5, 12);
   return AppEvent(
     id: id,
@@ -475,185 +472,197 @@ void main() {
     });
   });
 
-  test('mã hóa bản ghi: sai khóa, sửa bản mã, đổi vị trí đều bị từ chối', () async {
-    final key = List<int>.generate(32, (index) => index);
-    final crypto = SyncRecordCrypto(vaultKeyBytes: key, random: Random(11));
-    final plain = eventPlain();
-    final record = await crypto.encryptRecord(
-      vaultId: 'vault-1',
-      record: plain,
-      revision: 1,
-      updatedAt: 1000,
-      deviceId: 'device-a',
-    );
+  test(
+    'mã hóa bản ghi: sai khóa, sửa bản mã, đổi vị trí đều bị từ chối',
+    () async {
+      final key = List<int>.generate(32, (index) => index);
+      final crypto = SyncRecordCrypto(vaultKeyBytes: key, random: Random(11));
+      final plain = eventPlain();
+      final record = await crypto.encryptRecord(
+        vaultId: 'vault-1',
+        record: plain,
+        revision: 1,
+        updatedAt: 1000,
+        deviceId: 'device-a',
+      );
 
-    expect(record.ciphertext.contains('Giỗ'), isFalse);
-    expect(record.nonce.isNotEmpty, isTrue);
-    expect(record.deletedAt, isNull);
-    expect(record.schemaVersion, firebaseSyncSchemaVersion);
-    expect(record.cryptoVersion, firebaseSyncCryptoVersion);
+      expect(record.ciphertext.contains('Giỗ'), isFalse);
+      expect(record.nonce.isNotEmpty, isTrue);
+      expect(record.deletedAt, isNull);
+      expect(record.schemaVersion, firebaseSyncSchemaVersion);
+      expect(record.cryptoVersion, firebaseSyncCryptoVersion);
 
-    final decrypted = await crypto.decryptRecord(
-      vaultId: 'vault-1',
-      record: record,
-    );
-    expect(syncFieldsEqual(decrypted.fields, plain.fields), isTrue);
+      final decrypted = await crypto.decryptRecord(
+        vaultId: 'vault-1',
+        record: record,
+      );
+      expect(syncFieldsEqual(decrypted.fields, plain.fields), isTrue);
 
-    final wrongKey = SyncRecordCrypto(
-      vaultKeyBytes: List<int>.generate(32, (index) => index + 1),
-    );
-    await expectLater(
-      wrongKey.decryptRecord(vaultId: 'vault-1', record: record),
-      throwsA(isA<SyncCryptoException>()),
-    );
+      final wrongKey = SyncRecordCrypto(
+        vaultKeyBytes: List<int>.generate(32, (index) => index + 1),
+      );
+      await expectLater(
+        wrongKey.decryptRecord(vaultId: 'vault-1', record: record),
+        throwsA(isA<SyncCryptoException>()),
+      );
 
-    final bytes = base64.decode(record.ciphertext);
-    bytes[0] = bytes[0] ^ 0xff;
-    final tampered = SyncRemoteRecord(
-      recordId: record.recordId,
-      recordType: record.recordType,
-      revision: record.revision,
-      updatedAt: record.updatedAt,
-      deviceId: record.deviceId,
-      deletedAt: record.deletedAt,
-      schemaVersion: record.schemaVersion,
-      cryptoVersion: record.cryptoVersion,
-      ciphertext: base64.encode(bytes),
-      nonce: record.nonce,
-    );
-    await expectLater(
-      crypto.decryptRecord(vaultId: 'vault-1', record: tampered),
-      throwsA(isA<SyncCryptoException>()),
-    );
+      final bytes = base64.decode(record.ciphertext);
+      bytes[0] = bytes[0] ^ 0xff;
+      final tampered = SyncRemoteRecord(
+        recordId: record.recordId,
+        recordType: record.recordType,
+        revision: record.revision,
+        updatedAt: record.updatedAt,
+        deviceId: record.deviceId,
+        deletedAt: record.deletedAt,
+        schemaVersion: record.schemaVersion,
+        cryptoVersion: record.cryptoVersion,
+        ciphertext: base64.encode(bytes),
+        nonce: record.nonce,
+      );
+      await expectLater(
+        crypto.decryptRecord(vaultId: 'vault-1', record: tampered),
+        throwsA(isA<SyncCryptoException>()),
+      );
 
-    final moved = SyncRemoteRecord(
-      recordId: 'event-khac',
-      recordType: record.recordType,
-      revision: record.revision,
-      updatedAt: record.updatedAt,
-      deviceId: record.deviceId,
-      deletedAt: record.deletedAt,
-      schemaVersion: record.schemaVersion,
-      cryptoVersion: record.cryptoVersion,
-      ciphertext: record.ciphertext,
-      nonce: record.nonce,
-    );
-    await expectLater(
-      crypto.decryptRecord(vaultId: 'vault-1', record: moved),
-      throwsA(isA<SyncCryptoException>()),
-    );
+      final moved = SyncRemoteRecord(
+        recordId: 'event-khac',
+        recordType: record.recordType,
+        revision: record.revision,
+        updatedAt: record.updatedAt,
+        deviceId: record.deviceId,
+        deletedAt: record.deletedAt,
+        schemaVersion: record.schemaVersion,
+        cryptoVersion: record.cryptoVersion,
+        ciphertext: record.ciphertext,
+        nonce: record.nonce,
+      );
+      await expectLater(
+        crypto.decryptRecord(vaultId: 'vault-1', record: moved),
+        throwsA(isA<SyncCryptoException>()),
+      );
 
-    await expectLater(
-      crypto.decryptRecord(vaultId: 'vault-khac', record: record),
-      throwsA(isA<SyncCryptoException>()),
-    );
+      await expectLater(
+        crypto.decryptRecord(vaultId: 'vault-khac', record: record),
+        throwsA(isA<SyncCryptoException>()),
+      );
 
-    final badVersion = SyncRemoteRecord(
-      recordId: record.recordId,
-      recordType: record.recordType,
-      revision: record.revision,
-      updatedAt: record.updatedAt,
-      deviceId: record.deviceId,
-      deletedAt: record.deletedAt,
-      schemaVersion: record.schemaVersion,
-      cryptoVersion: 'khong-ho-tro',
-      ciphertext: record.ciphertext,
-      nonce: record.nonce,
-    );
-    await expectLater(
-      crypto.decryptRecord(vaultId: 'vault-1', record: badVersion),
-      throwsA(isA<SyncCryptoException>()),
-    );
-  });
+      final badVersion = SyncRemoteRecord(
+        recordId: record.recordId,
+        recordType: record.recordType,
+        revision: record.revision,
+        updatedAt: record.updatedAt,
+        deviceId: record.deviceId,
+        deletedAt: record.deletedAt,
+        schemaVersion: record.schemaVersion,
+        cryptoVersion: 'khong-ho-tro',
+        ciphertext: record.ciphertext,
+        nonce: record.nonce,
+      );
+      await expectLater(
+        crypto.decryptRecord(vaultId: 'vault-1', record: badVersion),
+        throwsA(isA<SyncCryptoException>()),
+      );
+    },
+  );
 
-  test('mã hóa XChaCha20-Poly1305 và metadata UUID/tombstone của record', () async {
-    final key = List<int>.generate(32, (index) => index + 7);
-    final crypto = SyncRecordCrypto(
-      vaultKeyBytes: key,
-      random: Random(21),
-      cryptoVersion: firebaseSyncCryptoVersionXChaCha20,
-    );
-    final plain = eventPlain();
-    final record = await crypto.encryptRecord(
-      vaultId: 'vault-1',
-      record: plain,
-      revision: 2,
-      updatedAt: 2000,
-      deviceId: 'device-a',
-    );
-    expect(record.cryptoVersion, firebaseSyncCryptoVersionXChaCha20);
-    expect(base64.decode(record.nonce).length, 24);
-    expect(
-      record.uuid,
-      matches(
-        RegExp(
-          r'^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
+  test(
+    'mã hóa XChaCha20-Poly1305 và metadata UUID/tombstone của record',
+    () async {
+      final key = List<int>.generate(32, (index) => index + 7);
+      final crypto = SyncRecordCrypto(
+        vaultKeyBytes: key,
+        random: Random(21),
+        cryptoVersion: firebaseSyncCryptoVersionXChaCha20,
+      );
+      final plain = eventPlain();
+      final record = await crypto.encryptRecord(
+        vaultId: 'vault-1',
+        record: plain,
+        revision: 2,
+        updatedAt: 2000,
+        deviceId: 'device-a',
+      );
+      expect(record.cryptoVersion, firebaseSyncCryptoVersionXChaCha20);
+      expect(base64.decode(record.nonce).length, 24);
+      expect(
+        record.uuid,
+        matches(
+          RegExp(
+            r'^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
+          ),
         ),
-      ),
-    );
-    expect(record.uuid, syncRecordUuid(record.recordId));
-    expect(record.tombstone, 0);
+      );
+      expect(record.uuid, syncRecordUuid(record.recordId));
+      expect(record.tombstone, 0);
 
-    final decrypted = await crypto.decryptRecord(
-      vaultId: 'vault-1',
-      record: record,
-    );
-    expect(syncFieldsEqual(decrypted.fields, plain.fields), isTrue);
-    expect(decrypted.uuid, record.uuid);
+      final decrypted = await crypto.decryptRecord(
+        vaultId: 'vault-1',
+        record: record,
+      );
+      expect(syncFieldsEqual(decrypted.fields, plain.fields), isTrue);
+      expect(decrypted.uuid, record.uuid);
 
-    final aesCrypto = SyncRecordCrypto(vaultKeyBytes: key, random: Random(22));
-    expect(
-      syncFieldsEqual(
-        (await aesCrypto.decryptRecord(vaultId: 'vault-1', record: record))
-            .fields,
-        plain.fields,
-      ),
-      isTrue,
-    );
+      final aesCrypto = SyncRecordCrypto(
+        vaultKeyBytes: key,
+        random: Random(22),
+      );
+      expect(
+        syncFieldsEqual(
+          (await aesCrypto.decryptRecord(
+            vaultId: 'vault-1',
+            record: record,
+          )).fields,
+          plain.fields,
+        ),
+        isTrue,
+      );
 
-    final map = record.toMap();
-    expect(map['uuid'], record.uuid);
-    expect(map['tombstone'], 0);
-    expect(map['cryptoVersion'], firebaseSyncCryptoVersionXChaCha20);
-    final fromMap = SyncRemoteRecord.fromMap(record.recordId, map);
-    expect(fromMap.uuid, record.uuid);
-    expect(fromMap.tombstone, 0);
-    expect(fromMap.revision, 2);
-    expect(fromMap.ciphertext, record.ciphertext);
+      final map = record.toMap();
+      expect(map['uuid'], record.uuid);
+      expect(map['tombstone'], 0);
+      expect(map['cryptoVersion'], firebaseSyncCryptoVersionXChaCha20);
+      final fromMap = SyncRemoteRecord.fromMap(record.recordId, map);
+      expect(fromMap.uuid, record.uuid);
+      expect(fromMap.tombstone, 0);
+      expect(fromMap.revision, 2);
+      expect(fromMap.ciphertext, record.ciphertext);
 
-    final tombstonePlain = plain.withFields(
-      <String, Object?>{...plain.fields, 'deleted_at': 12345},
-    );
-    final tombstoneRecord = await crypto.encryptRecord(
-      vaultId: 'vault-1',
-      record: tombstonePlain,
-      revision: 3,
-      updatedAt: 2001,
-      deviceId: 'device-a',
-    );
-    expect(tombstoneRecord.deletedAt, 12345);
-    expect(tombstoneRecord.tombstone, 1);
-    expect(tombstoneRecord.toMap()['tombstone'], 1);
+      final tombstonePlain = plain.withFields(<String, Object?>{
+        ...plain.fields,
+        'deleted_at': 12345,
+      });
+      final tombstoneRecord = await crypto.encryptRecord(
+        vaultId: 'vault-1',
+        record: tombstonePlain,
+        revision: 3,
+        updatedAt: 2001,
+        deviceId: 'device-a',
+      );
+      expect(tombstoneRecord.deletedAt, 12345);
+      expect(tombstoneRecord.tombstone, 1);
+      expect(tombstoneRecord.toMap()['tombstone'], 1);
 
-    final tamperedBytes = base64.decode(record.ciphertext);
-    tamperedBytes[0] = tamperedBytes[0] ^ 0xff;
-    final tampered = SyncRemoteRecord(
-      recordId: record.recordId,
-      recordType: record.recordType,
-      revision: record.revision,
-      updatedAt: record.updatedAt,
-      deviceId: record.deviceId,
-      deletedAt: record.deletedAt,
-      schemaVersion: record.schemaVersion,
-      cryptoVersion: record.cryptoVersion,
-      ciphertext: base64.encode(tamperedBytes),
-      nonce: record.nonce,
-    );
-    await expectLater(
-      crypto.decryptRecord(vaultId: 'vault-1', record: tampered),
-      throwsA(isA<SyncCryptoException>()),
-    );
-  });
+      final tamperedBytes = base64.decode(record.ciphertext);
+      tamperedBytes[0] = tamperedBytes[0] ^ 0xff;
+      final tampered = SyncRemoteRecord(
+        recordId: record.recordId,
+        recordType: record.recordType,
+        revision: record.revision,
+        updatedAt: record.updatedAt,
+        deviceId: record.deviceId,
+        deletedAt: record.deletedAt,
+        schemaVersion: record.schemaVersion,
+        cryptoVersion: record.cryptoVersion,
+        ciphertext: base64.encode(tamperedBytes),
+        nonce: record.nonce,
+      );
+      await expectLater(
+        crypto.decryptRecord(vaultId: 'vault-1', record: tampered),
+        throwsA(isA<SyncCryptoException>()),
+      );
+    },
+  );
 
   test('bọc khóa vault bằng X25519 + HKDF + AES-GCM', () async {
     final codec = VaultKeyEnvelopeCodec(random: Random(3));
@@ -832,8 +841,11 @@ void main() {
       whereArgs: <Object?>['prayer-1'],
     );
     expect((await a.engine.sync()).state, FirebaseSyncState.synced);
-    final favoriteRecord = remote.records[vaultKey]![
-        SyncRecordTypes.recordIdFor(SyncRecordTypes.favorite, 'prayer-1')];
+    final favoriteRecord =
+        remote.records[vaultKey]![SyncRecordTypes.recordIdFor(
+          SyncRecordTypes.favorite,
+          'prayer-1',
+        )];
     expect(favoriteRecord?.deletedAt, isNotNull);
 
     expect((await b.engine.sync()).state, FirebaseSyncState.synced);
@@ -843,35 +855,40 @@ void main() {
     await b.close();
   });
 
-  test('mất mạng: dữ liệu local vẫn dùng được và tự đồng bộ lại khi có mạng',
-      () async {
-    final remote = _FakeSyncRemote();
-    final a = await createDevice(remote, uid: _uid);
-    await a.events.save(buildEvent());
+  test(
+    'mất mạng: dữ liệu local vẫn dùng được và tự đồng bộ lại khi có mạng',
+    () async {
+      final remote = _FakeSyncRemote();
+      final a = await createDevice(remote, uid: _uid);
+      await a.events.save(buildEvent());
 
-    remote.offline = true;
-    final offline = await a.engine.sync();
-    expect(offline.state, FirebaseSyncState.waitingForNetwork);
-    expect(offline.message, isNotNull);
-    expect((await a.events.getAll()).length, 1);
+      remote.offline = true;
+      final offline = await a.engine.sync();
+      expect(offline.state, FirebaseSyncState.waitingForNetwork);
+      expect(offline.message, isNotNull);
+      expect((await a.events.getAll()).length, 1);
 
-    final waiting = await a.engine.status();
-    expect(waiting.state, FirebaseSyncState.waitingForNetwork);
-    expect(waiting.pendingRecords, greaterThan(0));
+      final waiting = await a.engine.status();
+      expect(waiting.state, FirebaseSyncState.waitingForNetwork);
+      expect(waiting.pendingRecords, greaterThan(0));
 
-    remote.offline = false;
-    final online = await a.engine.sync();
-    expect(online.state, FirebaseSyncState.synced);
-    final vaultId = await a.storage.read(key: 'sync_vault_id');
-    expect(
-      remote.records[remote.vaultKey(_uid, vaultId!)]?.isNotEmpty,
-      isTrue,
-    );
+      remote.offline = false;
+      final online = await a.engine.sync();
+      expect(online.state, FirebaseSyncState.synced);
+      final vaultId = await a.storage.read(key: 'sync_vault_id');
+      expect(
+        remote.records[remote.vaultKey(_uid, vaultId!)]?.isNotEmpty,
+        isTrue,
+      );
 
-    remote.nextError = const SocketException('mất mạng');
-    expect((await a.engine.sync()).state, FirebaseSyncState.waitingForNetwork);
-    await a.close();
-  });
+      remote.nextError = const SocketException('mất mạng');
+      expect(
+        (await a.engine.sync()).state,
+        FirebaseSyncState.waitingForNetwork,
+      );
+      await a.close();
+    },
+  );
 
   test('chưa đăng nhập, hủy đăng nhập, đăng xuất và chưa cấu hình', () async {
     final remote = _FakeSyncRemote();
@@ -912,10 +929,14 @@ void main() {
     final status = await notConfigured.engine.status();
     expect(status.configured, isFalse);
     expect(status.state, FirebaseSyncState.notConfigured);
-    expect((await notConfigured.engine.sync()).state,
-        FirebaseSyncState.notConfigured);
-    expect((await notConfigured.engine.signInWithGoogle()).state,
-        FirebaseSyncState.notConfigured);
+    expect(
+      (await notConfigured.engine.sync()).state,
+      FirebaseSyncState.notConfigured,
+    );
+    expect(
+      (await notConfigured.engine.signInWithGoogle()).state,
+      FirebaseSyncState.notConfigured,
+    );
 
     await signedOut.close();
     await notConfigured.close();
@@ -971,7 +992,10 @@ void main() {
     expect(noKey.message, isNotNull);
 
     final bucket = remote.records[remote.vaultKey(_uid, vaultId)]!;
-    final recordId = SyncRecordTypes.recordIdFor(SyncRecordTypes.event, _eventId);
+    final recordId = SyncRecordTypes.recordIdFor(
+      SyncRecordTypes.event,
+      _eventId,
+    );
     final original = bucket[recordId]!;
     final tamperedBytes = base64.decode(original.ciphertext);
     tamperedBytes[0] = tamperedBytes[0] ^ 0x01;
@@ -995,58 +1019,67 @@ void main() {
     await fresh.close();
   });
 
-  test('xung đột cùng trường: lưu lịch sử, chọn theo (revision, deviceId), khôi phục',
-      () async {
-    final remote = _FakeSyncRemote();
-    final a = await createDevice(remote, uid: _uid);
-    final b = await createDevice(remote);
-    b.gateway.account = const FirebaseSyncAccount(
-      uid: _uid,
-      email: 'nguoi.dung@example.com',
-      displayName: 'Thiết bị B',
-    );
-    await a.events.save(buildEvent(title: 'Ban đầu'));
-    expect((await a.engine.sync()).state, FirebaseSyncState.synced);
-    await shareVaultIdentity(a, b);
-    expect((await b.engine.sync()).state, FirebaseSyncState.synced);
+  test(
+    'xung đột cùng trường: lưu lịch sử, chọn theo (revision, deviceId), khôi phục',
+    () async {
+      final remote = _FakeSyncRemote();
+      final a = await createDevice(remote, uid: _uid);
+      final b = await createDevice(remote);
+      b.gateway.account = const FirebaseSyncAccount(
+        uid: _uid,
+        email: 'nguoi.dung@example.com',
+        displayName: 'Thiết bị B',
+      );
+      await a.events.save(buildEvent(title: 'Ban đầu'));
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      await shareVaultIdentity(a, b);
+      expect((await b.engine.sync()).state, FirebaseSyncState.synced);
 
-    final deviceA = (await a.storage.read(key: 'sync_device_id'))!;
-    final deviceB = (await b.storage.read(key: 'sync_device_id'))!;
-    expect(deviceA, isNot(deviceB));
+      final deviceA = (await a.storage.read(key: 'sync_device_id'))!;
+      final deviceB = (await b.storage.read(key: 'sync_device_id'))!;
+      expect(deviceA, isNot(deviceB));
 
-    await a.events.save(
-      buildEvent(title: 'Sửa trên A').copyWith(updatedAt: DateTime(2024, 5, 14)),
-    );
-    await b.events.save(
-      buildEvent(title: 'Sửa trên B').copyWith(updatedAt: DateTime(2024, 5, 14)),
-    );
-    expect((await a.engine.sync()).state, FirebaseSyncState.synced);
-    final mergedByB = await b.engine.sync();
-    expect(mergedByB.state, FirebaseSyncState.synced);
+      await a.events.save(
+        buildEvent(
+          title: 'Sửa trên A',
+        ).copyWith(updatedAt: DateTime(2024, 5, 14)),
+      );
+      await b.events.save(
+        buildEvent(
+          title: 'Sửa trên B',
+        ).copyWith(updatedAt: DateTime(2024, 5, 14)),
+      );
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      final mergedByB = await b.engine.sync();
+      expect(mergedByB.state, FirebaseSyncState.synced);
 
-    final winnerTitle = deviceA.compareTo(deviceB) > 0 ? 'Sửa trên A' : 'Sửa trên B';
-    expect((await b.events.getAll()).first.title, winnerTitle);
-    expect(
-      mergedByB.conflictCount,
-      greaterThan(0),
-    );
+      final winnerTitle =
+          deviceA.compareTo(deviceB) > 0 ? 'Sửa trên A' : 'Sửa trên B';
+      expect((await b.events.getAll()).first.title, winnerTitle);
+      expect(mergedByB.conflictCount, greaterThan(0));
 
-    final recordId = SyncRecordTypes.recordIdFor(SyncRecordTypes.event, _eventId);
-    final conflicts = await b.engine.conflicts();
-    expect(conflicts, isNotEmpty);
-    expect(conflicts.first.recordId, recordId);
-    expect(conflicts.first.conflictingFields, contains('title'));
-    expect(conflicts.first.resolution, contains('merged_'));
+      final recordId = SyncRecordTypes.recordIdFor(
+        SyncRecordTypes.event,
+        _eventId,
+      );
+      final conflicts = await b.engine.conflicts();
+      expect(conflicts, isNotEmpty);
+      expect(conflicts.first.recordId, recordId);
+      expect(conflicts.first.conflictingFields, contains('title'));
+      expect(conflicts.first.resolution, contains('merged_'));
 
-    final history = await b.engine.historyFor(recordId);
-    expect(history.length, greaterThanOrEqualTo(2));
-    final localVersion = history.firstWhere((entry) => entry.source == 'local');
-    await b.engine.restoreHistory(localVersion.id);
-    expect((await b.events.getAll()).first.title, 'Sửa trên B');
+      final history = await b.engine.historyFor(recordId);
+      expect(history.length, greaterThanOrEqualTo(2));
+      final localVersion = history.firstWhere(
+        (entry) => entry.source == 'local',
+      );
+      await b.engine.restoreHistory(localVersion.id);
+      expect((await b.events.getAll()).first.title, 'Sửa trên B');
 
-    await a.close();
-    await b.close();
-  });
+      await a.close();
+      await b.close();
+    },
+  );
 
   test('gửi lại không lặp dữ liệu và tombstone được giữ lại', () async {
     final remote = _FakeSyncRemote();
@@ -1056,7 +1089,10 @@ void main() {
 
     final vaultId = (await a.storage.read(key: 'sync_vault_id'))!;
     final bucket = remote.records[remote.vaultKey(_uid, vaultId)]!;
-    final recordId = SyncRecordTypes.recordIdFor(SyncRecordTypes.event, _eventId);
+    final recordId = SyncRecordTypes.recordIdFor(
+      SyncRecordTypes.event,
+      _eventId,
+    );
     final revisionBefore = bucket[recordId]!.revision;
     final putCallsBefore = remote.putCalls;
 
@@ -1088,96 +1124,96 @@ void main() {
     await a.close();
   });
 
-  test('nhắc việc được mã hóa và đồng bộ hai chiều, xóa lan tombstone',
-      () async {
-    final remote = _FakeSyncRemote();
-    final a = await createDevice(remote, uid: _uid);
-    final b = await createDevice(remote);
-    b.gateway.account = const FirebaseSyncAccount(
-      uid: _uid,
-      email: 'nguoi.dung@example.com',
-      displayName: 'Thiết bị B',
-    );
-    final dbA = await a.db.database;
-    await dbA.insert('reminders', <String, Object?>{
-      'id': 'reminder_$_eventId',
-      'event_id': _eventId,
-      'event_source': 'personal',
-      'minutes_before': 1440,
-      'scheduled_at': 1715472000000,
-      'notification_id': 12345,
-      'is_enabled': 1,
-      'created_at': 1715460000000,
-    });
-    final first = await a.engine.sync();
-    expect(first.state, FirebaseSyncState.synced);
-    final vaultId = (await a.storage.read(key: 'sync_vault_id'))!;
-    final bucket = remote.records[remote.vaultKey(_uid, vaultId)]!;
-    final recordId =
-        SyncRecordTypes.recordIdFor(SyncRecordTypes.reminder, _eventId);
-    final remoteRecord = bucket[recordId];
-    expect(remoteRecord, isNotNull);
-    expect(remoteRecord!.recordType, SyncRecordTypes.reminder);
-    final remoteMap = remoteRecord.toMap();
-    expect(jsonEncode(remoteMap).contains('minutes_before'), isFalse);
-    expect(jsonEncode(remoteMap).contains('1440'), isFalse);
-    expect(remoteRecord.uuid, syncRecordUuid(recordId));
+  test(
+    'nhắc việc được mã hóa và đồng bộ hai chiều, xóa lan tombstone',
+    () async {
+      final remote = _FakeSyncRemote();
+      final a = await createDevice(remote, uid: _uid);
+      final b = await createDevice(remote);
+      b.gateway.account = const FirebaseSyncAccount(
+        uid: _uid,
+        email: 'nguoi.dung@example.com',
+        displayName: 'Thiết bị B',
+      );
+      final dbA = await a.db.database;
+      await dbA.insert('reminders', <String, Object?>{
+        'id': 'reminder_$_eventId',
+        'event_id': _eventId,
+        'event_source': 'personal',
+        'minutes_before': 1440,
+        'scheduled_at': 1715472000000,
+        'notification_id': 12345,
+        'is_enabled': 1,
+        'created_at': 1715460000000,
+      });
+      final first = await a.engine.sync();
+      expect(first.state, FirebaseSyncState.synced);
+      final vaultId = (await a.storage.read(key: 'sync_vault_id'))!;
+      final bucket = remote.records[remote.vaultKey(_uid, vaultId)]!;
+      final recordId = SyncRecordTypes.recordIdFor(
+        SyncRecordTypes.reminder,
+        _eventId,
+      );
+      final remoteRecord = bucket[recordId];
+      expect(remoteRecord, isNotNull);
+      expect(remoteRecord!.recordType, SyncRecordTypes.reminder);
+      final remoteMap = remoteRecord.toMap();
+      expect(jsonEncode(remoteMap).contains('minutes_before'), isFalse);
+      expect(jsonEncode(remoteMap).contains('1440'), isFalse);
+      expect(remoteRecord.uuid, syncRecordUuid(recordId));
 
-    await shareVaultIdentity(a, b);
-    final second = await b.engine.sync();
-    expect(second.state, FirebaseSyncState.synced);
-    final dbB = await b.db.database;
-    final rowsB = await dbB.query('reminders');
-    expect(rowsB.length, 1);
-    expect(rowsB.first['event_id'], _eventId);
-    expect(rowsB.first['minutes_before'], 1440);
-    expect(rowsB.first['scheduled_at'], 1715472000000);
-    expect(rowsB.first['event_source'], 'personal');
-    expect(rowsB.first['is_enabled'], 1);
+      await shareVaultIdentity(a, b);
+      final second = await b.engine.sync();
+      expect(second.state, FirebaseSyncState.synced);
+      final dbB = await b.db.database;
+      final rowsB = await dbB.query('reminders');
+      expect(rowsB.length, 1);
+      expect(rowsB.first['event_id'], _eventId);
+      expect(rowsB.first['minutes_before'], 1440);
+      expect(rowsB.first['scheduled_at'], 1715472000000);
+      expect(rowsB.first['event_source'], 'personal');
+      expect(rowsB.first['is_enabled'], 1);
 
-    await dbB.delete(
-      'reminders',
-      where: 'event_id = ?',
-      whereArgs: <Object?>[_eventId],
-    );
-    expect((await b.engine.sync()).state, FirebaseSyncState.synced);
-    expect(bucket[recordId]!.deletedAt, isNotNull);
-    expect((await a.engine.sync()).state, FirebaseSyncState.synced);
-    expect((await dbA.query('reminders')).isEmpty, isTrue);
+      await dbB.delete(
+        'reminders',
+        where: 'event_id = ?',
+        whereArgs: <Object?>[_eventId],
+      );
+      expect((await b.engine.sync()).state, FirebaseSyncState.synced);
+      expect(bucket[recordId]!.deletedAt, isNotNull);
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      expect((await dbA.query('reminders')).isEmpty, isTrue);
 
-    await a.close();
-    await b.close();
-  });
+      await a.close();
+      await b.close();
+    },
+  );
 
   test('nhập vault Cloudflare cũ rồi mã hóa lại lên Firestore', () async {
     final remote = _FakeSyncRemote();
     final a = await createDevice(remote, uid: _uid);
-    final source = _FakeLegacySource()
-      ..payload = <String, Object?>{
-        'events': <Object?>[
-          <String, Object?>{
-            ...buildEvent().toMap(),
-            'source': 'personal',
-          },
-        ],
-        'notes': <Object?>[
-          buildNote().toMap(),
-        ],
-        'prayerFavorites': <Object?>[
-          <String, Object?>{'article_id': 'prayer-1', 'created_at': 1000},
-        ],
-        'prayerHistory': <Object?>[
-          <String, Object?>{
-            'article_id': 'prayer-1',
-            'last_read_at': 2000,
-            'read_count': 2,
-          },
-        ],
-        'settings': <String, Object?>{
-          ..._FakeSettingsStore._defaultSettings(),
-          'fontScale': 1.15,
-        },
-      };
+    final source =
+        _FakeLegacySource()
+          ..payload = <String, Object?>{
+            'events': <Object?>[
+              <String, Object?>{...buildEvent().toMap(), 'source': 'personal'},
+            ],
+            'notes': <Object?>[buildNote().toMap()],
+            'prayerFavorites': <Object?>[
+              <String, Object?>{'article_id': 'prayer-1', 'created_at': 1000},
+            ],
+            'prayerHistory': <Object?>[
+              <String, Object?>{
+                'article_id': 'prayer-1',
+                'last_read_at': 2000,
+                'read_count': 2,
+              },
+            ],
+            'settings': <String, Object?>{
+              ..._FakeSettingsStore._defaultSettings(),
+              'fontScale': 1.15,
+            },
+          };
     final importer = LegacyCloudflareVaultImporter(
       source: source,
       backup: a.backup,
@@ -1202,10 +1238,7 @@ void main() {
     final vaultId = (await a.storage.read(key: 'sync_vault_id'))!;
     final bucket = remote.records[remote.vaultKey(_uid, vaultId)]!;
     expect(bucket.length, 5);
-    expect(
-      bucket.values.every((record) => record.deletedAt == null),
-      isTrue,
-    );
+    expect(bucket.values.every((record) => record.deletedAt == null), isTrue);
 
     final emptySource = _FakeLegacySource();
     final emptyImporter = LegacyCloudflareVaultImporter(
@@ -1221,269 +1254,264 @@ void main() {
     await a.close();
   });
 
-  test('khóa khôi phục: hiển thị một lần, không lưu plaintext, khôi phục thiết bị mới',
-      () async {
-    final remote = _FakeSyncRemote();
-    final a = await createDevice(remote, uid: _uid);
-    await a.events.save(buildEvent(title: 'Dữ liệu khôi phục'));
-    expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+  test(
+    'khóa khôi phục: hiển thị một lần, không lưu plaintext, khôi phục thiết bị mới',
+    () async {
+      final remote = _FakeSyncRemote();
+      final a = await createDevice(remote, uid: _uid);
+      await a.events.save(buildEvent(title: 'Dữ liệu khôi phục'));
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
 
-    final devicesBefore = await a.engine.devices();
-    expect(devicesBefore.length, 1);
-    final deviceA = devicesBefore.first;
-    expect(deviceA.deviceId, isNotEmpty);
-    expect(deviceA.deviceName, isNotEmpty);
-    expect(deviceA.identityPublicKey, isNotEmpty);
-    expect(deviceA.exchangePublicKey, isNotEmpty);
-    expect(deviceA.createdAt, greaterThan(0));
-    expect(deviceA.lastSeenAt, greaterThan(0));
-    expect(deviceA.revokedAt, isNull);
+      final devicesBefore = await a.engine.devices();
+      expect(devicesBefore.length, 1);
+      final deviceA = devicesBefore.first;
+      expect(deviceA.deviceId, isNotEmpty);
+      expect(deviceA.deviceName, isNotEmpty);
+      expect(deviceA.identityPublicKey, isNotEmpty);
+      expect(deviceA.exchangePublicKey, isNotEmpty);
+      expect(deviceA.createdAt, greaterThan(0));
+      expect(deviceA.lastSeenAt, greaterThan(0));
+      expect(deviceA.revokedAt, isNull);
 
-    final vaultBefore = await a.engine.vaultInfo();
-    expect(vaultBefore, isNotNull);
-    expect(vaultBefore!.hasRecoveryKey, isFalse);
+      final vaultBefore = await a.engine.vaultInfo();
+      expect(vaultBefore, isNotNull);
+      expect(vaultBefore!.hasRecoveryKey, isFalse);
 
-    final recoveryKey = await a.engine.rotateRecoveryKey();
-    final normalized = normalizeFirebaseRecoveryKey(recoveryKey);
-    expect(normalized.length, firebaseRecoveryKeyLength);
-    final vaultAfter = await a.engine.vaultInfo();
-    expect(vaultAfter!.hasRecoveryKey, isTrue);
-    expect(vaultAfter.recoveryKeyVersion, 1);
-    expect(vaultAfter.recoveryKeyUpdatedAt, isNotNull);
-    expect(
-      jsonEncode(vaultAfter.recoveryKeyEnvelope).contains(normalized),
-      isFalse,
-    );
+      final recoveryKey = await a.engine.rotateRecoveryKey();
+      final normalized = normalizeFirebaseRecoveryKey(recoveryKey);
+      expect(normalized.length, firebaseRecoveryKeyLength);
+      final vaultAfter = await a.engine.vaultInfo();
+      expect(vaultAfter!.hasRecoveryKey, isTrue);
+      expect(vaultAfter.recoveryKeyVersion, 1);
+      expect(vaultAfter.recoveryKeyUpdatedAt, isNotNull);
+      expect(
+        jsonEncode(vaultAfter.recoveryKeyEnvelope).contains(normalized),
+        isFalse,
+      );
 
-    final wrongKey = formatFirebaseRecoveryKey(
-      List<String>.filled(firebaseRecoveryKeyLength, '0').join(),
-    );
-    final b = await createDevice(remote);
-    b.gateway.account = const FirebaseSyncAccount(
-      uid: _uid,
-      email: 'nguoi.dung@example.com',
-      displayName: 'Máy mới',
-    );
-    await expectLater(
-      b.engine.recoverWithRecoveryKey(wrongKey),
-      throwsA(isA<FirebaseSyncException>()),
-    );
-    await b.engine.recoverWithRecoveryKey(
-      recoveryKey,
-      deviceName: 'Máy mới',
-    );
-    final syncedB = await b.engine.sync();
-    expect(syncedB.state, FirebaseSyncState.synced);
-    expect((await b.events.getAll()).first.title, 'Dữ liệu khôi phục');
-
-    final devicesAfter = await a.engine.devices();
-    expect(devicesAfter.length, 2);
-    final newDevice = devicesAfter.firstWhere(
-      (device) => device.deviceId != deviceA.deviceId,
-    );
-    expect(newDevice.deviceName, 'Máy mới');
-    expect(newDevice.revokedAt, isNull);
-
-    await a.close();
-    await b.close();
-  });
-
-  test('mã liên kết một lần: giới hạn thử, thiết bị cũ ký challenge, deviceId không đủ',
-      () async {
-    final remote = _FakeSyncRemote();
-    final a = await createDevice(remote, uid: _uid);
-    await a.events.save(buildEvent(title: 'Liên kết thiết bị'));
-    expect((await a.engine.sync()).state, FirebaseSyncState.synced);
-    final vaultId = (await a.storage.read(key: 'sync_vault_id'))!;
-    final key = remote.vaultKey(_uid, vaultId);
-    final deviceA = (await a.storage.read(key: 'sync_device_id'))!;
-
-    final firstCode = await a.engine.createLinkCode();
-    final normalizedFirst = normalizeFirebaseLinkCode(firstCode.code);
-    expect(normalizedFirst.length, firebaseLinkCodeLength);
-    expect(firstCode.attemptsLeft, 5);
-    final storedLink = remote.links[key]![firstCode.linkId]!;
-    expect(storedLink.codeHash, isNotEmpty);
-    expect(
-      jsonEncode(storedLink.toMap()).contains(normalizedFirst),
-      isFalse,
-    );
-    final ttl = storedLink.expiresAt - storedLink.createdAt;
-    expect(ttl, greaterThan(0));
-    expect(ttl, lessThanOrEqualTo(10 * 60 * 1000));
-
-    final b = await createDevice(remote);
-    b.gateway.account = const FirebaseSyncAccount(
-      uid: _uid,
-      email: 'nguoi.dung@example.com',
-      displayName: 'Máy B',
-    );
-    for (var attempt = 0; attempt < 5; attempt++) {
+      final wrongKey = formatFirebaseRecoveryKey(
+        List<String>.filled(firebaseRecoveryKeyLength, '0').join(),
+      );
+      final b = await createDevice(remote);
+      b.gateway.account = const FirebaseSyncAccount(
+        uid: _uid,
+        email: 'nguoi.dung@example.com',
+        displayName: 'Máy mới',
+      );
       await expectLater(
-        b.engine.requestLinkJoin(formatFirebaseLinkCode('00000000')),
+        b.engine.recoverWithRecoveryKey(wrongKey),
         throwsA(isA<FirebaseSyncException>()),
       );
-    }
-    expect(remote.links[key]![firstCode.linkId]!.attemptsLeft, 0);
-    await expectLater(
-      b.engine.requestLinkJoin(firstCode.code),
-      throwsA(isA<FirebaseSyncException>()),
-    );
+      await b.engine.recoverWithRecoveryKey(recoveryKey, deviceName: 'Máy mới');
+      final syncedB = await b.engine.sync();
+      expect(syncedB.state, FirebaseSyncState.synced);
+      expect((await b.events.getAll()).first.title, 'Dữ liệu khôi phục');
 
-    final secondCode = await a.engine.createLinkCode();
-    final request = await b.engine.requestLinkJoin(
-      secondCode.code,
-      deviceName: 'Máy B',
-    );
-    expect(await b.engine.completeLinkJoin(request), isFalse);
-    expect(await a.engine.approvePendingLinkJoins(), 1);
-    final approved = remote.links[key]![secondCode.linkId]!;
-    expect(approved.approverDeviceId, deviceA);
-    expect(approved.signature, isNotEmpty);
-    expect(approved.encryptedKeyEnvelope, isNotNull);
-    expect(approved.challenge, isNotNull);
-    expect(await b.engine.completeLinkJoin(request), isTrue);
-    expect((await b.engine.sync()).state, FirebaseSyncState.synced);
-    expect((await b.events.getAll()).first.title, 'Liên kết thiết bị');
-    final deviceB = await b.storage.read(key: 'sync_device_id');
-    expect(
-      (await a.engine.devices()).any((device) => device.deviceId == deviceB),
-      isTrue,
-    );
+      final devicesAfter = await a.engine.devices();
+      expect(devicesAfter.length, 2);
+      final newDevice = devicesAfter.firstWhere(
+        (device) => device.deviceId != deviceA.deviceId,
+      );
+      expect(newDevice.deviceName, 'Máy mới');
+      expect(newDevice.revokedAt, isNull);
 
-    // deviceId không phải bằng chứng: sửa challenge sau khi thiết bị cũ ký.
-    final thirdCode = await a.engine.createLinkCode();
-    final c = await createDevice(remote);
-    c.gateway.account = const FirebaseSyncAccount(
-      uid: _uid,
-      email: 'nguoi.dung@example.com',
-      displayName: 'Máy C',
-    );
-    final requestC = await c.engine.requestLinkJoin(thirdCode.code);
-    expect(await c.engine.completeLinkJoin(requestC), isFalse);
-    expect(await a.engine.approvePendingLinkJoins(), 1);
-    final fullLink = remote.links[key]![thirdCode.linkId]!;
-    remote.links[key]![thirdCode.linkId] = fullLink.copyWith(
-      challenge: 'challenge-da-bi-sua',
-    );
-    await expectLater(
-      c.engine.completeLinkJoin(requestC),
-      throwsA(
-        isA<FirebaseSyncException>().having(
-          (error) => error.message,
-          'message',
-          contains('Chữ ký'),
+      await a.close();
+      await b.close();
+    },
+  );
+
+  test(
+    'mã liên kết một lần: giới hạn thử, thiết bị cũ ký challenge, deviceId không đủ',
+    () async {
+      final remote = _FakeSyncRemote();
+      final a = await createDevice(remote, uid: _uid);
+      await a.events.save(buildEvent(title: 'Liên kết thiết bị'));
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      final vaultId = (await a.storage.read(key: 'sync_vault_id'))!;
+      final key = remote.vaultKey(_uid, vaultId);
+      final deviceA = (await a.storage.read(key: 'sync_device_id'))!;
+
+      final firstCode = await a.engine.createLinkCode();
+      final normalizedFirst = normalizeFirebaseLinkCode(firstCode.code);
+      expect(normalizedFirst.length, firebaseLinkCodeLength);
+      expect(firstCode.attemptsLeft, 5);
+      final storedLink = remote.links[key]![firstCode.linkId]!;
+      expect(storedLink.codeHash, isNotEmpty);
+      expect(jsonEncode(storedLink.toMap()).contains(normalizedFirst), isFalse);
+      final ttl = storedLink.expiresAt - storedLink.createdAt;
+      expect(ttl, greaterThan(0));
+      expect(ttl, lessThanOrEqualTo(10 * 60 * 1000));
+
+      final b = await createDevice(remote);
+      b.gateway.account = const FirebaseSyncAccount(
+        uid: _uid,
+        email: 'nguoi.dung@example.com',
+        displayName: 'Máy B',
+      );
+      for (var attempt = 0; attempt < 5; attempt++) {
+        await expectLater(
+          b.engine.requestLinkJoin(formatFirebaseLinkCode('00000000')),
+          throwsA(isA<FirebaseSyncException>()),
+        );
+      }
+      expect(remote.links[key]![firstCode.linkId]!.attemptsLeft, 0);
+      await expectLater(
+        b.engine.requestLinkJoin(firstCode.code),
+        throwsA(isA<FirebaseSyncException>()),
+      );
+
+      final secondCode = await a.engine.createLinkCode();
+      final request = await b.engine.requestLinkJoin(
+        secondCode.code,
+        deviceName: 'Máy B',
+      );
+      expect(await b.engine.completeLinkJoin(request), isFalse);
+      expect(await a.engine.approvePendingLinkJoins(), 1);
+      final approved = remote.links[key]![secondCode.linkId]!;
+      expect(approved.approverDeviceId, deviceA);
+      expect(approved.signature, isNotEmpty);
+      expect(approved.encryptedKeyEnvelope, isNotNull);
+      expect(approved.challenge, isNotNull);
+      expect(await b.engine.completeLinkJoin(request), isTrue);
+      expect((await b.engine.sync()).state, FirebaseSyncState.synced);
+      expect((await b.events.getAll()).first.title, 'Liên kết thiết bị');
+      final deviceB = await b.storage.read(key: 'sync_device_id');
+      expect(
+        (await a.engine.devices()).any((device) => device.deviceId == deviceB),
+        isTrue,
+      );
+
+      // deviceId không phải bằng chứng: sửa challenge sau khi thiết bị cũ ký.
+      final thirdCode = await a.engine.createLinkCode();
+      final c = await createDevice(remote);
+      c.gateway.account = const FirebaseSyncAccount(
+        uid: _uid,
+        email: 'nguoi.dung@example.com',
+        displayName: 'Máy C',
+      );
+      final requestC = await c.engine.requestLinkJoin(thirdCode.code);
+      expect(await c.engine.completeLinkJoin(requestC), isFalse);
+      expect(await a.engine.approvePendingLinkJoins(), 1);
+      final fullLink = remote.links[key]![thirdCode.linkId]!;
+      remote.links[key]![thirdCode.linkId] = fullLink.copyWith(
+        challenge: 'challenge-da-bi-sua',
+      );
+      await expectLater(
+        c.engine.completeLinkJoin(requestC),
+        throwsA(
+          isA<FirebaseSyncException>().having(
+            (error) => error.message,
+            'message',
+            contains('Chữ ký'),
+          ),
         ),
-      ),
-    );
-    remote.links[key]![thirdCode.linkId] = fullLink;
-    expect(await c.engine.completeLinkJoin(requestC), isTrue);
+      );
+      remote.links[key]![thirdCode.linkId] = fullLink;
+      expect(await c.engine.completeLinkJoin(requestC), isTrue);
 
-    await a.close();
-    await b.close();
-    await c.close();
-  });
+      await a.close();
+      await b.close();
+      await c.close();
+    },
+  );
 
-  test('thu hồi thiết bị: chặn đồng bộ cả khi offline, bọc lại envelope, không tự đăng ký lại',
-      () async {
-    final remote = _FakeSyncRemote();
-    final a = await createDevice(remote, uid: _uid);
-    await a.events.save(buildEvent(title: 'Ban đầu'));
-    expect((await a.engine.sync()).state, FirebaseSyncState.synced);
-    final vaultId = (await a.storage.read(key: 'sync_vault_id'))!;
-    final key = remote.vaultKey(_uid, vaultId);
-    final deviceA = (await a.storage.read(key: 'sync_device_id'))!;
+  test(
+    'thu hồi thiết bị: chặn đồng bộ cả khi offline, bọc lại envelope, không tự đăng ký lại',
+    () async {
+      final remote = _FakeSyncRemote();
+      final a = await createDevice(remote, uid: _uid);
+      await a.events.save(buildEvent(title: 'Ban đầu'));
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      final vaultId = (await a.storage.read(key: 'sync_vault_id'))!;
+      final key = remote.vaultKey(_uid, vaultId);
+      final deviceA = (await a.storage.read(key: 'sync_device_id'))!;
 
-    final b = await createDevice(remote);
-    b.gateway.account = const FirebaseSyncAccount(
-      uid: _uid,
-      email: 'nguoi.dung@example.com',
-    );
-    await shareVaultIdentity(a, b);
-    expect((await b.engine.sync()).state, FirebaseSyncState.synced);
-    final deviceB = (await b.storage.read(key: 'sync_device_id'))!;
+      final b = await createDevice(remote);
+      b.gateway.account = const FirebaseSyncAccount(
+        uid: _uid,
+        email: 'nguoi.dung@example.com',
+      );
+      await shareVaultIdentity(a, b);
+      expect((await b.engine.sync()).state, FirebaseSyncState.synced);
+      final deviceB = (await b.storage.read(key: 'sync_device_id'))!;
 
-    final c = await createDevice(remote);
-    c.gateway.account = const FirebaseSyncAccount(
-      uid: _uid,
-      email: 'nguoi.dung@example.com',
-    );
-    await shareVaultIdentity(a, c);
-    expect((await c.engine.sync()).state, FirebaseSyncState.synced);
-    final deviceC = (await c.storage.read(key: 'sync_device_id'))!;
+      final c = await createDevice(remote);
+      c.gateway.account = const FirebaseSyncAccount(
+        uid: _uid,
+        email: 'nguoi.dung@example.com',
+      );
+      await shareVaultIdentity(a, c);
+      expect((await c.engine.sync()).state, FirebaseSyncState.synced);
+      final deviceC = (await c.storage.read(key: 'sync_device_id'))!;
 
-    await a.engine.revokeDevice(deviceB);
-    expect(remote.devices[key]![deviceB]!.revokedAt, isNotNull);
-    expect(
-      remote.devices[key]![deviceA]!.keyEnvelopeWrappedBy,
-      deviceA,
-    );
-    expect(
-      remote.devices[key]![deviceC]!.keyEnvelope,
-      isNotNull,
-    );
-    expect(
-      remote.devices[key]![deviceC]!.keyEnvelopeWrappedBy,
-      deviceA,
-    );
-    expect((await c.engine.sync()).state, FirebaseSyncState.synced);
+      await a.engine.revokeDevice(deviceB);
+      expect(remote.devices[key]![deviceB]!.revokedAt, isNotNull);
+      expect(remote.devices[key]![deviceA]!.keyEnvelopeWrappedBy, deviceA);
+      expect(remote.devices[key]![deviceC]!.keyEnvelope, isNotNull);
+      expect(remote.devices[key]![deviceC]!.keyEnvelopeWrappedBy, deviceA);
+      expect((await c.engine.sync()).state, FirebaseSyncState.synced);
 
-    final recordId =
-        SyncRecordTypes.recordIdFor(SyncRecordTypes.event, _eventId);
-    final revisionBefore = remote.records[key]![recordId]!.revision;
+      final recordId = SyncRecordTypes.recordIdFor(
+        SyncRecordTypes.event,
+        _eventId,
+      );
+      final revisionBefore = remote.records[key]![recordId]!.revision;
 
-    remote.offline = true;
-    await b.events.save(buildEvent(title: 'Sửa khi offline'));
-    final offline = await b.engine.sync();
-    expect(offline.state, FirebaseSyncState.waitingForNetwork);
-    expect((await b.events.getAll()).first.title, 'Sửa khi offline');
+      remote.offline = true;
+      await b.events.save(buildEvent(title: 'Sửa khi offline'));
+      final offline = await b.engine.sync();
+      expect(offline.state, FirebaseSyncState.waitingForNetwork);
+      expect((await b.events.getAll()).first.title, 'Sửa khi offline');
 
-    remote.offline = false;
-    final revoked = await b.engine.sync();
-    expect(revoked.state, FirebaseSyncState.permissionError);
-    expect((await b.events.getAll()).first.title, 'Sửa khi offline');
-    expect(remote.records[key]![recordId]!.revision, revisionBefore);
+      remote.offline = false;
+      final revoked = await b.engine.sync();
+      expect(revoked.state, FirebaseSyncState.permissionError);
+      expect((await b.events.getAll()).first.title, 'Sửa khi offline');
+      expect(remote.records[key]![recordId]!.revision, revisionBefore);
 
-    remote.devices[key]!.remove(deviceB);
-    final missing = await b.engine.sync();
-    expect(missing.state, FirebaseSyncState.permissionError);
-    expect(remote.devices[key]!.containsKey(deviceB), isFalse);
+      remote.devices[key]!.remove(deviceB);
+      final missing = await b.engine.sync();
+      expect(missing.state, FirebaseSyncState.permissionError);
+      expect(remote.devices[key]!.containsKey(deviceB), isFalse);
 
-    await a.close();
-    await b.close();
-    await c.close();
-  });
+      await a.close();
+      await b.close();
+      await c.close();
+    },
+  );
 
-  test('xóa tài khoản xóa dữ liệu Firestore theo UID và dữ liệu đồng bộ local',
-      () async {
-    final remote = _FakeSyncRemote();
-    final a = await createDevice(remote, uid: _uid);
-    await a.events.save(buildEvent());
-    await a.notes.save(buildNote());
-    expect((await a.engine.sync()).state, FirebaseSyncState.synced);
-    final vaultId = (await a.storage.read(key: 'sync_vault_id'))!;
-    expect(remote.vaults[remote.vaultKey(_uid, vaultId)], isNotNull);
-    final db = await a.db.database;
-    expect((await db.query('firebase_sync_records')).isNotEmpty, isTrue);
+  test(
+    'xóa tài khoản xóa dữ liệu Firestore theo UID và dữ liệu đồng bộ local',
+    () async {
+      final remote = _FakeSyncRemote();
+      final a = await createDevice(remote, uid: _uid);
+      await a.events.save(buildEvent());
+      await a.notes.save(buildNote());
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      final vaultId = (await a.storage.read(key: 'sync_vault_id'))!;
+      expect(remote.vaults[remote.vaultKey(_uid, vaultId)], isNotNull);
+      final db = await a.db.database;
+      expect((await db.query('firebase_sync_records')).isNotEmpty, isTrue);
 
-    await a.engine.deleteAccountAndCloudData();
-    expect(remote.deleteUserDataCalls, 1);
-    expect(remote.vaults, isEmpty);
-    expect(remote.devices, isEmpty);
-    expect(remote.records, isEmpty);
-    expect(remote.links, isEmpty);
-    expect(a.gateway.deleteAccountCalls, 1);
-    expect(await a.storage.read(key: 'sync_vault_id'), isNull);
-    expect(await a.storage.read(key: 'sync_vault_key'), isNull);
-    expect(await a.storage.read(key: 'sync_identity_seed'), isNull);
-    expect(await a.storage.read(key: 'sync_exchange_seed'), isNull);
-    expect(await db.query('firebase_sync_records'), isEmpty);
-    expect(await db.query('firebase_sync_history'), isEmpty);
-    expect((await a.events.getAll()).length, 1);
-    expect((await a.engine.status()).state, FirebaseSyncState.notSignedIn);
+      await a.engine.deleteAccountAndCloudData();
+      expect(remote.deleteUserDataCalls, 1);
+      expect(remote.vaults, isEmpty);
+      expect(remote.devices, isEmpty);
+      expect(remote.records, isEmpty);
+      expect(remote.links, isEmpty);
+      expect(a.gateway.deleteAccountCalls, 1);
+      expect(await a.storage.read(key: 'sync_vault_id'), isNull);
+      expect(await a.storage.read(key: 'sync_vault_key'), isNull);
+      expect(await a.storage.read(key: 'sync_identity_seed'), isNull);
+      expect(await a.storage.read(key: 'sync_exchange_seed'), isNull);
+      expect(await db.query('firebase_sync_records'), isEmpty);
+      expect(await db.query('firebase_sync_history'), isEmpty);
+      expect((await a.events.getAll()).length, 1);
+      expect((await a.engine.status()).state, FirebaseSyncState.notSignedIn);
 
-    await a.close();
-  });
+      await a.close();
+    },
+  );
 
   test('cấu hình client Firebase thiếu trường thì chưa sẵn sàng', () {
     const complete = FirebaseClientConfig(

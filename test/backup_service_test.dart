@@ -22,7 +22,8 @@ void main() {
     });
   });
 
-  Future<({AppDatabase db, EventRepository events, BackupService backup})> setup() async {
+  Future<({AppDatabase db, EventRepository events, BackupService backup})>
+  setup() async {
     final db = AppDatabase(
       databasePath: ':memory:',
       databaseFactoryOverride: databaseFactoryFfi,
@@ -88,9 +89,7 @@ void main() {
 
   test('sao lưu mã hóa và giải mã bằng mật khẩu', () async {
     final env = await setup();
-    final raw = await env.backup.exportEncryptedJson(
-      passphrase: 'matkhau123',
-    );
+    final raw = await env.backup.exportEncryptedJson(passphrase: 'matkhau123');
     expect(raw.contains('lichviet-premium-encrypted-backup'), isTrue);
 
     await expectLater(
@@ -102,10 +101,7 @@ void main() {
       throwsA(isA<BackupException>()),
     );
 
-    final parsed = await env.backup.parseBackup(
-      raw,
-      passphrase: 'matkhau123',
-    );
+    final parsed = await env.backup.parseBackup(raw, passphrase: 'matkhau123');
     expect(parsed.payload['events'], isA<List>());
     expect(parsed.payload['notes'], isA<List>());
     await env.db.close();

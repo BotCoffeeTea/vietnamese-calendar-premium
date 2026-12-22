@@ -76,41 +76,36 @@ class VietnamCalendarEngine {
     final double t2 = t * t;
     final double t3 = t2 * t;
 
-    double jd1 = 2415020.75933 +
-        29.53058868 * k +
-        0.0001178 * t2 -
-        0.000000155 * t3;
+    double jd1 =
+        2415020.75933 + 29.53058868 * k + 0.0001178 * t2 - 0.000000155 * t3;
     jd1 += 0.00033 * math.sin((166.56 + 132.87 * t - 0.009173 * t2) * dr);
 
-    final double m = 359.2242 +
-        29.10535608 * k -
-        0.0000333 * t2 -
-        0.00000347 * t3;
-    final double mpr = 306.0253 +
-        385.81691806 * k +
-        0.0107306 * t2 +
-        0.00001236 * t3;
-    final double f = 21.2964 +
-        390.67050646 * k -
-        0.0016528 * t2 -
-        0.00000239 * t3;
+    final double m =
+        359.2242 + 29.10535608 * k - 0.0000333 * t2 - 0.00000347 * t3;
+    final double mpr =
+        306.0253 + 385.81691806 * k + 0.0107306 * t2 + 0.00001236 * t3;
+    final double f =
+        21.2964 + 390.67050646 * k - 0.0016528 * t2 - 0.00000239 * t3;
 
-    double c1 = (0.1734 - 0.000393 * t) * math.sin(m * dr) +
+    double c1 =
+        (0.1734 - 0.000393 * t) * math.sin(m * dr) +
         0.0021 * math.sin(2 * dr * m);
     c1 += -0.4068 * math.sin(mpr * dr) + 0.0161 * math.sin(dr * 2 * mpr);
     c1 += -0.0004 * math.sin(dr * 3 * mpr);
-    c1 += 0.0104 * math.sin(dr * 2 * f) -
-        0.0051 * math.sin(dr * (m + mpr));
-    c1 += 0.0074 * math.sin(dr * (m - mpr)) +
-        0.0004 * math.sin(dr * (2 * f + m));
-    c1 += -0.0004 * math.sin(dr * (2 * f - m)) -
+    c1 += 0.0104 * math.sin(dr * 2 * f) - 0.0051 * math.sin(dr * (m + mpr));
+    c1 +=
+        0.0074 * math.sin(dr * (m - mpr)) + 0.0004 * math.sin(dr * (2 * f + m));
+    c1 +=
+        -0.0004 * math.sin(dr * (2 * f - m)) -
         0.0006 * math.sin(dr * (2 * f + mpr));
-    c1 += 0.0010 * math.sin(dr * (2 * f - mpr)) +
+    c1 +=
+        0.0010 * math.sin(dr * (2 * f - mpr)) +
         0.0005 * math.sin(dr * (2 * mpr + m));
 
     final double deltaT;
     if (t < -11) {
-      deltaT = 0.001 +
+      deltaT =
+          0.001 +
           0.000839 * t +
           0.0002261 * t2 -
           0.00000845 * t3 -
@@ -129,15 +124,13 @@ class VietnamCalendarEngine {
     final double t = (jdn - 2451545.5 - timeZone / 24.0) / 36525.0;
     final double t2 = t * t;
 
-    final double m = 357.52910 +
-        35999.05030 * t -
-        0.0001559 * t2 -
-        0.00000048 * t * t2;
+    final double m =
+        357.52910 + 35999.05030 * t - 0.0001559 * t2 - 0.00000048 * t * t2;
     final double l0 = 280.46645 + 36000.76983 * t + 0.0003032 * t2;
 
-    double dl = (1.914600 - 0.004817 * t - 0.000014 * t2) *
-        math.sin(dr * m);
-    dl += (0.019993 - 0.000101 * t) * math.sin(dr * 2 * m) +
+    double dl = (1.914600 - 0.004817 * t - 0.000014 * t2) * math.sin(dr * m);
+    dl +=
+        (0.019993 - 0.000101 * t) * math.sin(dr * 2 * m) +
         0.000290 * math.sin(dr * 3 * m);
 
     double l = (l0 + dl) * dr;
@@ -152,8 +145,8 @@ class VietnamCalendarEngine {
 
   /// Ngày bắt đầu tháng 11 âm lịch của năm dương lịch [yy].
   static int lunarMonth11(int yy, double timeZone) {
-    final off = julianDayFromSolar(SolarDate(year: yy, month: 12, day: 31)) -
-        2415021;
+    final off =
+        julianDayFromSolar(SolarDate(year: yy, month: 12, day: 31)) - 2415021;
     final k = _int(off / _synodicMonth);
     var nm = newMoonDay(k, timeZone);
     final sunLong = sunLongitude12(nm, timeZone);
@@ -235,9 +228,7 @@ class VietnamCalendarEngine {
 
   static SolarDate lunarToSolar(LunarDate lunar) {
     if (!isSupportedLunarDate(lunar)) {
-      throw RangeError(
-        'Năm âm lịch nằm ngoài phạm vi hỗ trợ: ${lunar.year}',
-      );
+      throw RangeError('Năm âm lịch nằm ngoài phạm vi hỗ trợ: ${lunar.year}');
     }
     final span = _lunarMonthSpan(
       lunarYear: lunar.year,
@@ -368,10 +359,7 @@ class VietnamCalendarEngine {
           (candidate) => candidate.bin == currentBin,
         );
         occurrences.add(
-          SolarTermOccurrence(
-            term: term,
-            date: solarFromJulianDay(jd - 1),
-          ),
+          SolarTermOccurrence(term: term, date: solarFromJulianDay(jd - 1)),
         );
       }
       previousBin = currentBin;

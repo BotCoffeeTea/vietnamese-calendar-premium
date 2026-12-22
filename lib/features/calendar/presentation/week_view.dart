@@ -36,7 +36,11 @@ class WeekView extends ConsumerWidget {
 
     final eventCount = <String, int>{};
     for (final event in eventsAsync.valueOrNull ?? const []) {
-      final occurrences = EventRecurrence.occurrencesBetween(event, first, last);
+      final occurrences = EventRecurrence.occurrencesBetween(
+        event,
+        first,
+        last,
+      );
       for (final occurrence in occurrences) {
         eventCount[occurrence.iso] = (eventCount[occurrence.iso] ?? 0) + 1;
       }
@@ -161,9 +165,10 @@ class _WeekDayCard extends StatelessWidget {
               width: 54,
               padding: const EdgeInsets.symmetric(vertical: 8),
               decoration: BoxDecoration(
-                color: selected
-                    ? scheme.primary
-                    : today
+                color:
+                    selected
+                        ? scheme.primary
+                        : today
                         ? scheme.secondaryContainer
                         : scheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(16),
@@ -173,18 +178,17 @@ class _WeekDayCard extends StatelessWidget {
                   Text(
                     '${date.day}',
                     style: theme.textTheme.titleLarge?.copyWith(
-                      color: selected
-                          ? scheme.onPrimary
-                          : scheme.onSurface,
+                      color: selected ? scheme.onPrimary : scheme.onSurface,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
                   Text(
                     'T${date.month}',
                     style: theme.textTheme.labelSmall?.copyWith(
-                      color: selected
-                          ? scheme.onPrimary.withValues(alpha: 0.9)
-                          : scheme.onSurfaceVariant,
+                      color:
+                          selected
+                              ? scheme.onPrimary.withValues(alpha: 0.9)
+                              : scheme.onSurfaceVariant,
                     ),
                   ),
                 ],

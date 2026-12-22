@@ -36,47 +36,49 @@ class AppTheme {
       brightness: brightness,
     );
 
-    final scheme = isDark
-        ? baseScheme.copyWith(
-            primary: const Color(0xFF7DD3C7),
-            onPrimary: AppColors.darkSurface,
-            primaryContainer: AppColors.darkJadeMist,
-            onPrimaryContainer: const Color(0xFFD7F7F1),
-            secondary: const Color(0xFFD8B96B),
-            onSecondary: AppColors.darkSurface,
-            secondaryContainer: const Color(0xFF453A22),
-            onSecondaryContainer: const Color(0xFFF8E7C3),
-            surface: AppColors.darkSurface,
-            onSurface: const Color(0xFFF2F7F4),
-            surfaceContainerHighest: AppColors.darkCard,
-            onSurfaceVariant: const Color(0xFFB7C9C5),
-            outline: const Color(0xFF54706C),
-            outlineVariant: const Color(0xFF2B4A46),
-          )
-        : baseScheme.copyWith(
-            primary: AppColors.jade,
-            onPrimary: Colors.white,
-            primaryContainer: AppColors.jadeMist,
-            onPrimaryContainer: AppColors.ink,
-            secondary: AppColors.champagne,
-            onSecondary: AppColors.ink,
-            secondaryContainer: AppColors.champagneSoft,
-            onSecondaryContainer: AppColors.ink,
-            surface: AppColors.ivory,
-            onSurface: AppColors.ink,
-            surfaceContainerHighest: AppColors.ivoryDeep,
-            onSurfaceVariant: AppColors.inkSoft,
-            outline: AppColors.outline,
-            outlineVariant: AppColors.outlineSoft,
-            error: AppColors.danger,
-            onError: Colors.white,
-          );
+    final scheme =
+        isDark
+            ? baseScheme.copyWith(
+              primary: const Color(0xFF7DD3C7),
+              onPrimary: AppColors.darkSurface,
+              primaryContainer: AppColors.darkJadeMist,
+              onPrimaryContainer: const Color(0xFFD7F7F1),
+              secondary: const Color(0xFFD8B96B),
+              onSecondary: AppColors.darkSurface,
+              secondaryContainer: const Color(0xFF453A22),
+              onSecondaryContainer: const Color(0xFFF8E7C3),
+              surface: AppColors.darkSurface,
+              onSurface: const Color(0xFFF2F7F4),
+              surfaceContainerHighest: AppColors.darkCard,
+              onSurfaceVariant: const Color(0xFFB7C9C5),
+              outline: const Color(0xFF54706C),
+              outlineVariant: const Color(0xFF2B4A46),
+            )
+            : baseScheme.copyWith(
+              primary: AppColors.jade,
+              onPrimary: Colors.white,
+              primaryContainer: AppColors.jadeMist,
+              onPrimaryContainer: AppColors.ink,
+              secondary: AppColors.champagne,
+              onSecondary: AppColors.ink,
+              secondaryContainer: AppColors.champagneSoft,
+              onSecondaryContainer: AppColors.ink,
+              surface: AppColors.ivory,
+              onSurface: AppColors.ink,
+              surfaceContainerHighest: AppColors.ivoryDeep,
+              onSurfaceVariant: AppColors.inkSoft,
+              outline: AppColors.outline,
+              outlineVariant: AppColors.outlineSoft,
+              error: AppColors.danger,
+              onError: Colors.white,
+            );
 
-    final baseText = ThemeData(
-      brightness: brightness,
-      useMaterial3: true,
-      colorScheme: scheme,
-    ).textTheme;
+    final baseText =
+        ThemeData(
+          brightness: brightness,
+          useMaterial3: true,
+          colorScheme: scheme,
+        ).textTheme;
 
     final textTheme = baseText.copyWith(
       displaySmall: baseText.displaySmall?.copyWith(
@@ -91,12 +93,8 @@ class AppTheme {
         fontWeight: FontWeight.w700,
         letterSpacing: -0.2,
       ),
-      titleLarge: baseText.titleLarge?.copyWith(
-        fontWeight: FontWeight.w700,
-      ),
-      titleMedium: baseText.titleMedium?.copyWith(
-        fontWeight: FontWeight.w600,
-      ),
+      titleLarge: baseText.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+      titleMedium: baseText.titleMedium?.copyWith(fontWeight: FontWeight.w600),
       bodyLarge: baseText.bodyLarge?.copyWith(height: 1.45),
       bodyMedium: baseText.bodyMedium?.copyWith(height: 1.4),
       labelLarge: baseText.labelLarge?.copyWith(fontWeight: FontWeight.w600),
@@ -116,9 +114,7 @@ class AppTheme {
         scrolledUnderElevation: 0,
         centerTitle: false,
         foregroundColor: scheme.onSurface,
-        titleTextStyle: textTheme.titleLarge?.copyWith(
-          color: scheme.onSurface,
-        ),
+        titleTextStyle: textTheme.titleLarge?.copyWith(color: scheme.onSurface),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -178,9 +174,7 @@ class AppTheme {
         behavior: SnackBarBehavior.floating,
         backgroundColor: scheme.inverseSurface,
         contentTextStyle: TextStyle(color: scheme.onInverseSurface),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: scheme.surface,

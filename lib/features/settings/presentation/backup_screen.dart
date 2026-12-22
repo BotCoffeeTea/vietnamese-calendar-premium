@@ -42,7 +42,10 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.lock_outline_rounded, color: theme.colorScheme.primary),
+                  Icon(
+                    Icons.lock_outline_rounded,
+                    color: theme.colorScheme.primary,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
@@ -61,7 +64,8 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
             const SizedBox(height: 18),
             const SectionTitle(
               title: 'Xuất bản sao lưu',
-              subtitle: 'Dữ liệu được tạo ngay trên thiết bị, không tự động tải lên Internet',
+              subtitle:
+                  'Dữ liệu được tạo ngay trên thiết bị, không tự động tải lên Internet',
             ),
             const SizedBox(height: 10),
             SurfaceCard(
@@ -93,7 +97,8 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
             const SizedBox(height: 18),
             const SectionTitle(
               title: 'Khôi phục',
-              subtitle: 'Dán JSON sao lưu thường hoặc sao lưu mã hóa vào ô bên dưới',
+              subtitle:
+                  'Dán JSON sao lưu thường hoặc sao lưu mã hóa vào ô bên dưới',
             ),
             const SizedBox(height: 10),
             SurfaceCard(
@@ -161,14 +166,15 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
   Future<void> _exportEncrypted() async {
     setState(() => _busy = true);
     try {
-      final data = await ref.read(backupServiceProvider).exportEncryptedJson(
-            passphrase: _encryptPasswordController.text,
-          );
+      final data = await ref
+          .read(backupServiceProvider)
+          .exportEncryptedJson(passphrase: _encryptPasswordController.text);
       if (!mounted) return;
       await _showOutput(
         title: 'Sao lưu mã hóa',
         data: data,
-        note: 'Cần đúng mật khẩu đã nhập để khôi phục. Mật khẩu không được lưu.',
+        note:
+            'Cần đúng mật khẩu đã nhập để khôi phục. Mật khẩu không được lưu.',
       );
     } catch (error) {
       if (mounted) _showError('$error');
@@ -237,10 +243,10 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
 
       final AppSettings settings =
           ref.read(settingsProvider).valueOrNull ??
-              await ref.read(settingsProvider.future);
-      await ref.read(reminderSchedulerProvider).syncAll(
-            enabled: settings.notificationsEnabled,
-          );
+          await ref.read(settingsProvider.future);
+      await ref
+          .read(reminderSchedulerProvider)
+          .syncAll(enabled: settings.notificationsEnabled);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Đã khôi phục dữ liệu từ bản sao lưu.')),
@@ -275,12 +281,16 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                      color:
+                          Theme.of(context).colorScheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: SelectableText(
                       data,
-                      style: const TextStyle(fontFamily: 'monospace', fontSize: 11),
+                      style: const TextStyle(
+                        fontFamily: 'monospace',
+                        fontSize: 11,
+                      ),
                     ),
                   ),
                 ],
@@ -313,9 +323,9 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
 
   void _showError(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   String _formatDate(DateTime value) {

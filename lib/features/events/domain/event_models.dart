@@ -90,7 +90,8 @@ class AppEvent {
   bool get isDeleted => deletedAt != null;
 
   LunarDate? get lunarDate {
-    if (lunarDay == null || lunarMonth == null || lunarYear == null) return null;
+    if (lunarDay == null || lunarMonth == null || lunarYear == null)
+      return null;
     return LunarDate(
       day: lunarDay!,
       month: lunarMonth!,
@@ -199,8 +200,7 @@ class AppEvent {
         (value) => value.name == map['category'],
         orElse: () => EventCategory.other,
       ),
-      reminderMinutesBefore:
-          (map['reminder_minutes_before'] as int?) ?? 0,
+      reminderMinutesBefore: (map['reminder_minutes_before'] as int?) ?? 0,
       timeMinutes: (map['time_minutes'] as int?) ?? 480,
       createdAt: DateTime.fromMillisecondsSinceEpoch(
         (map['created_at'] as int?) ?? 0,
@@ -208,9 +208,10 @@ class AppEvent {
       updatedAt: DateTime.fromMillisecondsSinceEpoch(
         (map['updated_at'] as int?) ?? 0,
       ),
-      deletedAt: map['deleted_at'] == null
-          ? null
-          : DateTime.fromMillisecondsSinceEpoch(map['deleted_at']! as int),
+      deletedAt:
+          map['deleted_at'] == null
+              ? null
+              : DateTime.fromMillisecondsSinceEpoch(map['deleted_at']! as int),
       source: source,
     );
   }

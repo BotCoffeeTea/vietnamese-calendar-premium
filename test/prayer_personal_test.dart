@@ -59,10 +59,7 @@ void main() {
     expect(saved.first.title, copy.title);
     expect(saved.first.prayerText, copy.prayerText);
     expect(saved.first.tradition, legacy.tradition);
-    expect(
-      saved.first.sourceReferences.length,
-      legacy.sourceReferences.length,
-    );
+    expect(saved.first.sourceReferences.length, legacy.sourceReferences.length);
     expect(
       saved.first.sourceReferences.last.url,
       'https://lichngaytot.com/van-khan-co-truyen.html',
@@ -125,7 +122,8 @@ void main() {
       sourceReferences: <PrayerSourceReference>[
         PrayerSourceReference(
           title: 'Người dùng tự soạn',
-          note: 'Bài riêng lưu trên thiết bị, chưa có nguồn tham khảo đối chiếu.',
+          note:
+              'Bài riêng lưu trên thiết bị, chưa có nguồn tham khảo đối chiếu.',
         ),
       ],
       editorialStatus: PrayerEditorialStatus.own,
@@ -149,63 +147,65 @@ void main() {
     await env.db.close();
   });
 
-  test('xuất và khôi phục bản sao lưu giữ bài riêng, bản sao lưu cũ không xóa bài riêng',
-      () async {
-    final env = await setup();
-    const own = PrayerArticle(
-      id: 'personal_backup_test',
-      title: 'Bài riêng sao lưu',
-      category: 'Nghi lễ khác',
-      occasion: 'Cầu an',
-      tradition: 'Việt Nam',
-      intro: 'Giới thiệu.',
-      offeringGuide: 'Lễ vật.',
-      prayerText: 'Nội dung bài riêng.',
-      explanation: 'Giải thích.',
-      sourceReferences: <PrayerSourceReference>[
-        PrayerSourceReference(
-          title: 'Người dùng tự soạn',
-          note: 'Chưa có nguồn tham khảo đối chiếu.',
-        ),
-      ],
-      editorialStatus: PrayerEditorialStatus.own,
-      licenseStatus: PrayerLicenseStatus.ownContent,
-      version: '1.0',
-      isPersonal: true,
-    );
-    await env.repository.savePersonalArticle(own);
+  test(
+    'xuất và khôi phục bản sao lưu giữ bài riêng, bản sao lưu cũ không xóa bài riêng',
+    () async {
+      final env = await setup();
+      const own = PrayerArticle(
+        id: 'personal_backup_test',
+        title: 'Bài riêng sao lưu',
+        category: 'Nghi lễ khác',
+        occasion: 'Cầu an',
+        tradition: 'Việt Nam',
+        intro: 'Giới thiệu.',
+        offeringGuide: 'Lễ vật.',
+        prayerText: 'Nội dung bài riêng.',
+        explanation: 'Giải thích.',
+        sourceReferences: <PrayerSourceReference>[
+          PrayerSourceReference(
+            title: 'Người dùng tự soạn',
+            note: 'Chưa có nguồn tham khảo đối chiếu.',
+          ),
+        ],
+        editorialStatus: PrayerEditorialStatus.own,
+        licenseStatus: PrayerLicenseStatus.ownContent,
+        version: '1.0',
+        isPersonal: true,
+      );
+      await env.repository.savePersonalArticle(own);
 
-    final backup = BackupService(
-      env.db,
-      EventRepository(env.db),
-      NotesRepository(env.db),
-    );
-    final payload = await backup.buildPayload();
-    expect(payload['prayerPersonalArticles'], isA<List>());
+      final backup = BackupService(
+        env.db,
+        EventRepository(env.db),
+        NotesRepository(env.db),
+      );
+      final payload = await backup.buildPayload();
+      expect(payload['prayerPersonalArticles'], isA<List>());
 
-    final target = await setup();
-    final targetBackup = BackupService(
-      target.db,
-      EventRepository(target.db),
-      NotesRepository(target.db),
-    );
-    await targetBackup.restorePayload(payload);
-    final restored = await target.repository.personalArticles();
-    expect(restored.length, 1);
-    expect(restored.first.id, own.id);
-    expect(restored.first.prayerText, own.prayerText);
-    expect(restored.first.editorialStatus, PrayerEditorialStatus.own);
-    expect(restored.first.licenseStatus, PrayerLicenseStatus.ownContent);
+      final target = await setup();
+      final targetBackup = BackupService(
+        target.db,
+        EventRepository(target.db),
+        NotesRepository(target.db),
+      );
+      await targetBackup.restorePayload(payload);
+      final restored = await target.repository.personalArticles();
+      expect(restored.length, 1);
+      expect(restored.first.id, own.id);
+      expect(restored.first.prayerText, own.prayerText);
+      expect(restored.first.editorialStatus, PrayerEditorialStatus.own);
+      expect(restored.first.licenseStatus, PrayerLicenseStatus.ownContent);
 
-    // Bản sao lưu cũ không có khóa prayerPersonalArticles không được xóa bài riêng.
-    final legacyPayload = Map<String, Object?>.from(payload)
-      ..remove('prayerPersonalArticles');
-    await targetBackup.restorePayload(legacyPayload);
-    final preserved = await target.repository.personalArticles();
-    expect(preserved.length, 1);
-    expect(preserved.first.id, own.id);
+      // Bản sao lưu cũ không có khóa prayerPersonalArticles không được xóa bài riêng.
+      final legacyPayload = Map<String, Object?>.from(payload)
+        ..remove('prayerPersonalArticles');
+      await targetBackup.restorePayload(legacyPayload);
+      final preserved = await target.repository.personalArticles();
+      expect(preserved.length, 1);
+      expect(preserved.first.id, own.id);
 
-    await env.db.close();
-    await target.db.close();
-  });
+      await env.db.close();
+      await target.db.close();
+    },
+  );
 }
