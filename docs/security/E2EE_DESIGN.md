@@ -36,14 +36,27 @@ Không dẫn xuất khóa từ Gmail, Firebase UID hay access token Google.
 - Plaintext: JSON `{uuid, recordId, recordType, entityId, fields}`; `uuid` là
   UUID ổn định suy ra từ `recordId` (không dùng UID/Gmail), `recordType` gồm
   `event`, `reminder`, `note`, `favorite`, `history`, `prayer`, `settings`.
-- AAD: `lichviet-firebase-record-v1|<vaultId>|<recordId>|<recordType>|<schemaVersion>`
-  → không thể chuyển bản mã sang record khác, đổi loại hay đổi schema.
+- Phiên bản mã hóa: bản mới dùng AAD v2 và `cryptoVersion` v2
+  (`aes-256-gcm-v2` mặc định hoặc `xchacha20-poly1305-v2`); bản ghi cũ
+  `aes-256-gcm-v1`/`xchacha20-poly1305-v1` vẫn giải mã được bằng AAD v1 và
+  được ghi lại bằng AAD v2 ở lần cập nhật hoặc xoay khóa vault kế tiếp.
+- AAD v2:
+  `lichviet-firebase-record-v2|<vaultId>|<recordType>|<recordId>|<schemaVersion>|<cryptoVersion>|<revision>|<deletedAt>`
+  (deletedAt rỗng khi chưa xóa) → ràng buộc mọi metadata: chuyển bản mã sang
+  vault/record khác, đổi loại, đổi schema/cryptoVersion, sửa revision hay sửa
+  `deletedAt` đều làm xác minh toàn vẹn thất bại.
+- AAD v1 (bản ghi cũ):
+  `lichviet-firebase-record-v1|<vaultId>|<recordId>|<recordType>|<schemaVersion>`
+  → không ràng buộc `revision`, `cryptoVersion`, `deletedAt`; khi giải mã vẫn
+  đối chiếu `recordId/recordType/deletedAt` trả về với metadata Firestore.
 - `nonce`: 12 byte ngẫu nhiên cho AES-256-GCM hoặc 24 byte cho
   XChaCha20-Poly1305; mỗi lần mã hóa một nonce mới.
 - `ciphertext` trên Firestore = base64(`cipherText || mac(16 byte)`).
-- Khi giải mã: kiểm tra `schemaVersion`, `cryptoVersion`, `recordId/recordType`
-  trả về khớp với metadata; sai khóa/bản mã bị sửa → lỗi mã hóa, không áp dụng
-  dữ liệu sai.
+- Khi giải mã: kiểm tra `schemaVersion`, `cryptoVersion` được hỗ trợ, giải mã
+  AEAD với AAD theo `cryptoVersion`, rồi kiểm tra `recordId/recordType` và
+  `deletedAt` (so với `deleted_at` trong plaintext) khớp metadata; sai khóa,
+  bản mã hoặc metadata bị sửa → lỗi “Không giải mã hoặc xác minh toàn vẹn
+  được bản ghi…”, không áp dụng dữ liệu sai.
 
 ## Bọc khóa vault
 
@@ -71,7 +84,9 @@ Không dẫn xuất khóa từ Gmail, Firebase UID hay access token Google.
   văn khấn riêng, cài đặt) được giải mã bằng khóa cũ, mã hóa lại bằng khóa mới
   và ghi bằng giao dịch với `revision = revision cũ + 1`; giữ nguyên UUID,
   `recordType`, `tombstone`, `deletedAt`; mỗi bản ghi cũ được lưu vào lịch sử
-  với `source = 'rotation'` để khôi phục được.
+  với `source = 'rotation'` để khôi phục được. Bản ghi được mã hóa lại luôn
+  dùng AAD v2 (kể cả bản ghi đã được xoay khóa trước đó nhưng còn AAD v1);
+  xung đột khi hợp nhất và khôi phục lịch sử đẩy revision mới cũng dùng AAD v2.
 - Sau khi mã hóa lại bản ghi, engine bọc khóa mới cho mọi thiết bị còn hoạt
   động (`revokedAt == null`) và ghi envelope thiết bị (`keyEnvelopeWrappedBy =
   deviceId` đang xoay); thiết bị bị thu hồi không được bọc lại.
@@ -189,6 +204,13 @@ Không dẫn xuất khóa từ Gmail, Firebase UID hay access token Google.
 - **Chống rollback**: nếu `revision` trên Firestore nhỏ hơn `base` local,
   engine giữ dữ liệu local và đẩy lên revision mới; chưa có minh chứng chống
   sửa máy chủ.
+- **Bản ghi cũ AAD v1**: bản ghi chưa được cập nhật hoặc xoay khóa vẫn dùng
+  AAD v1 nên `revision`, `cryptoVersion` không nằm trong AAD; sửa các trường
+  này trên Firestore có thể không bị phát hiện (riêng `deletedAt` vẫn được đối
+  chiếu với plaintext). Bản ghi được cập nhật hoặc xoay khóa (kể cả xoay khóa
+  dở dang với bản ghi đã xoay bằng AAD v1) sẽ chuyển sang AAD v2. Bản sao lưu
+  JSON/mã hóa của ứng dụng là plaintext cục bộ không chứa bản mã Firestore; sau
+  khi khôi phục, lần đồng bộ kế tiếp mã hóa các bản ghi bằng AAD v2.
 - **Xóa tài khoản Firebase Auth** có thể yêu cầu đăng nhập lại gần đây; dữ liệu
   Firestore theo UID và dữ liệu đồng bộ local được xóa trước, dữ liệu ứng dụng
   trên máy vẫn giữ.

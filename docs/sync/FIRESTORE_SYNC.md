@@ -39,10 +39,15 @@ users/{uid}/vaults/{vaultId}/links/{linkId}
   `prayer_<articleId>`, `settings_app`.
 - Mỗi record có thêm `uuid` (UUID ổn định suy ra từ record ID, không dùng
   UID/Gmail), `revision`, `deviceId`, `tombstone` (0/1) và `schemaVersion`.
-- Mã hóa bản ghi hỗ trợ AES-256-GCM (`aes-256-gcm-v1`) hoặc XChaCha20-Poly1305
-  (`xchacha20-poly1305-v1`); bản mã ghi `cryptoVersion` để giải mã đúng thuật
-  toán. Khóa vault 256-bit sinh ngẫu nhiên (CSPRNG), không dẫn xuất từ Gmail,
-  Firebase UID hay token Google.
+- Mã hóa bản ghi hỗ trợ AES-256-GCM và XChaCha20-Poly1305: bản mới dùng
+  `aes-256-gcm-v2` (mặc định) hoặc `xchacha20-poly1305-v2`; bản cũ
+  `aes-256-gcm-v1`/`xchacha20-poly1305-v1` vẫn giải mã được và được ghi lại
+  bằng v2 ở lần cập nhật/xoay khóa. Bản mã ghi `cryptoVersion` để giải mã đúng
+  thuật toán; AAD v2 ràng buộc `vaultId`, `recordType`, `recordId`,
+  `schemaVersion`, `cryptoVersion`, `revision` và `deletedAt` (xem
+  `docs/security/E2EE_DESIGN.md`), nên sửa metadata hoặc chuyển bản mã sang
+  vault/record khác làm xác minh toàn vẹn thất bại. Khóa vault 256-bit sinh
+  ngẫu nhiên (CSPRNG), không dẫn xuất từ Gmail, Firebase UID hay token Google.
 
 ## Các loại bản ghi được đồng bộ
 
@@ -155,9 +160,11 @@ hay chưa), khóa khôi phục, mã liên kết, sao lưu/phục hồi (mở `Ba
   (`sync_vault_key_rotation_pending`) → mã hóa lại từng bản ghi (sự kiện, ghi
   chú, nhắc việc, yêu thích, lịch sử, bài văn khấn riêng, cài đặt) bằng khóa
   mới với giao dịch `revision = revision cũ + 1`, thêm lịch sử `source:
-  'rotation'` → bọc khóa mới cho mọi thiết bị còn hoạt động (`revokedAt ==
-  null`) → cập nhật `encryptedKeyEnvelope` của vault, tăng `keyEnvelopeVersion`
-  (không giảm), cập nhật `updatedAt` → lưu khóa/phiên bản local và xóa journal.
+  'rotation'` (mọi bản ghi mã hóa lại bằng AAD v2, kể cả bản ghi đã xoay khóa
+  trước đó còn AAD v1) → bọc khóa mới cho mọi thiết bị còn hoạt động
+  (`revokedAt == null`) → cập nhật `encryptedKeyEnvelope` của vault, tăng
+  `keyEnvelopeVersion` (không giảm), cập nhật `updatedAt` → lưu khóa/phiên bản
+  local và xóa journal.
 - Thiết bị còn hoạt động khác khi đồng bộ thấy `keyEnvelopeVersion` lớn hơn thì
   giải bọc envelope mới để nhận khóa; thiết bị bị thu hồi không được bọc lại
   envelope, vẫn giữ khóa cũ nhưng bị chặn đồng bộ bởi `revokedAt` cho tới khi

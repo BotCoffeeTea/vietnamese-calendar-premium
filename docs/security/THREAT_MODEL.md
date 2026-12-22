@@ -74,8 +74,8 @@ Google ID token -> Xác định UID; Firestore Security Rules tin UID này
 | T1 | Client chưa đăng nhập đọc/ghi Firestore | Lộ metadata, ghi rác, sửa dữ liệu | Rules mặc định từ chối; chỉ chủ UID đã xác thực (`request.auth.uid == uid`) được đọc/ghi dưới `users/{uid}` |
 | T2 | Người dùng đã đăng nhập (UID khác) đọc/ghi dữ liệu của UID khác | Lộ bản mã/metadata của người khác, sửa dữ liệu người khác | Mọi `match` nằm dưới `users/{uid}` và kiểm tra `isOwner(uid)`; không có `allow read, write: if request.auth != null` chung |
 | T3 | Client bị sửa ghi lên Firestore trường giả mạo/rác | Dữ liệu sai kiểu làm hỏng đồng bộ, ghi đè quyền sở hữu, phình dữ liệu | Rules kiểm tra `hasOnly`/`hasAll`, kiểu, giới hạn kích thước, UUID v5, `recordType` khớp prefix `recordId`; bắt buộc trường bất biến |
-| T4 | Client tự sửa trường quản trị/quyền sở hữu | Mạo nhận thiết bị tạo vault, sửa `createdAt`/`uuid`/`recordType`, làm sai lịch sử/khóa | Rules bắt buộc bất biến: vault `createdAt`, `createdByDeviceId`, `schemaVersion`, `cryptoVersion`; device `deviceId`, `createdAt`, `identityPublicKey`, `exchangePublicKey`; record `uuid`, `recordType`, `schemaVersion`; link `linkId`, `codeHash`, `createdByDeviceId`, `createdAt`, `expiresAt`; link không tăng `attemptsLeft`, không gỡ `usedAt`/xác nhận/thiết bị mới đã gắn; device chỉ được đặt lại `revokedAt: null` khi `lastSeenAt` mới hơn và có `encryptedKeyEnvelope` |
-| T5 | Replay / hạ revision / tạo bản ghi không theo chuỗi | Ghi đè bản mới bằng bản cũ, xung đột khó phát hiện | Update record bắt buộc `revision == revision cũ + 1`; create có `revision >= 1`; update vault bắt buộc `updatedAt` không giảm |
+| T4 | Client tự sửa trường quản trị/quyền sở hữu | Mạo nhận thiết bị tạo vault, sửa `createdAt`/`uuid`/`recordType`, làm sai lịch sử/khóa | Rules bắt buộc bất biến: vault `createdAt`, `createdByDeviceId`, `schemaVersion`, `cryptoVersion`; device `deviceId`, `createdAt`, `identityPublicKey`, `exchangePublicKey`; record `uuid`, `recordType`, `schemaVersion`; link `linkId`, `codeHash`, `createdByDeviceId`, `createdAt`, `expiresAt`; link không tăng `attemptsLeft`, không gỡ `usedAt`/xác nhận/thiết bị mới đã gắn; device chỉ bỏ thu hồi khi có envelope mới khác envelope cũ và thiết bị đang hoạt động khác ghi `restoredAt`/`restoredByDeviceId` (khi còn bị thu hồi thì envelope/khóa và `revokedAt` giữ nguyên) |
+| T5 | Replay / hạ revision / tạo bản ghi không theo chuỗi / sửa metadata bản mã | Ghi đè bản mới bằng bản cũ, xung đột khó phát hiện, hiển thị sai/sửa metadata bản mã | Update record bắt buộc `revision == revision cũ + 1`; create có `revision >= 1`; update vault bắt buộc `updatedAt` không giảm; AAD v2 ràng buộc `vaultId`, `recordType`, `recordId`, `schemaVersion`, `cryptoVersion`, `revision` và `deletedAt` nên sửa metadata hoặc chuyển bản mã sang vault/record khác làm AEAD thất bại và báo lỗi rõ (bản ghi cũ AAD v1 chỉ ràng buộc `vaultId`/`recordId`/`recordType`/`schemaVersion` và được đối chiếu `deletedAt` với plaintext) |
 | T6 | Client ghi bản ghi khi thiết bị chưa đăng ký hoặc đã bị thu hồi | Thiết bị bị thu hồi vẫn ghi đè dữ liệu; bản ghi không gắn thiết bị hợp lệ | Rules yêu cầu vault tồn tại, tài liệu thiết bị tồn tại và `revokedAt == null` cho `records`, `syncMetadata`, tạo link; yêu cầu thiết bị xác nhận còn hoạt động khi xác nhận link và thiết bị mới đã đăng ký khi dùng link |
 | T7 | Mã liên kết bị dò/ghi đè/quay vòng | Mạo nhận thiết bị mới, mở khóa vault cho thiết bị lạ | Rules: `codeHash` SHA-256 64 hex; TTL tối đa 10 phút; tối đa 5 lượt thử, không tăng; `joiner*`/`approver*`/`signature`/`envelope`/`approvedAt`/`usedAt` gắn một lần; phải có envelope + chữ ký + được duyệt trước khi dùng |
 | T8 | Client ghi quá kích thước/trường lạ để phình Firestore hoặc làm hỏng bộ giải mã | Tốn dung lượng, lỗi đồng bộ | Giới hạn `ciphertext` ≤ 200.000 ký tự, `nonce` ≤ 64, tên thiết bị ≤ 128, public key/chữ ký/envelope có giới hạn; `hasOnly` chặn trường lạ |
@@ -83,7 +83,7 @@ Google ID token -> Xác định UID; Firestore Security Rules tin UID này
 | T10 | Kẻ đoán/sửa mã liên kết hoặc challenge | Mạo nhận xác nhận thiết bị | Thiết bị cũ ký challenge Ed25519; thiết bị mới xác minh chữ ký bằng public key thiết bị cũ (chưa bị thu hồi); `codeHash` chỉ lưu băm, TTL 10 phút, 5 lượt thử |
 | T11 | Thiết bị bị thu hồi vẫn dùng token Firebase còn hiệu lực | Có thể đọc/ghi/xóa tài liệu của chính UID, tự bỏ thu hồi | Rules chặn ghi `records`/`syncMetadata`/link mới từ thiết bị có `revokedAt != null`; thiết bị bị thu hồi không tự đặt lại `revokedAt: null` hay sửa envelope/khóa của chính nó, chỉ bỏ thu hồi được khi có envelope mới và thiết bị đang hoạt động khác ghi `restoredAt`/`restoredByDeviceId`; **còn hạn chế**: client cùng UID vẫn đọc/xóa được tài liệu và rules không xác minh chữ ký Ed25519 (xem rủi ro còn lại) |
 | T12 | Client giả mạo không qua ứng dụng thật | Spam/DoS Firestore bằng request hợp lệ | Firebase App Check (Play Integrity/DeviceCheck) trên client; cần bật Enforcement trên Firebase Console để có hiệu lực |
-| T13 | Rollback phía máy chủ/phát lại bản ghi cũ | Thiết bị nhận bản cũ, khó phát hiện | Engine giữ dữ liệu local và đẩy revision mới; rules chặn hạ revision; chưa có minh chứng chống sửa máy chủ |
+| T13 | Rollback phía máy chủ/phát lại bản ghi cũ | Thiết bị nhận bản cũ, khó phát hiện | Engine giữ dữ liệu local và đẩy revision mới; rules chặn hạ revision; AAD v2 ràng buộc revision; chưa có minh chứng chống sửa máy chủ |
 | T14 | Xóa tài khoản nhưng còn dữ liệu Firestore | Dữ liệu còn sót theo UID | `deleteAccountAndCloudData` xóa subcollection theo UID rồi `User.delete()`; rules cho phép chủ UID xóa tài liệu của mình |
 | T15 | Secret bị commit (khóa ký, service account, `.env`, debug token) | Lộ bí mật | `.gitignore`, `tool/security_check.py` quét mẫu bí mật/tệp ký và workflow Security Audit; debug token App Check chỉ đăng ký trên Console, không commit |
 | T16 | Phụ thuộc không khóa/không rõ nguồn hoặc thiếu giấy phép dữ liệu | Rủi ro chuỗi cung ứng, vi phạm quyền nội dung | `tool/security_check.py` kiểm tra ràng buộc phụ thuộc (pub.dev, không `git`/`path`/`dependency_overrides`), `package.json`, nguồn/quyền dữ liệu trong `docs/`; Security Audit quét secret + phụ thuộc + giấy phép và `npm audit` |
@@ -137,29 +137,32 @@ Google ID token -> Xác định UID; Firestore Security Rules tin UID này
 
 ## Bằng chứng kiểm thử đã có
 
-Trên commit `e039da3`:
+Trên commit `465cec9`:
 
-- Firebase Emulator `#66`:
-  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51113619201>
-  — smoke test Auth + Firestore và 27/27 test Firestore Security Rules pass
+- Firebase Emulator `#69`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51118150350>
+  — smoke test Auth + Firestore và 28/28 test Firestore Security Rules pass
   (0 fail, gồm `recordType = prayer`, tên vault, nhiều vault, truy vấn
-  `updatedAt`, thiết bị bị thu hồi không tự bỏ thu hồi hay sửa envelope/khóa
-  và không sửa được thiết bị khác) với `firebase` ^13.5.1, `@firebase/rules-unit-testing`
-  6.0.0, Node 24, Java 25.
-- CI `#98`:
-  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51113619346>
+  `updatedAt`, thiết bị bị thu hồi không tự bỏ thu hồi hay sửa envelope/khóa,
+  không sửa được thiết bị khác và `cryptoVersion` v2 cho AAD ràng buộc metadata)
+  với `firebase` ^13.5.1, `@firebase/rules-unit-testing` 6.0.0, Node 24,
+  Java 25.
+- CI `#101`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51118150595>
   — `flutter analyze` (120 info/warning không chặn), bước `Format check` bắt buộc,
-  162 test Flutter (gồm 11 test sự kiện trong năm, 2 test thu hồi thiết bị tự
-  xoay khóa vault, 9 test lịch âm năm, 6 test tìm ngày tốt theo việc, 29 test
-  đồng bộ Firebase, 4 test Tổng quan hôm nay, 13 test bộ lọc sự kiện trong tab
-  Lịch, 19 test nhắc lịch theo múi giờ, 13 test lọc/sắp xếp sự kiện trong tab
-  Sự kiện) và 13 test backend pass.
-- Security Audit `#58`:
-  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51113619453>
+  165 test Flutter (gồm 3 test AAD v2, 11 test sự kiện trong năm, 2 test thu hồi
+  thiết bị tự xoay khóa vault, 9 test lịch âm năm, 6 test tìm ngày tốt theo
+  việc, 32 test đồng bộ Firebase, 4 test Tổng quan hôm nay, 13 test bộ lọc sự
+  kiện trong tab Lịch, 19 test nhắc lịch theo múi giờ, 13 test lọc/sắp xếp sự
+  kiện trong tab Sự kiện) và 13 test backend pass.
+- Security Audit `#61`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51118150492>
   — `tool/security_check.py` (secret, phụ thuộc, giấy phép/nguồn dữ liệu) pass,
   `npm audit` pass, Flutter và backend tests pass.
 
-Trước đó trên commit `3008f8d`: CI `#92` (151 test Flutter), Security Audit `#52`
+Trước đó trên commit `e039da3`: CI `#98` (162 test Flutter), Security Audit `#58`
+và Firebase Emulator `#66` đã pass; trên commit `3008f8d`: CI `#92` (151 test
+Flutter), Security Audit `#52`
 và Firebase Emulator `#60` đã pass; trên commit `283278e`: CI `#89` (149 test
 Flutter), Security Audit `#49`
 và Firebase Emulator `#57` đã pass; trên commit `b757d5a`: CI `#85` (140 test
@@ -257,3 +260,10 @@ Google Sign-In thật hay đồng bộ trên hai thiết bị thật.
     hồ thiết bị chậm hơn mốc có thể bị bỏ sót cho tới lần đọc đầy đủ định kỳ (10 lần
     hoặc 24 giờ); bản ghi đúng bằng mốc được đọc lại ở ranh giới; chưa đo chi
     phí/độ trễ hay kiểm thử trên project/thiết bị thật.
+16. **Bản ghi cũ dùng AAD v1**: bản ghi chưa được cập nhật hoặc xoay khóa vẫn
+    dùng AAD v1 nên `revision`, `cryptoVersion` không nằm trong AAD (riêng
+    `deletedAt` vẫn được đối chiếu với plaintext); bản ghi được cập nhật hoặc
+    xoay khóa (kể cả bản ghi đã xoay khóa dở dang bằng AAD v1) sẽ chuyển sang
+    AAD v2. Bản sao lưu cục bộ là plaintext không chứa bản mã Firestore; sau
+    khi khôi phục hoặc nhập vault Cloudflare cũ, lần đồng bộ kế tiếp mã hóa bản
+    ghi bằng AAD v2.

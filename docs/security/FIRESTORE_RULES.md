@@ -27,7 +27,8 @@ chung chung. Không đọc được dữ liệu của UID khác vì mọi `match
 ### Vault (`vaults/{vaultId}`)
 
 - Bắt buộc: `schemaVersion` (`int`, hiện `1`), `cryptoVersion`
-  (`aes-256-gcm-v1` hoặc `xchacha20-poly1305-v1`), `encryptedKeyEnvelope`,
+  (`aes-256-gcm-v1`, `xchacha20-poly1305-v1`, `aes-256-gcm-v2` hoặc
+  `xchacha20-poly1305-v2`), `encryptedKeyEnvelope`,
   `keyEnvelopeVersion` (`int` 1..1.000.000), `createdAt`, `updatedAt` (`int` ms
   trong khoảng 0..4.102.444.800.000), `createdByDeviceId`.
 - `encryptedKeyEnvelope` chỉ gồm `algorithm`, `nonce`, `ciphertext`, `mac`;
@@ -91,7 +92,8 @@ chung chung. Không đọc được dữ liệu của UID khác vì mọi `match
   `schemaVersion` (`1`), `recordType` (`event`, `reminder`, `note`, `favorite`,
   `history`, `prayer`, `settings`), `revision` (`int` 1..1.000.000.000),
   `updatedAt`, `deviceId`, `deletedAt` (null hoặc ms), `tombstone` (`0` hoặc
-  `1`), `cryptoVersion`, `ciphertext` (base64 ≤ 200.000 ký tự), `nonce` (base64
+  `1`), `cryptoVersion` (`aes-256-gcm-v1`, `xchacha20-poly1305-v1`,
+  `aes-256-gcm-v2` hoặc `xchacha20-poly1305-v2`), `ciphertext` (base64 ≤ 200.000 ký tự), `nonce` (base64
   ≤ 64 ký tự).
 - `recordId` phải khớp prefix theo `recordType`: `event_...`, `reminder_...`,
   `note_...`, `favorite_...`, `history_...`, `prayer_...`, `settings_...` (phần
@@ -196,17 +198,17 @@ node --test tool/firestore_rules_test.mjs
 Workflow `.github/workflows/firebase-emulator.yml` chạy đúng lệnh trên trong
 CI (push/PR lên `main` và `workflow_dispatch`).
 
-Đã chạy và pass trên commit `e039da3`: Firebase Emulator `#66`
-(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51113619201>)
-— smoke test Auth + Firestore và 27/27 test Security Rules pass (0 fail, gồm
+Đã chạy và pass trên commit `465cec9`: Firebase Emulator `#69`
+(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51118150350>)
+— smoke test Auth + Firestore và 28/28 test Security Rules pass (0 fail, gồm
 `recordType = prayer`, tên vault, nhiều vault, truy vấn `updatedAt`, thiết bị
-bị thu hồi không tự bỏ thu hồi hay sửa envelope/khóa và không sửa được thiết
-bị khác) với
+bị thu hồi không tự bỏ thu hồi hay sửa envelope/khóa, không sửa được thiết bị
+khác và `cryptoVersion` v2 cho AAD ràng buộc metadata) với
 `firebase` ^13.5.1, `@firebase/rules-unit-testing` 6.0.0, Node 24, Java 25;
-CI `#98` và Security Audit `#58` cũng pass trên cùng commit (trước đó Firebase
-Emulator `#60` pass trên `3008f8d`, `#57` trên `283278e`, `#53` trên `b757d5a`,
-`#47` trên `86af6a9`, `#43` trên `2c3ef40`, `#38` trên `b7cd2cf`, `#34` trên
-`36eded4`, `#30` trên `4b3f149`). Xoay khóa vault dùng lại rules hiện có
+CI `#101` và Security Audit `#61` cũng pass trên cùng commit (trước đó Firebase
+Emulator `#66` pass trên `e039da3`, `#60` trên `3008f8d`, `#57` trên `283278e`,
+`#53` trên `b757d5a`, `#47` trên `86af6a9`, `#43` trên `2c3ef40`, `#38` trên
+`b7cd2cf`, `#34` trên `36eded4`, `#30` trên `4b3f149`). Xoay khóa vault dùng lại rules hiện có
 (không thêm luật riêng): đổi `encryptedKeyEnvelope` + `keyEnvelopeVersion`
 không giảm, cập nhật envelope thiết bị và revision bản ghi tăng đúng 1 đều đã
 được cho phép; chưa có test emulator riêng cho luồng xoay khóa. Đây vẫn là môi
@@ -222,7 +224,8 @@ giữa các test; `assertSucceeds`/`assertFails` kiểm tra các trường hợp
   ghi được dữ liệu của người kia.
 - Vault/device/record/syncMetadata sai kiểu, thiếu trường, thừa trường, sai
   `cryptoVersion`, sai envelope, sai UUID/prefix, vượt kích thước, `tombstone`
-  lệch `deletedAt`.
+  lệch `deletedAt`; vault và record chấp nhận `cryptoVersion` v2 (`aes-256-gcm-v2`
+  và `xchacha20-poly1305-v2`) cho AAD ràng buộc metadata.
 - Không sửa được trường quản trị/quyền sở hữu (vault, device, record); thiết bị
   bị thu hồi không tự đặt lại `revokedAt: null` được (thiếu envelope mới, thiếu
   trường đánh dấu hoặc tự nhận mình là thiết bị xác minh lại đều bị từ chối),

@@ -17,7 +17,8 @@ emulator.
 Các tình huống đã có bằng chứng trong CI:
 
 1. Mã hóa/giải mã bản ghi; sai khóa, bản mã bị sửa, đổi vị trí, sai vault, sai
-   phiên bản.
+   phiên bản; AAD v2 phát hiện sửa vault/loại/record/schema/cryptoVersion/
+   revision/deletedAt; bản ghi AAD v1 cũ vẫn đọc được.
 2. Bọc/giải bọc khóa vault X25519 + HKDF + AES-GCM; sai thiết bị không giải
    được.
 3. Hợp nhất khác trường; cùng trường chọn theo `(revision, deviceId)`.
@@ -66,6 +67,10 @@ Các tình huống đã có bằng chứng trong CI:
     theo `updatedAt`, đẩy sửa local bằng revision đã biết, nhận thay đổi/tombstone
     của thiết bị khác, vẫn phát hiện xung đột và tự đọc đầy đủ định kỳ; offline
     không cập nhật mốc và giữ dữ liệu local.
+24. AAD v2 cho bản ghi: sửa từng trường metadata bị phát hiện, bản ghi v1 cũ vẫn
+    đọc được, xung đột/khôi phục lịch sử và xoay khóa (kể cả bản ghi v1 cũ) đều
+    mã hóa lại bằng AAD v2; sao lưu/nhập vault Cloudflare cũ rồi đồng bộ lại
+    dùng AAD v2.
 
 Ngoài ra workflow `firebase-emulator.yml` chạy smoke test với Firebase Emulator
 thật (Auth + Firestore): tạo tài khoản, đăng nhập lại kiểm tra UID ổn định,
@@ -74,13 +79,15 @@ và các trường bản mã; sau đó chạy bộ test Firestore Security Rules
 (`tool/firestore_rules_test.mjs`) kiểm tra các trường hợp được phép/từ chối,
 dữ liệu sai kiểu, thiếu/thừa trường, sửa trường quản trị, vượt kích thước,
 thiết bị chưa đăng ký/bị thu hồi và vòng đời mã liên kết (xem
-`docs/security/FIRESTORE_RULES.md`). Bằng chứng: Firebase Emulator `#60`
-(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51089817851>)
-pass smoke test và 26/26 test Security Rules (0 fail, gồm `recordType = prayer`,
-tên vault, nhiều vault và truy vấn `updatedAt`) trên commit `3008f8d`; trước đó
-Firebase Emulator `#57` trên `283278e`, `#53` trên `b757d5a`, `#47` trên
-`86af6a9`, `#43` trên `2c3ef40`, `#38` trên `b7cd2cf`, `#34` trên `36eded4` và
-`#30` trên `4b3f149`.
+`docs/security/FIRESTORE_RULES.md`). Bằng chứng: Firebase Emulator `#69`
+(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51118150350>)
+pass smoke test và 28/28 test Security Rules (0 fail, gồm `recordType = prayer`,
+tên vault, nhiều vault, truy vấn `updatedAt`, thiết bị bị thu hồi không tự bỏ
+thu hồi/sửa envelope, không sửa được thiết bị khác và `cryptoVersion` v2 cho AAD
+ràng buộc metadata) trên commit `465cec9`; trước đó Firebase Emulator `#66`
+trên `e039da3`, `#60` trên `3008f8d`, `#57` trên `283278e`, `#53` trên
+`b757d5a`, `#47` trên `86af6a9`, `#43` trên `2c3ef40`, `#38` trên `b7cd2cf`,
+`#34` trên `36eded4` và `#30` trên `4b3f149`.
 
 ## Chưa kiểm thử (cần thiết bị thật)
 

@@ -65,9 +65,12 @@
   yêu thích, lịch sử đọc, bài văn khấn riêng và cài đặt được mã hóa AES-256-GCM
   hoặc XChaCha20-Poly1305 bằng khóa vault (X25519/Ed25519/HKDF-SHA-256), khóa
   vault chỉ nằm trong encrypted key envelope, mỗi record có
-  UUID/revision/deviceId/tombstone/schemaVersion; có hợp nhất xung đột và lịch
-  sử khôi phục; nhập được vault Cloudflare cũ; có smoke test Firebase Emulator
-  (Auth + Firestore).
+  UUID/revision/deviceId/tombstone/schemaVersion; AAD v2 ràng buộc vault, loại,
+  record, schema, cryptoVersion, revision và deletedAt nên sửa metadata hay
+  chuyển bản mã sang vault/record khác đều báo lỗi toàn vẹn; bản ghi AAD v1 cũ
+  vẫn đọc được và được ghi lại bằng AAD v2 khi cập nhật/xoay khóa; có hợp nhất
+  xung đột và lịch sử khôi phục; nhập được vault Cloudflare cũ; có smoke test
+  Firebase Emulator (Auth + Firestore).
 - Quản lý thiết bị & khóa khôi phục: màn hình tài khoản hiển thị tài khoản
   Google, trạng thái/thời điểm đồng bộ, danh sách thiết bị (tên, public key,
   thời điểm, đã thu hồi), khóa khôi phục hiển thị một lần có xác nhận đã lưu,
@@ -76,7 +79,8 @@
   bị (tự động xoay khóa vault), sao lưu/phục hồi, đăng xuất, xóa tài khoản cùng
   dữ liệu Firestore theo UID.
 - Xoay khóa vault: sinh khóa vault 256-bit mới, mã hóa lại toàn bộ bản ghi
-  (kể cả bài văn khấn riêng), bọc lại envelope cho thiết bị còn hoạt động,
+  (kể cả bài văn khấn riêng) bằng AAD v2 (kể cả bản ghi đã xoay khóa trước đó
+  còn AAD v1), bọc lại envelope cho thiết bị còn hoạt động,
   tăng `keyEnvelopeVersion`, lưu lịch sử `source: 'rotation'` để khôi phục và
   tự hoàn tất khi mất mạng/đóng app; thu hồi thiết bị tự động xoay khóa vault
   nên thiết bị bị thu hồi chỉ còn khóa cũ, không giải mã được dữ liệu mới,
@@ -182,6 +186,12 @@
   đơn vị và widget test trên Linux, chưa kiểm thử trên thiết bị thật; sự kiện
   được tính lại từ dữ liệu trên thiết bị theo quy tắc lặp lại hiện có, không
   sửa dữ liệu hay đồng bộ.
+- Bản ghi cũ dùng AAD v1: `revision`, `cryptoVersion` chưa nằm trong AAD
+  (riêng `deletedAt` vẫn được đối chiếu với plaintext); bản ghi được cập nhật
+  hoặc xoay khóa (kể cả xoay khóa dở dang với bản ghi đã xoay bằng AAD v1) sẽ
+  chuyển sang AAD v2. Bản sao lưu cục bộ là plaintext không chứa bản mã
+  Firestore; sau khi khôi phục hoặc nhập vault Cloudflare cũ, lần đồng bộ kế
+  tiếp mã hóa bản ghi bằng AAD v2.
 - Chữ ký Ed25519 được lưu nhưng Worker hiện xác thực bằng bearer token.
 - iOS build trong CI là bản không mã hóa ký (chưa có certificate/provisioning).
 - Integration test cần thiết bị/emulator; CI chạy unit/widget tests trên Linux.
