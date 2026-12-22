@@ -37,9 +37,8 @@ class _LunarYearScreenState extends ConsumerState<LunarYearScreen> {
     }
     final selected = ref.read(selectedDateProvider);
     final today = SolarDate.fromDateTime(DateTime.now());
-    final date = VietnamCalendarEngine.isSupportedSolarDate(selected)
-        ? selected
-        : today;
+    final date =
+        VietnamCalendarEngine.isSupportedSolarDate(selected) ? selected : today;
     final lunarYear = VietnamCalendarEngine.solarToLunar(date).year;
     return lunarYear
         .clamp(LunarYearOverview.minYear, LunarYearOverview.maxYear)
@@ -48,8 +47,7 @@ class _LunarYearScreenState extends ConsumerState<LunarYearScreen> {
 
   void _shiftYear(int delta) {
     final next = _lunarYear + delta;
-    if (next < LunarYearOverview.minYear ||
-        next > LunarYearOverview.maxYear) {
+    if (next < LunarYearOverview.minYear || next > LunarYearOverview.maxYear) {
       return;
     }
     setState(() => _lunarYear = next);
@@ -140,12 +138,10 @@ class _LunarMonthCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final accentColor = month.isLeap
-        ? scheme.secondaryContainer
-        : scheme.primaryContainer;
-    final accentForeground = month.isLeap
-        ? scheme.onSecondaryContainer
-        : scheme.onPrimaryContainer;
+    final accentColor =
+        month.isLeap ? scheme.secondaryContainer : scheme.primaryContainer;
+    final accentForeground =
+        month.isLeap ? scheme.onSecondaryContainer : scheme.onPrimaryContainer;
     return SurfaceCard(
       padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
       onTap: onTap,

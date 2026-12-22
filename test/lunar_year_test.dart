@@ -130,8 +130,7 @@ void main() {
 
       for (final value in months) {
         for (final special in value.specialDays) {
-          final plain =
-              special.label == 'Mùng 1' || special.label == 'Rằm';
+          final plain = special.label == 'Mùng 1' || special.label == 'Rằm';
           expect(special.isFestival, !plain, reason: special.label);
         }
       }
@@ -146,7 +145,8 @@ void main() {
         (holiday) => holiday.name == 'Giao thừa',
       );
       expect(
-        month(12).specialDays
+        month(12)
+            .specialDays
             .firstWhere((day) => day.label == 'Giao thừa')
             .solar,
         giaoThua.date,
