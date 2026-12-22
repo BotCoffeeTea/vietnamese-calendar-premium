@@ -12,12 +12,21 @@
 - Sổ tay ghi chú, tiện ích đổi âm dương, Can Chi, tiết khí, tuổi.
 - Sao lưu JSON, sao lưu mã hóa, kiểm tra toàn vẹn.
 - Đồng bộ E2EE tùy chọn qua Cloudflare Worker + D1 (cần tự triển khai).
+- Đăng nhập bằng Google tùy chọn + đồng bộ Firestore E2EE theo từng bản ghi
+  (không cần đăng nhập vẫn dùng đủ offline), có hợp nhất xung đột và lịch sử
+  khôi phục; nhập được vault Cloudflare cũ.
 - Material 3, sáng/tối, bảng màu xanh ngọc – trắng ngà – champagne.
 
 ## Giới hạn
 
-- Sao tốt/xấu chi tiết chưa có bộ dữ liệu kiểm chứng.
-- Backend cần tài khoản Cloudflare và cấu hình D1 database_id.
+- Sao tốt/xấu chi tiết, Nhị Thập Bát Tú và giờ xuất hành Lý Thuần Phong chưa có
+  bộ dữ liệu kiểm chứng.
+- Backend Cloudflare cần tài khoản Cloudflare và cấu hình D1 database_id.
+- Firebase cần project riêng, OAuth client Android/iOS và `firebase_config.json`;
+  chưa chạy Firebase Emulator, chưa deploy Firestore thật, chưa kiểm thử trên
+  hai thiết bị thật.
+- Chưa có khóa khôi phục/liên kết thiết bị mới trong đồng bộ Firebase, chưa có
+  Firestore Security Rules/App Check.
 - Chữ ký Ed25519 được lưu nhưng Worker hiện xác thực bằng bearer token.
 - iOS build trong CI là bản không mã hóa ký (chưa có certificate/provisioning).
 - Integration test cần thiết bị/emulator; CI chạy unit/widget tests trên Linux.

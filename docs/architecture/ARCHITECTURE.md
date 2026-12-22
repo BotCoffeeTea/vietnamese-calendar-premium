@@ -26,14 +26,19 @@ lib/
     weather/              # Open-Meteo, cache, vị trí thủ công/tự động
     utilities/            # Đổi âm dương, Can Chi, tiết khí, tuổi
     settings/             # Cài đặt, sao lưu/khôi phục
-    sync/                 # E2EE client (X25519, Ed25519, HKDF, AES-GCM)
+    sync/                 # E2EE client Cloudflare cũ (X25519, Ed25519, HKDF, AES-GCM)
+    firebase_sync/        # Google Sign-In tùy chọn + đồng bộ Firestore E2EE
   features/.../domain     # Mô hình thuần Dart, không phụ thuộc Flutter UI
   features/.../data       # Repository, SQLite, HTTP, secure storage
   features/.../presentation
 backend/
-  worker/                 # Cloudflare Worker API
+  worker/                 # Cloudflare Worker API (giữ nguyên khi chuyển sang Firebase)
   migrations/             # D1 schema
 ```
+
+Xem thêm `docs/architecture/FIREBASE_ARCHITECTURE.md`,
+`docs/sync/FIRESTORE_SYNC.md` và `docs/security/E2EE_DESIGN.md` cho luồng đồng bộ
+Firebase.
 
 ## Nguyên tắc
 

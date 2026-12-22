@@ -7,10 +7,10 @@ nhắc lịch, văn khấn, thời tiết miễn phí và đồng bộ mã hóa 
 > Trạng thái triển khai, kết quả kiểm thử và các phần còn dang dở được ghi
 > trung thực trong [docs/release/STATUS.md](docs/release/STATUS.md).
 >
-> Đã xác minh trên GitHub Actions: CI `#18` xanh (36 test Flutter và 13 test
-> backend), Android APK/AAB build thành công, iOS build không mã hóa ký thành
-> công. Xem [Trạng thái](docs/release/STATUS.md) để biết phần nào còn
-> PARTIAL/BLOCKED.
+> Đã xác minh trên GitHub Actions: CI `#22` xanh (47 test Flutter và 13 test
+> backend), Android APK/AAB build thành công (bản trước khi thêm Firebase), iOS
+> build không mã hóa ký thành công (bản trước khi thêm Firebase). Xem
+> [Trạng thái](docs/release/STATUS.md) để biết phần nào còn PARTIAL/BLOCKED.
 
 ## Đặc điểm chính
 
@@ -37,9 +37,10 @@ lib/
     utilities/         # Tiện ích tra cứu
     notes/             # Sổ tay, ghi chú
     settings/          # Cài đặt, sao lưu, quyền riêng tư
-    sync/              # E2EE sync, thiết bị, khôi phục
+    sync/              # Cloudflare cũ: E2EE sync, thiết bị, khôi phục
+    firebase_sync/     # Google Sign-In + Firestore E2EE (tùy chọn)
 backend/
-  worker/              # Cloudflare Worker API
+  worker/              # Cloudflare Worker API (giữ nguyên khi chuyển đổi)
   migrations/          # D1 schema
 test/                  # Unit tests
 integration_test/      # Integration tests
@@ -69,6 +70,32 @@ Build iOS (macOS):
 ```bash
 flutter build ios --release --no-codesign
 ```
+
+## Đồng bộ Firebase (tùy chọn)
+
+Ứng dụng không cần đăng nhập để chạy offline. Đăng nhập bằng Google là tùy chọn
+để đồng bộ hai chiều Android ↔ iOS qua Firebase Authentication + Cloud
+Firestore với mã hóa đầu cuối (AES-256-GCM theo bản ghi, khóa vault chỉ nằm
+trong envelope; Firestore chỉ nhận bản mã).
+
+Bản dựng cần cấu hình client Firebase truyền qua `--dart-define`:
+
+```bash
+cp firebase_config.example.json firebase_config.json   # điền từ Firebase Console
+flutter build apk --release --dart-define=APP_ENV=production \
+  --dart-define-from-file=firebase_config.json
+```
+
+Không commit `firebase_config.json`, `google-services.json` hay
+`GoogleService-Info.plist` (đã gitignore). Thiếu cấu hình, ứng dụng hiển thị
+“Chưa cấu hình Firebase” và vẫn dùng bình thường offline.
+
+Tài liệu: [kiến trúc Firebase](docs/architecture/FIREBASE_ARCHITECTURE.md),
+[đăng nhập Google](docs/auth/GOOGLE_SIGN_IN.md),
+[đồng bộ Firestore](docs/sync/FIRESTORE_SYNC.md),
+[thiết kế E2EE](docs/security/E2EE_DESIGN.md),
+[chuyển từ Cloudflare](docs/migration/CLOUDFLARE_TO_FIREBASE.md),
+[kiểm thử Android ↔ iOS](docs/testing/ANDROID_IOS_SYNC_TESTS.md).
 
 ## Ghi chú về dữ liệu tín ngưỡng
 
