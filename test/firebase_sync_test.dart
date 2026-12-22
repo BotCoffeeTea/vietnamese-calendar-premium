@@ -2049,9 +2049,6 @@ void main() {
         uid: _uid,
         email: 'nguoi.dung@example.com',
       );
-      final deviceB = (await b.storage.read(key: 'sync_device_id'))!;
-      final deviceC = (await c.storage.read(key: 'sync_device_id'))!;
-
       Future<Object?> tryJoin(FirebaseSyncEngine engine, String code) async {
         try {
           return await engine.requestLinkJoin(code);
@@ -2065,6 +2062,8 @@ void main() {
         tryJoin(b.engine, code.code),
         tryJoin(c.engine, code.code),
       ]);
+      final deviceB = (await b.storage.read(key: 'sync_device_id'))!;
+      final deviceC = (await c.storage.read(key: 'sync_device_id'))!;
       final requests = results.whereType<FirebaseLinkJoinRequest>().toList();
       expect(requests.length, 1);
       expect(results.whereType<FirebaseSyncException>().length, 1);
