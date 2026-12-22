@@ -183,12 +183,13 @@ node --test tool/firestore_rules_test.mjs
 Workflow `.github/workflows/firebase-emulator.yml` chạy đúng lệnh trên trong
 CI (push/PR lên `main` và `workflow_dispatch`).
 
-Đã chạy và pass trên commit `4b3f149`: Firebase Emulator `#30`
-(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51034964791>)
+Đã chạy và pass trên commit `36eded4`: Firebase Emulator `#34`
+(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51039579921>)
 — smoke test Auth + Firestore và 26/26 test Security Rules pass (0 fail, gồm
 `recordType = prayer`, tên vault, nhiều vault và truy vấn `updatedAt`) với
 `firebase` ^13.5.1, `@firebase/rules-unit-testing` 6.0.0, Node 24, Java 25;
-CI `#62` và Security Audit `#22` cũng pass trên cùng commit. Xoay khóa vault
+CI `#66` và Security Audit `#26` cũng pass trên cùng commit (trước đó Firebase
+Emulator `#30` pass trên `4b3f149`). Xoay khóa vault
 dùng lại rules hiện có
 (không thêm luật riêng): đổi `encryptedKeyEnvelope` + `keyEnvelopeVersion`
 không giảm, cập nhật envelope thiết bị và revision bản ghi tăng đúng 1 đều đã
