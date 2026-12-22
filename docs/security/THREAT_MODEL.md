@@ -113,6 +113,31 @@ Google ID token -> Xác định UID; Firestore Security Rules tin UID này
   `ANDROID_IOS_SYNC_TESTS.md`, `docs/release/STATUS.md`,
   `docs/release/RELEASE_NOTES.md`.
 
+## Bằng chứng kiểm thử đã có
+
+Trên commit `77459ce`:
+
+- Firebase Emulator `#12`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51000579274>
+  — smoke test Auth + Firestore và 22/22 test Firestore Security Rules pass
+  (0 fail) với `firebase` ^13.5.1, `@firebase/rules-unit-testing` 6.0.0, Node
+  24, Java 25.
+- CI `#44`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51000579317>
+  — `flutter analyze` (82 info/warning không chặn), bước `Format check` bắt buộc,
+  74 test Flutter và 13 test backend pass.
+- Security Audit `#4`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51000579279>
+  — `tool/security_check.py` (secret, phụ thuộc, giấy phép/nguồn dữ liệu) pass,
+  `npm audit` pass sau khi nâng `firebase` ^13.5.1 + rules-unit-testing 6.0.0
+  (bản `firebase` 11 từng bị 5 khuyến nghị high `@grpc/grpc-js`), Flutter và
+  backend tests pass.
+
+Các bằng chứng này chứng minh rules biên dịch và hoạt động đúng trên emulator
+với các kịch bản kiểm thử trong `tool/firestore_rules_test.mjs`; chúng **không**
+chứng minh App Check token thật, Enforcement trên Firebase Console, hộp thoại
+Google Sign-In thật hay đồng bộ trên hai thiết bị thật.
+
 ## Rủi ro còn lại (chưa được giải quyết bởi bước này)
 
 1. **Chưa chạy với Firebase project thật, chưa kiểm thử trên thiết bị thật**:
