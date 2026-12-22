@@ -13,6 +13,7 @@ import '../domain/event_recurrence.dart';
 import 'event_editor_screen.dart';
 import 'events_query_bar.dart';
 import 'events_query_controller.dart';
+import 'events_year_screen.dart';
 
 class EventsScreen extends ConsumerStatefulWidget {
   const EventsScreen({super.key});
@@ -48,6 +49,11 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
       appBar: AppBar(
         title: const Text('Sự kiện'),
         actions: [
+          IconButton(
+            tooltip: 'Sự kiện trong năm',
+            onPressed: _openEventsYear,
+            icon: const Icon(Icons.event_note_outlined),
+          ),
           IconButton(
             tooltip: 'Thêm sự kiện',
             onPressed: _openEditor,
@@ -359,6 +365,12 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
       case EventKind.other:
         return Icons.event_note_rounded;
     }
+  }
+
+  void _openEventsYear() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => const EventsYearScreen()),
+    );
   }
 
   Future<void> _openEditor({AppEvent? existing}) async {

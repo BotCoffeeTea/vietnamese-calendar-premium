@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/widgets/surface_card.dart';
 import '../../calendar/presentation/lunar_year_screen.dart';
+import '../../events/presentation/events_year_screen.dart';
 import '../../notes/presentation/notes_screen.dart';
 import 'date_converter_screen.dart';
 import 'good_days_screen.dart';
@@ -25,6 +26,12 @@ class UtilitiesScreen extends StatelessWidget {
         title: 'Lịch âm năm',
         subtitle: '12 tháng âm, ngày đặc biệt',
         builder: (_) => const LunarYearScreen(),
+      ),
+      _ToolItem(
+        icon: Icons.event_note_outlined,
+        title: 'Sự kiện trong năm',
+        subtitle: 'Sự kiện theo 12 tháng dương',
+        builder: (_) => const EventsYearScreen(),
       ),
       _ToolItem(
         icon: Icons.auto_awesome_outlined,
