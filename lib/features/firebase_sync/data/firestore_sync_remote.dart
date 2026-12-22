@@ -142,6 +142,41 @@ class FirestoreSyncRemote implements FirebaseSyncRemote {
   }
 
   @override
+  Future<List<SyncRemoteRecord>> readRecordsSince(
+    String uid,
+    String vaultId, {
+    required int updatedAtOrAfter,
+  }) async {
+    final db = await _db();
+    final snapshot = await _vaultRef(db, uid, vaultId)
+        .collection('records')
+        .where('updatedAt', isGreaterThanOrEqualTo: updatedAtOrAfter)
+        .get();
+    final records = <SyncRemoteRecord>[];
+    for (final doc in snapshot.docs) {
+      records.add(SyncRemoteRecord.fromMap(doc.id, _plain(doc.data())));
+    }
+    return records;
+  }
+
+  @override
+  Future<SyncRemoteRecord?> readRecord(
+    String uid,
+    String vaultId,
+    String recordId,
+  ) async {
+    final db = await _db();
+    final snapshot = await _vaultRef(
+      db,
+      uid,
+      vaultId,
+    ).collection('records').doc(recordId).get();
+    final data = snapshot.data();
+    if (!snapshot.exists || data == null) return null;
+    return SyncRemoteRecord.fromMap(recordId, _plain(data));
+  }
+
+  @override
   Future<SyncWriteOutcome> putRecord(
     String uid,
     String vaultId,

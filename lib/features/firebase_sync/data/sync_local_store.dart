@@ -12,6 +12,7 @@ class FirebaseSyncLocalStore {
 
   static const String _conflictEntityType = 'firebase_record';
   static const String activityMetaKey = 'firebase_sync_activity_log';
+  static const String syncCheckpointMetaPrefix = 'firebase_sync_checkpoint_';
   static const int historyLimitPerRecord = 20;
   static const int activityLimit = 20;
 
@@ -363,6 +364,24 @@ class FirebaseSyncLocalStore {
       where: 'vault_id = ? AND entity_type = ?',
       whereArgs: <Object?>[vaultId, _conflictEntityType],
     );
+    await db.delete(
+      'sync_metadata',
+      where: 'key = ?',
+      whereArgs: <Object?>['$syncCheckpointMetaPrefix$vaultId'],
+    );
+  }
+
+  Future<void> deleteSyncCheckpoint(String vaultId) => deleteMeta(
+        '$syncCheckpointMetaPrefix$vaultId',
+      );
+
+  Future<void> clearSyncCheckpoints() async {
+    final db = await _database.database;
+    await db.delete(
+      'sync_metadata',
+      where: 'key LIKE ?',
+      whereArgs: <Object?>['$syncCheckpointMetaPrefix%'],
+    );
   }
 
   /// Xóa dữ liệu đồng bộ cục bộ khi xóa tài khoản (giữ dữ liệu ứng dụng).
@@ -376,6 +395,7 @@ class FirebaseSyncLocalStore {
       whereArgs: <Object?>[_conflictEntityType],
     );
     await deleteMeta(activityMetaKey);
+    await clearSyncCheckpoints();
   }
 
   Future<SyncHistoryEntry> addHistory({

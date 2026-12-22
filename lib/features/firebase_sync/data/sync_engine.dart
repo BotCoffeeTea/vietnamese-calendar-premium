@@ -47,6 +47,8 @@ class FirebaseSyncEngine {
   static const String _pendingVaultRotationKey =
       'sync_vault_key_rotation_pending';
   static const String _vaultRegistryKeyPrefix = 'sync_vault_registry_';
+  static const int _incrementalFullSyncEvery = 10;
+  static const int _incrementalCheckpointMaxAgeMs = 24 * 60 * 60 * 1000;
 
   static const String _stateMetaKey = 'firebase_sync_state';
   static const String _lastSyncMetaKey = 'firebase_last_sync_at';
@@ -1189,6 +1191,7 @@ class FirebaseSyncEngine {
   /// Xóa trạng thái đồng bộ Firestore sau khi nhập vault Cloudflare cũ.
   Future<void> resetLocalSyncState() async {
     await _local.clearSyncRows();
+    await _local.clearSyncCheckpoints();
     await _storage.delete(key: _pendingVaultRotationKey);
     await _local.deleteMeta(FirebaseSyncLocalStore.activityMetaKey);
     await _local.writeMeta(_legacyImportedMetaKey, '${_nowMillis()}');
@@ -1275,19 +1278,30 @@ class FirebaseSyncEngine {
     required _DeviceIdentity identity,
     required SyncRecordCrypto crypto,
   }) async {
-    final remoteRecords = await _remote.readRecords(
-      account.uid,
-      identity.vaultId,
-    );
+    final vaultId = identity.vaultId;
+    final now = _nowMillis();
+    final checkpoint = await _readSyncCheckpoint(vaultId);
+    final localRecords = await _local.readLocalRecords();
+    final rows = await _local.readSyncRows(vaultId);
+    _applyVanishedTombstones(localRecords: localRecords, rows: rows, now: now);
+    final useIncremental = checkpoint != null &&
+        rows.isNotEmpty &&
+        checkpoint.syncCount < _incrementalFullSyncEvery &&
+        now - checkpoint.fullSyncAt < _incrementalCheckpointMaxAgeMs;
+    final List<SyncRemoteRecord> remoteRecords;
+    if (useIncremental) {
+      remoteRecords = await _remote.readRecordsSince(
+        account.uid,
+        vaultId,
+        updatedAtOrAfter: checkpoint!.updatedAt,
+      );
+    } else {
+      remoteRecords = await _remote.readRecords(account.uid, vaultId);
+    }
     final remoteById = <String, SyncRemoteRecord>{};
     for (final record in remoteRecords) {
       remoteById[record.recordId] = record;
     }
-
-    final localRecords = await _local.readLocalRecords();
-    final rows = await _local.readSyncRows(identity.vaultId);
-    final now = _nowMillis();
-    _applyVanishedTombstones(localRecords: localRecords, rows: rows, now: now);
 
     final ids = <String>{
       ...localRecords.keys,
@@ -1297,30 +1311,127 @@ class FirebaseSyncEngine {
       ..sort();
 
     for (final id in ids) {
+      final local = localRecords[id];
+      final row = rows[id];
+      final remote = remoteById[id];
+      if (useIncremental && remote == null) {
+        await _syncUnchangedRemoteRecord(
+          recordId: id,
+          account: account,
+          identity: identity,
+          crypto: crypto,
+          local: local,
+          row: row,
+          now: now,
+        );
+        continue;
+      }
       await _syncOne(
         recordId: id,
         account: account,
         identity: identity,
         crypto: crypto,
-        local: localRecords[id],
-        row: rows[id],
-        remote: remoteById[id],
+        local: local,
+        row: row,
+        remote: remote,
         now: now,
       );
     }
 
-    var maxRevision = 0;
+    var maxRevision =
+        useIncremental ? (checkpoint?.lastRevision ?? 0) : 0;
+    var maxUpdatedAt = useIncremental ? (checkpoint?.updatedAt ?? 0) : 0;
     for (final record in remoteRecords) {
       if (record.revision > maxRevision) maxRevision = record.revision;
+      if (record.updatedAt > maxUpdatedAt) maxUpdatedAt = record.updatedAt;
     }
-    for (final row in (await _local.readSyncRows(identity.vaultId)).values) {
+    for (final row in (await _local.readSyncRows(vaultId)).values) {
       if (row.revision > maxRevision) maxRevision = row.revision;
     }
     await _remote.writeSyncMetadata(
       account.uid,
-      identity.vaultId,
+      vaultId,
       identity.deviceId,
       lastRevision: maxRevision,
+    );
+    await _writeSyncCheckpoint(
+      vaultId,
+      _SyncCheckpoint(
+        updatedAt: maxUpdatedAt,
+        lastRevision: maxRevision,
+        fullSyncAt: useIncremental ? (checkpoint?.fullSyncAt ?? now) : now,
+        syncCount: useIncremental ? (checkpoint?.syncCount ?? 0) + 1 : 0,
+      ),
+    );
+  }
+
+  /// Xử lý bản ghi không nằm trong kết quả đọc tăng dần (máy chủ chưa đổi).
+  Future<void> _syncUnchangedRemoteRecord({
+    required String recordId,
+    required FirebaseSyncAccount account,
+    required _DeviceIdentity identity,
+    required SyncRecordCrypto crypto,
+    required SyncPlainRecord? local,
+    required FirebaseSyncRow? row,
+    required int now,
+  }) async {
+    if (local == null) return;
+    if (row == null) {
+      final remote = await _remote.readRecord(
+        account.uid,
+        identity.vaultId,
+        recordId,
+      );
+      await _syncOne(
+        recordId: recordId,
+        account: account,
+        identity: identity,
+        crypto: crypto,
+        local: local,
+        row: row,
+        remote: remote,
+        now: now,
+      );
+      return;
+    }
+    if (syncFieldsEqual(local.fields, row.baseFields)) return;
+    final outcome = await _pushFields(
+      recordId: recordId,
+      recordType: local.recordType,
+      entityId: local.entityId,
+      fields: local.fields,
+      revision: row.revision + 1,
+      expectedRevision: row.revision,
+      account: account,
+      identity: identity,
+      crypto: crypto,
+      now: now,
+      source: 'local',
+    );
+    if (outcome.written) return;
+    final conflict = outcome.conflict;
+    if (conflict != null) {
+      await _syncOne(
+        recordId: recordId,
+        account: account,
+        identity: identity,
+        crypto: crypto,
+        local: local,
+        row: row,
+        remote: conflict,
+        now: now,
+      );
+      return;
+    }
+    await _syncOne(
+      recordId: recordId,
+      account: account,
+      identity: identity,
+      crypto: crypto,
+      local: local,
+      row: row,
+      remote: null,
+      now: now,
     );
   }
 
@@ -2488,8 +2599,53 @@ class FirebaseSyncEngine {
     );
   }
 
-  Future<_PendingVaultRotation?> _readPendingVaultRotation() async {
-    final raw = await _storage.read(key: _pendingVaultRotationKey);
+  String _syncCheckpointMetaKey(String vaultId) =>
+      '${FirebaseSyncLocalStore.syncCheckpointMetaPrefix}$vaultId';
+
+  Future<_SyncCheckpoint?> _readSyncCheckpoint(String vaultId) async {
+    final raw = await _local.readMeta(_syncCheckpointMetaKey(vaultId));
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<Object?, Object?>) return null;
+      final map = decoded.map((key, value) => MapEntry(key.toString(), value));
+      final updatedAt = map['updatedAt'];
+      final lastRevision = map['lastRevision'];
+      final fullSyncAt = map['fullSyncAt'];
+      final syncCount = map['syncCount'];
+      if (updatedAt is! num ||
+          lastRevision is! num ||
+          fullSyncAt is! num ||
+          syncCount is! num) {
+        return null;
+      }
+      return _SyncCheckpoint(
+        updatedAt: updatedAt.toInt(),
+        lastRevision: lastRevision.toInt(),
+        fullSyncAt: fullSyncAt.toInt(),
+        syncCount: syncCount.toInt(),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _writeSyncCheckpoint(
+    String vaultId,
+    _SyncCheckpoint checkpoint,
+  ) {
+    return _local.writeMeta(
+      _syncCheckpointMetaKey(vaultId),
+      jsonEncode(<String, Object?>{
+        'updatedAt': checkpoint.updatedAt,
+        'lastRevision': checkpoint.lastRevision,
+        'fullSyncAt': checkpoint.fullSyncAt,
+        'syncCount': checkpoint.syncCount,
+      }),
+    );
+  }
+
+  Future<_PendingVaultRotation?> _readPendingVaultRotation() async {    final raw = await _storage.read(key: _pendingVaultRotationKey);
     if (raw == null || raw.isEmpty) return null;
     try {
       final decoded = jsonDecode(raw);
@@ -2897,6 +3053,20 @@ class _PendingVaultRotation {
   final int oldVersion;
   final int newVersion;
   final int startedAt;
+}
+
+class _SyncCheckpoint {
+  const _SyncCheckpoint({
+    required this.updatedAt,
+    required this.lastRevision,
+    required this.fullSyncAt,
+    required this.syncCount,
+  });
+
+  final int updatedAt;
+  final int lastRevision;
+  final int fullSyncAt;
+  final int syncCount;
 }
 
 class _KnownVault {

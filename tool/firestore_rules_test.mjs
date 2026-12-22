@@ -6,13 +6,23 @@
 //     "node --test tool/firestore_rules_test.mjs"
 
 import test, { after, before, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   assertFails,
   assertSucceeds,
   initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { deleteDoc, doc, getDoc, setDoc } from 'firebase/firestore';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  setDoc,
+  where,
+} from 'firebase/firestore';
 
 const PROJECT_ID = 'demo-lichviet';
 const ALICE = 'alice';
@@ -882,6 +892,44 @@ test('nhiều vault dưới cùng UID: tạo, đổi tên, bản ghi riêng và 
     deleteDoc(doc(db, vaultPath(ALICE, OTHER_VAULT_ID))),
   );
   await assertSucceeds(getDoc(doc(db, vaultPath(ALICE, VAULT_ID))));
+});
+
+test('truy vấn tăng dần theo updatedAt đọc được bản ghi của mình, UID khác thì không', async () => {
+  await seedVaultAndDevice();
+  await seedAll([
+    [recordPath(ALICE), validRecord()],
+    [
+      recordPath(ALICE, 'event_event-2'),
+      validRecord({
+        uuid: '00000000-0000-5000-8000-000000000002',
+        updatedAt: NOW + 1000,
+      }),
+    ],
+  ]);
+  const aliceDb = dbFor(ALICE);
+  const bobDb = dbFor(BOB);
+  const recordsRef = collection(dbFor(ALICE), `${vaultPath(ALICE)}/records`);
+  const snapshot = await getDocs(
+    query(recordsRef, where('updatedAt', '>=', NOW + 500)),
+  );
+  assert.equal(snapshot.size, 1);
+  assert.equal(snapshot.docs[0].id, 'event_event-2');
+  await assertFails(
+    getDocs(
+      query(
+        collection(bobDb, `${vaultPath(ALICE)}/records`),
+        where('updatedAt', '>=', NOW + 500),
+      ),
+    ),
+  );
+  await assertSucceeds(
+    getDocs(
+      query(
+        collection(aliceDb, `${vaultPath(ALICE)}/records`),
+        where('updatedAt', '>=', NOW + 500),
+      ),
+    ),
+  );
 });
 
 test('tài liệu người dùng của chính mình tối đa 10 trường', async () => {

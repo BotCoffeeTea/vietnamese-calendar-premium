@@ -29,6 +29,21 @@ abstract class FirebaseSyncRemote {
 
   Future<List<SyncRemoteRecord>> readRecords(String uid, String vaultId);
 
+  /// Chỉ đọc các bản ghi có `updatedAt >= updatedAtOrAfter` để đồng bộ tăng
+  /// dần; dùng kèm kiểm tra đầy đủ định kỳ để phát hiện trường hợp lệch đồng hồ
+  /// hoặc bản ghi bị xóa ngoài luồng.
+  Future<List<SyncRemoteRecord>> readRecordsSince(
+    String uid,
+    String vaultId, {
+    required int updatedAtOrAfter,
+  });
+
+  Future<SyncRemoteRecord?> readRecord(
+    String uid,
+    String vaultId,
+    String recordId,
+  );
+
   /// Ghi bản ghi theo cơ chế so sánh revision trong giao dịch Firestore.
   ///
   /// [expectedRevision] = 0 nghĩa là kỳ vọng bản ghi chưa tồn tại. Khi bản ghi

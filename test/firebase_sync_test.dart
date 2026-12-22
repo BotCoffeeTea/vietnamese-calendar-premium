@@ -105,6 +105,10 @@ class _FakeSyncRemote implements FirebaseSyncRemote {
   int putCalls = 0;
   int deleteUserDataCalls = 0;
   int deleteVaultCalls = 0;
+  int readRecordsCalls = 0;
+  int readRecordsSinceCalls = 0;
+  int readRecordCalls = 0;
+  final List<int> readRecordsSinceValues = <int>[];
   bool offline = false;
   Object? nextError;
   String? failOnOperation;
@@ -212,10 +216,38 @@ class _FakeSyncRemote implements FirebaseSyncRemote {
 
   @override
   Future<List<SyncRemoteRecord>> readRecords(String uid, String vaultId) async {
+    readRecordsCalls += 1;
     _check();
     final bucket = records[vaultKey(uid, vaultId)];
     if (bucket == null) return const <SyncRemoteRecord>[];
     return bucket.values.toList(growable: false);
+  }
+
+  @override
+  Future<List<SyncRemoteRecord>> readRecordsSince(
+    String uid,
+    String vaultId, {
+    required int updatedAtOrAfter,
+  }) async {
+    readRecordsSinceCalls += 1;
+    readRecordsSinceValues.add(updatedAtOrAfter);
+    _check();
+    final bucket = records[vaultKey(uid, vaultId)];
+    if (bucket == null) return const <SyncRemoteRecord>[];
+    return bucket.values
+        .where((record) => record.updatedAt >= updatedAtOrAfter)
+        .toList(growable: false);
+  }
+
+  @override
+  Future<SyncRemoteRecord?> readRecord(
+    String uid,
+    String vaultId,
+    String recordId,
+  ) async {
+    readRecordCalls += 1;
+    _check();
+    return records[vaultKey(uid, vaultId)]?[recordId];
   }
 
   @override
@@ -2463,6 +2495,71 @@ void main() {
       expect(remote.vaults[remote.vaultKey(_uid, temp.vaultId)], isNull);
 
       await a.close();
+    },
+  );
+
+  test(
+    'đồng bộ tăng dần: chỉ đọc thay đổi, định kỳ đọc đầy đủ và phát hiện tombstone',
+    () async {
+      final remote = _FakeSyncRemote();
+      final a = await createDevice(remote, uid: _uid);
+      await a.events.save(buildEvent(title: 'Ban đầu'));
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      expect(remote.readRecordsCalls, 1);
+      expect(remote.readRecordsSinceCalls, 0);
+      final vaultId = (await a.storage.read(key: 'sync_vault_id'))!;
+      final db = await a.db.database;
+      final checkpointRows = await db.query(
+        'sync_metadata',
+        where: 'key = ?',
+        whereArgs: <Object?>['firebase_sync_checkpoint_$vaultId'],
+      );
+      expect(checkpointRows.length, 1);
+      expect(checkpointRows.single['value'], contains('"updatedAt"'));
+
+      final putsBefore = remote.putCalls;
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      expect(remote.readRecordsCalls, 1);
+      expect(remote.readRecordsSinceCalls, 1);
+      expect(remote.readRecordsSinceValues.last, greaterThan(0));
+      expect(remote.putCalls, putsBefore);
+
+      await a.events.save(buildEvent(title: 'Sửa local'));
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      expect(remote.readRecordsCalls, 1);
+      expect(remote.readRecordsSinceCalls, 2);
+      expect(remote.putCalls, greaterThan(putsBefore));
+
+      final b = await createDevice(remote);
+      b.gateway.account = const FirebaseSyncAccount(
+        uid: _uid,
+        email: 'nguoi.dung@example.com',
+        displayName: 'Thiết bị B',
+      );
+      await shareVaultIdentity(a, b);
+      expect((await b.engine.sync()).state, FirebaseSyncState.synced);
+      final bReads = remote.readRecordsCalls;
+      await b.events.save(buildEvent(title: 'Sửa B'));
+      expect((await b.engine.sync()).state, FirebaseSyncState.synced);
+      expect(remote.readRecordsCalls, bReads);
+
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      expect(remote.readRecordsCalls, bReads);
+      expect((await a.events.getAll()).first.title, 'Sửa B');
+
+      await b.events.softDelete((await b.events.getAll()).first);
+      expect((await b.engine.sync()).state, FirebaseSyncState.synced);
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      expect(await a.events.getAll(), isEmpty);
+
+      final fullReadsBefore = remote.readRecordsCalls;
+      for (var index = 0; index < 12; index++) {
+        expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      }
+      expect(remote.readRecordsCalls, greaterThan(fullReadsBefore));
+
+      await a.close();
+      await b.close();
     },
   );
 
