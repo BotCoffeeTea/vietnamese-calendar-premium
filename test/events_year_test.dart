@@ -149,9 +149,7 @@ void main() {
       }
       expect(
         flattened,
-        occurrences
-            .map((item) => '${item.event.id}@${item.date.iso}')
-            .toList(),
+        occurrences.map((item) => '${item.event.id}@${item.date.iso}').toList(),
       );
       for (var index = 1; index < groups.length; index++) {
         expect(
@@ -174,7 +172,8 @@ void main() {
         repeatYearly: true,
       );
       final b = a.copyWith(id: 'b', title: 'B sinh nhật');
-      final occurrences = EventYearOverview.occurrencesFor(<AppEvent>[b, a], 2025);
+      final occurrences =
+          EventYearOverview.occurrencesFor(<AppEvent>[b, a], 2025);
       expect(
         occurrences.map((item) => item.event.title).toList(),
         <String>['A sinh nhật', 'B sinh nhật'],
@@ -241,8 +240,7 @@ void main() {
       await tester.pump();
     }
 
-    testWidgets('hiển thị tổng số, nhóm tháng và dòng sự kiện',
-        (tester) async {
+    testWidgets('hiển thị tổng số, nhóm tháng và dòng sự kiện', (tester) async {
       await pumpScreen(tester, events: allEvents, initialYear: 2025);
 
       expect(find.text('Sự kiện trong năm'), findsOneWidget);
@@ -311,7 +309,8 @@ void main() {
     });
 
     testWidgets('trạng thái rỗng khi năm không có sự kiện', (tester) async {
-      await pumpScreen(tester, events: <AppEvent>[oneOff2026], initialYear: 2025);
+      await pumpScreen(tester,
+          events: <AppEvent>[oneOff2026], initialYear: 2025);
 
       expect(find.text('Không có sự kiện trong năm 2025'), findsOneWidget);
       expect(find.text('Tổng: 0 sự kiện trong năm 2025'), findsNothing);
