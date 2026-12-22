@@ -115,19 +115,20 @@ Google ID token -> Xác định UID; Firestore Security Rules tin UID này
 
 ## Bằng chứng kiểm thử đã có
 
-Trên commit `77459ce`:
+Trên commit `d6c4117`:
 
-- Firebase Emulator `#12`:
-  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51000579274>
-  — smoke test Auth + Firestore và 22/22 test Firestore Security Rules pass
-  (0 fail) với `firebase` ^13.5.1, `@firebase/rules-unit-testing` 6.0.0, Node
-  24, Java 25.
-- CI `#44`:
-  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51000579317>
+- Firebase Emulator `#14`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51015710144>
+  — smoke test Auth + Firestore và 23/23 test Firestore Security Rules pass
+  (0 fail, gồm `recordType = prayer` cho bài văn khấn riêng) với `firebase`
+  ^13.5.1, `@firebase/rules-unit-testing` 6.0.0, Node 24, Java 25.
+- CI `#46`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51015710188>
   — `flutter analyze` (82 info/warning không chặn), bước `Format check` bắt buộc,
-  74 test Flutter và 13 test backend pass.
-- Security Audit `#4`:
-  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51000579279>
+  79 test Flutter (gồm 5 test mới cho đồng bộ bài văn khấn riêng) và 13 test
+  backend pass.
+- Security Audit `#6`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51015710363>
   — `tool/security_check.py` (secret, phụ thuộc, giấy phép/nguồn dữ liệu) pass,
   `npm audit` pass sau khi nâng `firebase` ^13.5.1 + rules-unit-testing 6.0.0
   (bản `firebase` 11 từng bị 5 khuyến nghị high `@grpc/grpc-js`), Flutter và

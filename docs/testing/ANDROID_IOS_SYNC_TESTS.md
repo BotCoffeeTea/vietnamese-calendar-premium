@@ -55,9 +55,10 @@ và các trường bản mã; sau đó chạy bộ test Firestore Security Rules
 (`tool/firestore_rules_test.mjs`) kiểm tra các trường hợp được phép/từ chối,
 dữ liệu sai kiểu, thiếu/thừa trường, sửa trường quản trị, vượt kích thước,
 thiết bị chưa đăng ký/bị thu hồi và vòng đời mã liên kết (xem
-`docs/security/FIRESTORE_RULES.md`). Bằng chứng: Firebase Emulator `#12`
-(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51000579274>)
-pass smoke test và 22/22 test Security Rules (0 fail) trên commit `77459ce`.
+`docs/security/FIRESTORE_RULES.md`). Bằng chứng: Firebase Emulator `#14`
+(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51015710144>)
+pass smoke test và 23/23 test Security Rules (0 fail, gồm `recordType = prayer`)
+trên commit `d6c4117`.
 
 ## Chưa kiểm thử (cần thiết bị thật)
 

@@ -7,11 +7,12 @@ nhắc lịch, văn khấn, thời tiết miễn phí và đồng bộ mã hóa 
 > Trạng thái triển khai, kết quả kiểm thử và các phần còn dang dở được ghi
 > trung thực trong [docs/release/STATUS.md](docs/release/STATUS.md).
 >
-> Đã xác minh trên GitHub Actions: CI `#44` xanh (74 test Flutter và 13 test
-> backend, Format check bắt buộc), Security Audit `#4` xanh (secret, phụ thuộc,
-> giấy phép, `npm audit`), Firebase Emulator `#12` xanh (smoke test Auth +
-> Firestore và 22 test Security Rules). Android APK/AAB và iOS build không mã hóa
-> ký là các bản trước khi thêm Firebase/App Check. Xem
+> Đã xác minh trên GitHub Actions: CI `#46` xanh (79 test Flutter và 13 test
+> backend, Format check bắt buộc), Security Audit `#6` xanh (secret, phụ thuộc,
+> giấy phép, `npm audit`), Firebase Emulator `#14` xanh (smoke test Auth +
+> Firestore và 23 test Security Rules, gồm bài văn khấn riêng `recordType =
+> prayer`). Android APK/AAB và iOS build không mã hóa ký là các bản trước khi
+> thêm Firebase/App Check. Xem
 > [Trạng thái](docs/release/STATUS.md) để biết phần nào còn PARTIAL/BLOCKED.
 
 ## Đặc điểm chính

@@ -179,12 +179,13 @@ node --test tool/firestore_rules_test.mjs
 Workflow `.github/workflows/firebase-emulator.yml` chạy đúng lệnh trên trong
 CI (push/PR lên `main` và `workflow_dispatch`).
 
-Đã chạy và pass trên commit `77459ce`: Firebase Emulator `#12`
-(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51000579274>)
-— smoke test Auth + Firestore và 22/22 test Security Rules pass (0 fail) với
-`firebase` ^13.5.1, `@firebase/rules-unit-testing` 6.0.0, Node 24, Java 25;
-CI `#44` và Security Audit `#4` cũng pass trên cùng commit. Đây vẫn là môi
-trường emulator, chưa phải Firebase project thật hay thiết bị thật.
+Đã chạy và pass trên commit `d6c4117`: Firebase Emulator `#14`
+(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51015710144>)
+— smoke test Auth + Firestore và 23/23 test Security Rules pass (0 fail, gồm
+`recordType = prayer` và tiền tố `prayer_`) với `firebase` ^13.5.1,
+`@firebase/rules-unit-testing` 6.0.0, Node 24, Java 25; CI `#46` và Security
+Audit `#6` cũng pass trên cùng commit. Đây vẫn là môi trường emulator, chưa
+phải Firebase project thật hay thiết bị thật.
 
 `tool/firestore_rules_test.mjs` dùng `@firebase/rules-unit-testing` (6.0.0) với
 `firebase` (^13.5.1), nạp chính `firestore.rules`, tạo context:
