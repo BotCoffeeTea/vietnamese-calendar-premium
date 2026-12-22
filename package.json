@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Bộ test Firestore Security Rules chạy với Firebase Emulator Suite trong CI.",
   "devDependencies": {
-    "@firebase/rules-unit-testing": "4.0.1",
-    "firebase": "^11.0.0"
+    "@firebase/rules-unit-testing": "6.0.0",
+    "firebase": "^13.5.1"
   }
 }

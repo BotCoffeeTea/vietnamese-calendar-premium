@@ -40,6 +40,12 @@ const RECOVERY_ENVELOPE = {
   ciphertext: 'A'.repeat(44),
   mac: 'A'.repeat(24),
 };
+const ROTATED_RECOVERY_ENVELOPE = {
+  algorithm: 'hkdf-sha256-aes-256-gcm-recovery-v1',
+  nonce: 'B'.repeat(16),
+  ciphertext: 'A'.repeat(44),
+  mac: 'A'.repeat(24),
+};
 
 let testEnv;
 
@@ -449,7 +455,7 @@ test('khóa khôi phục chỉ được bỏ/đổi qua xoay khóa có tăng phi
       validVault({
         updatedAt: NOW + 2,
         keyEnvelopeVersion: 2,
-        recoveryKeyEnvelope: RECOVERY_ENVELOPE,
+        recoveryKeyEnvelope: ROTATED_RECOVERY_ENVELOPE,
         recoveryKeyVersion: 2,
         recoveryKeyUpdatedAt: NOW + 2,
       }),
@@ -684,7 +690,7 @@ test('xác nhận liên kết cần thiết bị xác nhận đang hoạt độn
   await assertFails(
     setDoc(
       doc(db, path),
-      approvedLink({ approverDeviceId: 'device-không-có' }),
+      approvedLink({ approverDeviceId: 'device-missing' }),
     ),
   );
   await seedAll([

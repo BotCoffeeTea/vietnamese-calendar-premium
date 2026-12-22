@@ -152,8 +152,11 @@ chung chung. Không đọc được dữ liệu của UID khác vì mọi `match
 
 ## Chạy emulator và Security Rules tests
 
-Yêu cầu: Node 20, Java 21, Firebase CLI (`firebase-tools`) và đã chạy
-`npm install` ở thư mục gốc repo (tạo `node_modules/`, đã gitignore).
+Yêu cầu: Node 24 (>= 24.12 do `firebase` 13/@firebase/firestore yêu cầu; bộ
+test dùng `@firebase/rules-unit-testing` 6.0.0 + `firebase` ^13.5.1 vì bản 11
+kéo `@grpc/grpc-js` cũ có khuyến nghị an ninh), Java 21, Firebase CLI
+(`firebase-tools`) và đã chạy `npm install` ở thư mục gốc repo (tạo
+`node_modules/`, đã gitignore).
 
 ```bash
 # Chạy toàn bộ: smoke test Auth + Firestore rồi test Firestore Security Rules
@@ -174,8 +177,8 @@ node --test tool/firestore_rules_test.mjs
 Workflow `.github/workflows/firebase-emulator.yml` chạy đúng lệnh trên trong
 CI (push/PR lên `main` và `workflow_dispatch`).
 
-`tool/firestore_rules_test.mjs` dùng `@firebase/rules-unit-testing` (4.0.1) với
-`firebase` (^11.0.0), nạp chính `firestore.rules`, tạo context:
+`tool/firestore_rules_test.mjs` dùng `@firebase/rules-unit-testing` (6.0.0) với
+`firebase` (^13.5.1), nạp chính `firestore.rules`, tạo context:
 `testEnv.authenticatedContext('alice')`, `'bob'`, `testEnv.unauthenticatedContext()`;
 dùng `withSecurityRulesDisabled` để gieo tài liệu mẫu hợp lệ; `clearFirestore()`
 giữa các test; `assertSucceeds`/`assertFails` kiểm tra các trường hợp:
