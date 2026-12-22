@@ -179,12 +179,12 @@ node --test tool/firestore_rules_test.mjs
 Workflow `.github/workflows/firebase-emulator.yml` chạy đúng lệnh trên trong
 CI (push/PR lên `main` và `workflow_dispatch`).
 
-Đã chạy và pass trên commit `32d47b6`: Firebase Emulator `#19`
-(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51022683770>)
+Đã chạy và pass trên commit `29e61e1`: Firebase Emulator `#22`
+(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51027192841>)
 — smoke test Auth + Firestore và 23/23 test Security Rules pass (0 fail, gồm
 `recordType = prayer` và tiền tố `prayer_`) với `firebase` ^13.5.1,
-`@firebase/rules-unit-testing` 6.0.0, Node 24, Java 25; CI `#51` và Security
-Audit `#11` cũng pass trên cùng commit. Xoay khóa vault dùng lại rules hiện có
+`@firebase/rules-unit-testing` 6.0.0, Node 24, Java 25; CI `#54` và Security
+Audit `#14` cũng pass trên cùng commit. Xoay khóa vault dùng lại rules hiện có
 (không thêm luật riêng): đổi `encryptedKeyEnvelope` + `keyEnvelopeVersion`
 không giảm, cập nhật envelope thiết bị và revision bản ghi tăng đúng 1 đều đã
 được cho phép; chưa có test emulator riêng cho luồng xoay khóa. Đây vẫn là môi

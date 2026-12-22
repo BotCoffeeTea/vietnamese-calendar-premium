@@ -99,6 +99,11 @@ Google ID token -> Xác định UID; Firestore Security Rules tin UID này
   `keyEnvelopeVersion` và giữ lịch sử `source: 'rotation'`; journal trong Secure
   Storage để hoàn tất khi mất mạng/đóng app; thiết bị bị thu hồi không được bọc
   lại và bị chặn bởi `revokedAt`.
+- **Nhật ký và chẩn đoán đồng bộ**: lưu local trong `sync_metadata` (thời điểm,
+  trạng thái, lỗi đã phân loại, không lưu token/khóa/plaintext), xóa khi xóa
+  tài khoản; bản sao chép chẩn đoán chỉ gồm thời điểm, trạng thái, bộ đếm, App
+  Check bật/debug, thiết bị hiện tại và lịch sử gần đây, không gồm mã App
+  Check, khóa hay nội dung cá nhân.
 - **`firebase.json`**: trỏ `firestore.rules` cho Firestore Emulator và deploy.
 - **`tool/firestore_rules_test.mjs`**: bộ test Security Rules với
   `@firebase/rules-unit-testing` chạy trong Firebase Emulator Suite, kiểm tra
@@ -120,20 +125,20 @@ Google ID token -> Xác định UID; Firestore Security Rules tin UID này
 
 ## Bằng chứng kiểm thử đã có
 
-Trên commit `32d47b6`:
+Trên commit `29e61e1`:
 
-- Firebase Emulator `#19`:
-  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51022683770>
+- Firebase Emulator `#22`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51027192841>
   — smoke test Auth + Firestore và 23/23 test Firestore Security Rules pass
   (0 fail, gồm `recordType = prayer` cho bài văn khấn riêng) với `firebase`
   ^13.5.1, `@firebase/rules-unit-testing` 6.0.0, Node 24, Java 25.
-- CI `#51`:
-  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51022683696>
+- CI `#54`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51027192896>
   — `flutter analyze` (82 info/warning không chặn), bước `Format check` bắt buộc,
-  81 test Flutter (gồm 24 test đồng bộ Firebase, trong đó 2 test xoay khóa
-  vault) và 13 test backend pass.
-- Security Audit `#11`:
-  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51022683587>
+  82 test Flutter (gồm 25 test đồng bộ Firebase, trong đó 2 test xoay khóa vault
+  và 1 test nhật ký/chẩn đoán) và 13 test backend pass.
+- Security Audit `#14`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51027192962>
   — `tool/security_check.py` (secret, phụ thuộc, giấy phép/nguồn dữ liệu) pass,
   `npm audit` pass, Flutter và backend tests pass.
 

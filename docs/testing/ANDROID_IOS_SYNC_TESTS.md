@@ -63,10 +63,10 @@ và các trường bản mã; sau đó chạy bộ test Firestore Security Rules
 (`tool/firestore_rules_test.mjs`) kiểm tra các trường hợp được phép/từ chối,
 dữ liệu sai kiểu, thiếu/thừa trường, sửa trường quản trị, vượt kích thước,
 thiết bị chưa đăng ký/bị thu hồi và vòng đời mã liên kết (xem
-`docs/security/FIRESTORE_RULES.md`). Bằng chứng: Firebase Emulator `#19`
-(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51022683770>)
+`docs/security/FIRESTORE_RULES.md`). Bằng chứng: Firebase Emulator `#22`
+(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51027192841>)
 pass smoke test và 23/23 test Security Rules (0 fail, gồm `recordType = prayer`)
-trên commit `32d47b6`.
+trên commit `29e61e1`.
 
 ## Chưa kiểm thử (cần thiết bị thật)
 
@@ -81,6 +81,9 @@ Các tình huống bắt buộc theo đặc tả nhưng chưa có bằng chứng
 - Thu hồi thiết bị khác từ giao diện trên thiết bị thật (đã có test đơn vị).
 - Xoay khóa vault trên hai thiết bị thật, kể cả mất mạng giữa chừng, thiết bị bị
   thu hồi và tạo/đổi khóa khôi phục sau khi xoay (đã có test đơn vị).
+- Màn hình nhật ký đồng bộ/chẩn đoán trên thiết bị thật, gồm trạng thái
+  tải/lỗi/rỗng và sao chép chẩn đoán (đã có test đơn vị dữ liệu chẩn đoán, chưa
+  có widget test UI).
 - Đồng bộ bài văn khấn riêng giữa hai thiết bị thật (đã có test đơn vị với
   Firestore giả và kiểm tra `recordType = prayer` trong test Security Rules).
 - Xóa tài khoản Firebase Auth thật và kiểm tra dữ liệu Firestore bị xóa theo UID.

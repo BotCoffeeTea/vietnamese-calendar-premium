@@ -69,7 +69,9 @@
   hồi vẫn đọc/xóa được tài liệu của chính UID cho tới khi token Firebase Auth
   bị thu hồi. Phục hồi bằng khóa khôi phục, thu hồi thiết bị, mã liên kết, xoay
   khóa vault và xóa tài khoản mới có test đơn vị với Firestore giả/Firebase
-  Emulator, chưa chạy trên thiết bị thật. Xoay khóa vault không bọc lại
+  Emulator, chưa chạy trên thiết bị thật. Màn hình nhật ký đồng bộ/chẩn đoán
+  mới có test đơn vị dữ liệu, chưa có widget test UI hay kiểm thử trên thiết bị
+  thật. Xoay khóa vault không bọc lại
   `recoveryKeyEnvelope` (không có plaintext khóa khôi phục) nên cần tạo/đổi khóa
   khôi phục mới sau khi xoay; thiết bị bị thu hồi vẫn giữ khóa cũ nhưng bị chặn
   đồng bộ bởi `revokedAt`; chưa có khóa phân tán nên hai thiết bị xoay khóa
