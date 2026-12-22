@@ -103,9 +103,8 @@ class SyncRecordCrypto {
     }
     final deletedAt = _deletedAtFromFields(record.fields, record.recordId);
     final plain = utf8.encode(jsonEncode(record.toJson()));
-    final nonceLength = _isXChaCha20(version)
-        ? _xchachaNonceLength
-        : _gcmNonceLength;
+    final nonceLength =
+        _isXChaCha20(version) ? _xchachaNonceLength : _gcmNonceLength;
     final nonce = List<int>.generate(nonceLength, (_) => _random.nextInt(256));
     final aad = _aad(
       vaultId: vaultId,

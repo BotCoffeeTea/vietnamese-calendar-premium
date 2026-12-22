@@ -14,7 +14,8 @@ const String firebaseSyncCryptoVersionAesGcmV2 = 'aes-256-gcm-v2';
 const String firebaseSyncCryptoVersionXChaCha20V2 = 'xchacha20-poly1305-v2';
 
 /// Phiên bản mã hóa mặc định khi mã hóa bản ghi mới (AAD v2 ràng buộc metadata).
-const String firebaseSyncCryptoVersionAesGcm = firebaseSyncCryptoVersionAesGcmV2;
+const String firebaseSyncCryptoVersionAesGcm =
+    firebaseSyncCryptoVersionAesGcmV2;
 const String firebaseSyncCryptoVersionXChaCha20 =
     firebaseSyncCryptoVersionXChaCha20V2;
 const String firebaseSyncCryptoVersion = firebaseSyncCryptoVersionAesGcm;

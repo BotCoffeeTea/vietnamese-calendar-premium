@@ -904,7 +904,8 @@ void main() {
       deviceId: 'device-a',
     );
     expect(record.cryptoVersion, 'aes-256-gcm-v1');
-    expect(SyncRecordCrypto.isLegacyCryptoVersion(record.cryptoVersion), isTrue);
+    expect(
+        SyncRecordCrypto.isLegacyCryptoVersion(record.cryptoVersion), isTrue);
     final current = SyncRecordCrypto(vaultKeyBytes: key, random: Random(52));
     final decrypted = await current.decryptRecord(
       vaultId: 'vault-1',
