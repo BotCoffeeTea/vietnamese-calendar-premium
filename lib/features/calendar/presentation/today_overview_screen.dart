@@ -12,6 +12,7 @@ import '../../notes/presentation/notes_screen.dart';
 import '../../prayer_library/domain/prayer_article.dart';
 import '../../prayer_library/presentation/prayer_detail_screen.dart';
 import '../../settings/domain/app_settings.dart';
+import '../../settings/presentation/settings_controller.dart';
 import '../../weather/domain/weather_models.dart';
 import '../../weather/presentation/weather_screen.dart';
 import '../domain/almanac.dart';

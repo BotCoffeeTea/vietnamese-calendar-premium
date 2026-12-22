@@ -53,6 +53,12 @@
   hợp nhất xung đột, nhận tombstone và tự đọc đầy đủ định kỳ sau 10 lần hoặc
   24 giờ; offline giữ nguyên dữ liệu local và mốc cũ, không đổi schema bản ghi
   công khai hay Security Rules.
+- Tổng quan hôm nay: màn hình mở từ nút trên thanh ứng dụng của tab Lịch, hiển
+  thị ngày âm dương, Can Chi, tiết khí, Trực, giờ hoàng đạo đang diễn ra hoặc
+  gần nhất, hướng Tài/Hỷ Thần, sự kiện sắp tới kèm thời gian tương đối, ghi chú
+  gần đây, bài văn khấn gợi ý theo ngày âm và thời tiết hiện tại (nếu đã bật);
+  có trạng thái rỗng cho sự kiện/ghi chú, nút làm mới, nút về Lịch và giao diện
+  xanh ngọc – trắng ngà – champagne, sáng/tối, tiếng Việt.
 - Bảo vệ Firestore: `firestore.rules` mặc định từ chối, chỉ chủ UID đã xác thực
   được đọc/ghi dưới `users/{uid}`, kiểm tra kiểu/kích thước/trường bắt buộc,
   trường quản trị bất biến, revision bản ghi tăng đúng 1, vòng đời mã liên kết;
@@ -93,6 +99,9 @@
   bộ tăng dần mới có test đơn vị với Firestore giả và test truy vấn trên
   emulator, chưa đo chi phí/độ trễ hay kiểm thử trên thiết bị thật; bản ghi có
   đồng hồ thiết bị chậm hơn mốc có thể bị bỏ sót tới lần đọc đầy đủ định kỳ.
+  Màn hình Tổng quan hôm nay mới có test đơn vị dữ liệu và widget test trạng
+  thái cơ bản, chưa kiểm thử trên thiết bị thật; bài văn khấn gợi ý, giờ hoàng
+  đạo/hướng chỉ mang tính tham khảo.
 - Chữ ký Ed25519 được lưu nhưng Worker hiện xác thực bằng bearer token.
 - iOS build trong CI là bản không mã hóa ký (chưa có certificate/provisioning).
 - Integration test cần thiết bị/emulator; CI chạy unit/widget tests trên Linux.
