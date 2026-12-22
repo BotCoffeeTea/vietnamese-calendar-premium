@@ -25,13 +25,17 @@ LichPhapCatalog emptyCatalog() => LichPhapCatalog.fromJsonStrings(
 
 Future<void> pumpGoodDays(
   WidgetTester tester, {
-  List<Override> overrides = const <Override>[],
+  required LichPhapCatalog catalog,
+  List<Override> extraOverrides = const <Override>[],
 }) async {
   await tester.binding.setSurfaceSize(const Size(900, 3000));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   await tester.pumpWidget(
     ProviderScope(
-      overrides: overrides,
+      overrides: <Override>[
+        ...extraOverrides,
+        lichPhapCatalogProvider.overrideWith((ref) async => catalog),
+      ],
       child: const MaterialApp(home: GoodDaysScreen()),
     ),
   );
@@ -42,11 +46,16 @@ Future<void> pumpGoodDays(
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUpAll(sqfliteFfiInit);
+
+  late LichPhapCatalog catalog;
+
+  setUpAll(() async {
+    sqfliteFfiInit();
+    catalog = await LichPhapCatalog.load();
+  });
 
   group('Tìm ngày tốt theo việc', () {
-    test('quét đúng khoảng ngày và giữ đúng yếu tố theo mục đích', () async {
-      final catalog = await LichPhapCatalog.load();
+    test('quét đúng khoảng ngày và giữ đúng yếu tố theo mục đích', () {
       const start = SolarDate(year: 2024, month: 2, day: 10);
       for (final purpose in lichPhapPurposes) {
         final results = findGoodDays(
@@ -83,9 +92,7 @@ void main() {
       }
     });
 
-    test('xếp ngày thuận lên trước và giữ thứ tự ngày trong cùng nhóm',
-        () async {
-      final catalog = await LichPhapCatalog.load();
+    test('xếp ngày thuận lên trước và giữ thứ tự ngày trong cùng nhóm', () {
       const start = SolarDate(year: 2024, month: 1, day: 1);
       final results = findGoodDays(
         purpose: lichPhapPurposes.first,
@@ -118,7 +125,11 @@ void main() {
         );
         expect(
           result.rank,
-          verdict == 'thuan_loi' ? 0 : (verdict == 'xung_dot' ? 1 : 2),
+          verdict == 'thuan_loi'
+              ? 0
+              : verdict == 'xung_dot'
+                  ? 1
+                  : 2,
         );
       }
     });
@@ -145,11 +156,13 @@ void main() {
         databasePath: ':memory:',
         databaseFactoryOverride: databaseFactoryFfi,
       );
-      final catalog = await LichPhapCatalog.load();
       final today = SolarDate.fromDateTime(DateTime.now());
       await pumpGoodDays(
         tester,
-        overrides: <Override>[appDatabaseProvider.overrideWithValue(appDb)],
+        catalog: catalog,
+        extraOverrides: <Override>[
+          appDatabaseProvider.overrideWithValue(appDb),
+        ],
       );
 
       expect(find.text('Tìm ngày tốt theo việc'), findsOneWidget);
@@ -238,17 +251,14 @@ void main() {
       expect(find.byType(DayDetailScreen), findsOneWidget);
       expect(find.text('Ngày ${first.day.solar.display}'), findsOneWidget);
 
-      await appDb.close();
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      await tester.runAsync(() => appDb.close());
     });
 
     testWidgets('trạng thái rỗng khi không có ngày nào có yếu tố đã xác minh',
         (tester) async {
-      await pumpGoodDays(
-        tester,
-        overrides: <Override>[
-          lichPhapCatalogProvider.overrideWith((ref) async => emptyCatalog()),
-        ],
-      );
+      await pumpGoodDays(tester, catalog: emptyCatalog());
       expect(find.text('Không có ngày phù hợp'), findsOneWidget);
       expect(find.textContaining('Không có ngày nào trong'), findsOneWidget);
       expect(find.textContaining('Nguồn:'), findsOneWidget);
@@ -258,8 +268,11 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(900, 2400));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(home: UtilitiesScreen()),
+        ProviderScope(
+          overrides: <Override>[
+            lichPhapCatalogProvider.overrideWith((ref) async => catalog),
+          ],
+          child: const MaterialApp(home: UtilitiesScreen()),
         ),
       );
       await tester.pump();
