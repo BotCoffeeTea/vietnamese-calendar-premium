@@ -91,12 +91,13 @@ class _FirebaseSyncScreenState extends ConsumerState<FirebaseSyncScreen> {
                           child: Text(
                             'Đăng nhập bằng Google là tùy chọn. Không đăng nhập '
                             'vẫn dùng đủ lịch, sự kiện, ghi chú và văn khấn '
-                            'offline. Dữ liệu được mã hóa ngay trên thiết bị '
-                            '(AES-256-GCM bằng khóa vault) trước khi ghi lên '
-                            'Firestore; Firestore chỉ nhận bản mã và metadata, '
-                            'không nhận plaintext hay khóa giải mã. Firebase '
-                            'UID ổn định dùng cho đường dẫn dữ liệu, không dùng '
-                            'Gmail làm khóa mã hóa.',
+                            'offline. Sự kiện/lịch, ghi chú, nhắc việc, yêu '
+                            'thích và cài đặt được mã hóa ngay trên thiết bị '
+                            '(AES-256-GCM hoặc XChaCha20-Poly1305 bằng khóa '
+                            'vault) trước khi ghi lên Firestore; Firestore chỉ '
+                            'nhận bản mã và metadata, không nhận plaintext hay '
+                            'khóa giải mã. Firebase UID ổn định dùng cho đường '
+                            'dẫn dữ liệu, không dùng Gmail làm khóa mã hóa.',
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: scheme.onSurfaceVariant,
                             ),
