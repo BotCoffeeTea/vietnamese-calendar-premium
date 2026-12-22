@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import 'package:vietnamese_calendar_premium/core/database/app_database.dart';
 import 'package:vietnamese_calendar_premium/core/providers.dart';
 import 'package:vietnamese_calendar_premium/features/calendar/domain/can_chi.dart';
 import 'package:vietnamese_calendar_premium/features/calendar/domain/lich_phap_catalog.dart';
@@ -12,6 +10,7 @@ import 'package:vietnamese_calendar_premium/features/calendar/domain/lich_phap_e
 import 'package:vietnamese_calendar_premium/features/calendar/domain/solar_date.dart';
 import 'package:vietnamese_calendar_premium/features/calendar/domain/vietnam_calendar_engine.dart';
 import 'package:vietnamese_calendar_premium/features/calendar/presentation/day_detail_screen.dart';
+import 'package:vietnamese_calendar_premium/features/events/domain/event_occurrence.dart';
 import 'package:vietnamese_calendar_premium/features/utilities/domain/good_day_search.dart';
 import 'package:vietnamese_calendar_premium/features/utilities/presentation/good_days_screen.dart';
 import 'package:vietnamese_calendar_premium/features/utilities/presentation/utilities_screen.dart';
@@ -50,7 +49,6 @@ void main() {
   late LichPhapCatalog catalog;
 
   setUpAll(() async {
-    sqfliteFfiInit();
     catalog = await LichPhapCatalog.load();
   });
 
@@ -151,16 +149,14 @@ void main() {
         'weather_enabled': false,
         'notifications_enabled': false,
       });
-      final appDb = AppDatabase(
-        databasePath: ':memory:',
-        databaseFactoryOverride: databaseFactoryFfi,
-      );
       final today = SolarDate.fromDateTime(DateTime.now());
       await pumpGoodDays(
         tester,
         catalog: catalog,
         extraOverrides: <Override>[
-          appDatabaseProvider.overrideWithValue(appDb),
+          occurrencesOnDateProvider.overrideWith(
+            (ref, date) async => const <EventOccurrence>[],
+          ),
         ],
       );
 
@@ -249,10 +245,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.byType(DayDetailScreen), findsOneWidget);
       expect(find.text('Ngày ${first.day.solar.display}'), findsOneWidget);
-
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pump();
-      await tester.runAsync(() => appDb.close());
     });
 
     testWidgets('trạng thái rỗng khi không có ngày nào có yếu tố đã xác minh',
