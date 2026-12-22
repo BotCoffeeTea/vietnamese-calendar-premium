@@ -11,6 +11,16 @@
   đích xuất hành (tham khảo).
 - Sự kiện: sinh nhật, ngày giỗ, kỷ niệm, lặp âm/dương, xử lý năm nhuận.
 - Nhắc lịch cục bộ, thời tiết Open-Meteo miễn phí, cache offline.
+- Nhắc giỗ/sinh nhật theo múi giờ khi du lịch: chọn giữ giờ nhắc theo giờ Việt
+  Nam (UTC+7, mặc định) hoặc theo giờ hiện tại của thiết bị trong Cài đặt →
+  Thông báo & nhắc lịch; khi đổi múi giờ hoặc đi du lịch, nhắc được lập lại
+  theo lựa chọn (lúc mở lại ứng dụng hoặc quay lại từ nền); có tùy chọn đặt
+  trước 3 ngày và 5 ngày cho giỗ, sinh nhật (ngoài 15 phút/1 giờ/3 giờ/1–2
+  ngày/1 tuần), nếu nhắc của lần sắp tới đã qua thì sự kiện lặp năm được dời
+  sang lần kế tiếp. Chi tiết nhắc hiển thị rõ múi giờ đang dùng, thông báo
+  cũng ghi múi giờ và có ghi chú giải thích; lựa chọn múi giờ chỉ lưu trên
+  thiết bị, không thêm/sửa dữ liệu sự kiện/nhắc, bản ghi đồng bộ Firestore
+  hay lịch âm đã tính.
 - Thư viện văn khấn 100 bài đã biên tập, có metadata nguồn/quyền sử dụng;
   cấu trúc dữ liệu mới (giới thiệu, hướng dẫn lễ vật, nội dung, giải thích,
   nguồn tham khảo, trạng thái biên tập/quyền), 20 nhóm tra cứu, bài văn khấn
@@ -112,7 +122,11 @@
   đạo/hướng chỉ mang tính tham khảo. Bộ lọc sự kiện trong tab Lịch mới có test
   đơn vị và widget test trên Linux, chưa kiểm thử trên thiết bị thật; lựa chọn
   lọc lưu cục bộ theo thiết bị nên không tự chuyển sang thiết bị khác và không
-  ảnh hưởng dữ liệu đồng bộ E2EE.
+  ảnh hưởng dữ liệu đồng bộ E2EE. Nhắc lịch theo múi giờ mới có test đơn vị,
+  scheduler với SQLite thật và widget test trên Linux, chưa kiểm thử giao thông
+  báo thật trên thiết bị; nếu đổi múi giờ khi ứng dụng đóng hẳn, nhắc theo giờ
+  thiết bị chỉ được tính lại ở lần mở ứng dụng kế tiếp; lựa chọn múi giờ lưu
+  cục bộ theo thiết bị.
 - Chữ ký Ed25519 được lưu nhưng Worker hiện xác thực bằng bearer token.
 - iOS build trong CI là bản không mã hóa ký (chưa có certificate/provisioning).
 - Integration test cần thiết bị/emulator; CI chạy unit/widget tests trên Linux.
