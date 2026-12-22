@@ -86,6 +86,14 @@
   10 phút, tối đa 5 lượt thử, thiết bị cũ ký challenge Ed25519), thu hồi thiết
   bị (tự động xoay khóa vault), sao lưu/phục hồi, đăng xuất, xóa tài khoản cùng
   dữ liệu Firestore theo UID.
+- Mã liên kết an toàn hơn: mã mới 12 ký tự base32 (56 bit) từ CSPRNG, hiển thị
+  rõ thời hạn và số phút còn lại, mã cũ 8 ký tự còn hạn vẫn dùng được; kiểm tra
+  mã/hạn/lượt thử và tiêu mã trong giao dịch nguyên tử nên hai yêu cầu đồng thời
+  không cùng nhận mã hoặc vượt số lượt thử, mã hết hạn/đã dùng không dùng lại
+  được; chữ ký xác nhận v2 ràng buộc approverDeviceId, joinerDeviceId, public
+  key, challenge, revision link, băm envelope và nonce xác nhận một lần nên phát
+  lại nonce/chữ ký/revision cũ bị từ chối; Security Rules buộc `revision` link
+  tăng đúng 1, xác nhận lần đầu cần `approvalNonce` và nonce đã đặt không đổi.
 - Xoay khóa vault: sinh khóa vault 256-bit mới, mã hóa lại toàn bộ bản ghi
   (kể cả bài văn khấn riêng) bằng AAD v2 (kể cả bản ghi đã xoay khóa trước đó
   còn AAD v1), bọc lại envelope cho thiết bị còn hoạt động,
@@ -126,7 +134,9 @@
   (khóa SharedPreferences riêng), không nằm trong bản ghi cài đặt đồng bộ E2EE.
 - Bảo vệ Firestore: `firestore.rules` mặc định từ chối, chỉ chủ UID đã xác thực
   được đọc/ghi dưới `users/{uid}`, kiểm tra kiểu/kích thước/trường bắt buộc,
-  trường quản trị bất biến, revision bản ghi tăng đúng 1, vòng đời mã liên kết;
+  trường quản trị bất biến, revision bản ghi tăng đúng 1, vòng đời mã liên kết
+  (link `revision` tăng đúng 1, xác nhận lần đầu cần `approvalNonce`, nonce đã
+  đặt không đổi);
   thiết bị bị thu hồi không tự đặt lại `revokedAt: null` hay sửa envelope/khóa
   của chính nó (chỉ bỏ thu hồi được khi có envelope mới và thiết bị đang hoạt
   động khác ghi `restoredAt`/`restoredByDeviceId`); bộ test Security Rules chạy
@@ -208,6 +218,14 @@
   project) vẫn có thể sửa dữ liệu ngoài luồng rule. Các test chống phát lại
   mới chạy với Firestore giả trong test Flutter và test Security Rules trên
   Firebase Emulator, chưa chạy với Firebase project hay thiết bị thật.
+- Chống phát lại mã liên kết phía client: chữ ký v2 ràng buộc deviceId/envelope/
+  revision và nonce một lần; danh sách nonce đã dùng lưu local theo vault (tối
+  đa 20) nên thiết bị mới cài lại không còn danh sách cũ; liên kết đã xác nhận
+  từ phiên bản trước (không có `approvalNonce`) vẫn xác minh bằng chữ ký v1;
+  rules chỉ kiểm tra kiểu/revision/nonce chứ không xác minh chữ ký Ed25519 hay
+  giữ lịch sử nonce trên máy chủ. Các test giao dịch đồng thời mới chạy với
+  Firestore giả trong test Flutter và kiểm tra rules trên emulator, chưa chạy
+  với Firebase project hay thiết bị thật.
 - Chữ ký Ed25519 được lưu nhưng Worker hiện xác thực bằng bearer token.
 - iOS build trong CI là bản không mã hóa ký (chưa có certificate/provisioning).
 - Integration test cần thiết bị/emulator; CI chạy unit/widget tests trên Linux.

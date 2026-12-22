@@ -76,6 +76,14 @@ Các tình huống đã có bằng chứng trong CI:
     revision nhảy bậc và tombstone bị hồi sinh bị từ chối; sửa revision/metadata
     làm sai toàn vẹn bị từ chối; nhiều thiết bị gửi lệch thứ tự hợp nhất đúng và
     không từ chối nhầm.
+26. Mã liên kết an toàn hơn: mã mới dài 12 ký tự/56 bit từ CSPRNG, hiển thị rõ
+    thời hạn và số phút còn lại, mã cũ 8 ký tự còn hạn vẫn nhận; mã hết hạn
+    không dùng lại được; hai yêu cầu đồng thời không cùng nhận mã hoặc cùng trừ
+    vượt số lượt thử; chống phát lại challenge bằng chữ ký v2 ràng buộc
+    deviceId/envelope/revision và nonce một lần (nonce đã dùng hoặc revision cũ
+    bị từ chối); rules buộc link `revision` tăng đúng 1, xác nhận lần đầu cần
+    `approvalNonce`, nonce/approval đã đặt không đổi và không giảm dưới 0 lượt
+    thử.
 
 Ngoài ra workflow `firebase-emulator.yml` chạy smoke test với Firebase Emulator
 thật (Auth + Firestore): tạo tài khoản, đăng nhập lại kiểm tra UID ổn định,
@@ -84,13 +92,14 @@ và các trường bản mã; sau đó chạy bộ test Firestore Security Rules
 (`tool/firestore_rules_test.mjs`) kiểm tra các trường hợp được phép/từ chối,
 dữ liệu sai kiểu, thiếu/thừa trường, sửa trường quản trị, vượt kích thước,
 thiết bị chưa đăng ký/bị thu hồi và vòng đời mã liên kết (xem
-`docs/security/FIRESTORE_RULES.md`). Bằng chứng: Firebase Emulator `#74`
-(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51124753388>)
-pass smoke test và 28/28 test Security Rules (0 fail, gồm `recordType = prayer`,
+`docs/security/FIRESTORE_RULES.md`). Bằng chứng: Firebase Emulator `#78`
+(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51182072592>)
+pass smoke test và 29/29 test Security Rules (0 fail, gồm `recordType = prayer`,
 tên vault, nhiều vault, truy vấn `updatedAt`, `updatedAt` không giảm/`deletedAt`
 hợp lệ/không lùi khi xóa tiếp, thiết bị bị thu hồi không tự bỏ thu hồi/sửa
-envelope, không sửa được thiết bị khác và `cryptoVersion` v2 cho AAD ràng buộc
-metadata) trên commit `3c06479`; trước đó Firebase Emulator `#69` trên `465cec9`,
+envelope, không sửa được thiết bị khác, `cryptoVersion` v2 cho AAD ràng buộc
+metadata, revision liên kết tăng đúng 1/xác nhận lần đầu cần `approvalNonce`) trên
+commit `d1e5df6`; trước đó Firebase Emulator `#74` trên `3c06479`, `#69` trên `465cec9`,
 `#66` trên `e039da3`, `#60` trên `3008f8d`, `#57` trên `283278e`, `#53` trên
 `b757d5a`, `#47` trên `86af6a9`, `#43` trên `2c3ef40`, `#38` trên `b7cd2cf`,
 `#34` trên `36eded4` và `#30` trên `4b3f149`.

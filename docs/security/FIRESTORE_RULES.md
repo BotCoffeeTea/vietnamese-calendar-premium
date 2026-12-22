@@ -116,27 +116,35 @@ chung chung. Không đọc được dữ liệu của UID khác vì mọi `match
 
 ### Mã liên kết (`links/{linkId}`)
 
-- Chỉ gồm 16 trường: `linkId`, `codeHash`, `createdByDeviceId`, `createdAt`,
-  `expiresAt`, `attemptsLeft`, `usedAt`, `joinerDeviceId`, `joinerDeviceName`,
-  `joinerIdentityPublicKey`, `joinerExchangePublicKey`, `challenge`,
-  `approverDeviceId`, `signature`, `encryptedKeyEnvelope`, `approvedAt`.
+- Chỉ gồm 18 trường: 16 trường bắt buộc `linkId`, `codeHash`,
+  `createdByDeviceId`, `createdAt`, `expiresAt`, `attemptsLeft`, `usedAt`,
+  `joinerDeviceId`, `joinerDeviceName`, `joinerIdentityPublicKey`,
+  `joinerExchangePublicKey`, `challenge`, `approverDeviceId`, `signature`,
+  `encryptedKeyEnvelope`, `approvedAt`, và hai trường tùy chọn `revision`
+  (`int` 1..1000) và `approvalNonce` (32..128 hex; liên kết cũ chưa có vẫn hợp
+  lệ, được coi `revision = 0`).
 - `linkId` (16..64 hex) khớp ID tài liệu; `codeHash` đúng 64 hex SHA-256;
   `createdAt`/`expiresAt` là ms; `createdAt < expiresAt <= createdAt + 600000`
   (hạn tối đa 10 phút); `attemptsLeft` là số nguyên 0..5.
 - `joiner*`/`challenge` phải cùng null hoặc cùng có giá trị; `approverDeviceId`/
   `signature`/`encryptedKeyEnvelope`/`approvedAt` phải cùng null hoặc cùng có
-  giá trị và khi có xác nhận thì phải có `joinerDeviceId`; `usedAt` chỉ được đặt
-  khi đã có `approvedAt`.
+  giá trị và khi có xác nhận thì phải có `joinerDeviceId`; `approvalNonce` phải
+  null khi chưa xác nhận, đã đặt thì không đổi; `usedAt` chỉ được đặt khi đã có
+  `approvedAt`.
 - Tạo mã: vault tồn tại; thiết bị tạo tồn tại và chưa bị thu hồi;
-  `attemptsLeft == 5`; `usedAt`, `approvedAt`, `joinerDeviceId`,
+  `attemptsLeft == 5`; `revision` là 1 (hoặc không có, coi là 1);
+  `approvalNonce`, `usedAt`, `approvedAt`, `joinerDeviceId`,
   `approverDeviceId`, `signature`, `encryptedKeyEnvelope` đều null.
 - Cập nhật: `codeHash`, `createdByDeviceId`, `createdAt`, `expiresAt` bất biến;
-  `attemptsLeft` không tăng; `joiner*`/`challenge` đã đặt thì không đổi;
-  `approverDeviceId`/`signature`/`encryptedKeyEnvelope`/`approvedAt` đã đặt thì
-  không đổi; `usedAt` đã đặt thì không đổi.
+  `attemptsLeft` không tăng; `revision` phải bằng `revision` cũ + 1 (bản chưa có
+  revision coi là 0), nên mỗi lần trừ lượt thử/nhận mã/xác nhận/dùng mã đều là
+  một cập nhật riêng; `joiner*`/`challenge` đã đặt thì không đổi;
+  `approverDeviceId`/`signature`/`encryptedKeyEnvelope`/`approvedAt`/
+  `approvalNonce` đã đặt thì không đổi; `usedAt` đã đặt thì không đổi.
 - Khi xác nhận (đặt `approvedAt` lần đầu): thiết bị `approverDeviceId` phải tồn
-  tại và chưa bị thu hồi. Khi dùng mã (đặt `usedAt` lần đầu): phải đã có xác
-  nhận và thiết bị `joinerDeviceId` đã đăng ký (chưa bị thu hồi).
+  tại và chưa bị thu hồi, phải kèm `approvalNonce` khác null. Khi dùng mã (đặt
+  `usedAt` lần đầu): phải đã có xác nhận và thiết bị `joinerDeviceId` đã đăng ký
+  (chưa bị thu hồi).
 
 ### Tài liệu người dùng (`users/{uid}`)
 
@@ -201,16 +209,18 @@ node --test tool/firestore_rules_test.mjs
 Workflow `.github/workflows/firebase-emulator.yml` chạy đúng lệnh trên trong
 CI (push/PR lên `main` và `workflow_dispatch`).
 
-Đã chạy và pass trên commit `3c06479`: Firebase Emulator `#74`
-(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51124753388>)
-— smoke test Auth + Firestore và 28/28 test Security Rules pass (0 fail, gồm
+Đã chạy và pass trên commit `d1e5df6`: Firebase Emulator `#78`
+(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51182072592>)
+— smoke test Auth + Firestore và 29/29 test Security Rules pass (0 fail, gồm
 `recordType = prayer`, tên vault, nhiều vault, truy vấn `updatedAt`, thiết bị
 bị thu hồi không tự bỏ thu hồi hay sửa envelope/khóa, không sửa được thiết bị
-khác, `cryptoVersion` v2 cho AAD ràng buộc metadata và kiểm tra `updatedAt`
-không giảm/`deletedAt` hợp lệ/không lùi khi xóa tiếp) với
+khác, `cryptoVersion` v2 cho AAD ràng buộc metadata, `updatedAt`
+không giảm/`deletedAt` hợp lệ/không lùi khi xóa tiếp và kiểm tra revision liên
+kết tăng đúng 1/xác nhận lần đầu cần `approvalNonce`/nonce đã đặt không đổi) với
 `firebase` ^13.5.1, `@firebase/rules-unit-testing` 6.0.0, Node 24, Java 25;
-CI `#106` và Security Audit `#66` cũng pass trên cùng commit (trước đó Firebase
-Emulator `#69`, CI `#101` và Security Audit `#61` pass trên `465cec9`; `#66`
+CI `#110` và Security Audit `#70` cũng pass trên cùng commit (trước đó Firebase
+Emulator `#74`, CI `#106` và Security Audit `#66` pass trên `3c06479`; `#69`,
+`#101`, `#61` trên `465cec9`; `#66`
 trên `e039da3`, `#60` trên `3008f8d`, `#57` trên `283278e`, `#53` trên
 `b757d5a`, `#47` trên `86af6a9`, `#43` trên `2c3ef40`, `#38` trên `b7cd2cf`,
 `#34` trên `36eded4`, `#30` trên `4b3f149`). Xoay khóa vault dùng lại rules hiện có
@@ -243,9 +253,10 @@ giữa các test; `assertSucceeds`/`assertFails` kiểm tra các trường hợp
 - Bản ghi/metadata cần vault, thiết bị tồn tại và chưa bị thu hồi; device/link
   cần vault và thiết bị tạo hợp lệ.
 - Vòng đời mã liên kết: TTL tối đa 10 phút, `attemptsLeft` ban đầu 5, không
-  tăng lượt thử, không giảm dưới 0, joiner/approver/signature/envelope/approvedAt/
-  usedAt gắn một lần, xác nhận cần thiết bị xác nhận đang hoạt động, dùng mã cần
-  đã xác nhận và thiết bị mới đã đăng ký.
+  tăng lượt thử, không giảm dưới 0, `revision` tạo = 1 và mỗi cập nhật tăng đúng
+  1, joiner/approver/signature/envelope/approvedAt/approvalNonce/usedAt gắn một
+  lần, xác nhận lần đầu cần `approvalNonce` và thiết bị xác nhận đang hoạt động,
+  dùng mã cần đã xác nhận và thiết bị mới đã đăng ký.
 - Tài liệu người dùng của chính mình tối đa 10 trường; xóa tài liệu của mình
   được phép, UID khác thì không.
 - Truy vấn tăng dần `where('updatedAt', '>=', mốc)` trong `records` của chính
@@ -255,7 +266,12 @@ giữa các test; `assertSucceeds`/`assertFails` kiểm tra các trường hợp
 ## Giới hạn còn lại
 
 - Rules không đọc plaintext, không xác minh chữ ký Ed25519 của thiết bị xác nhận
-  và không biết request đến từ thiết bị nào (chỉ tin `request.auth.uid`); thiết
+  và không biết request đến từ thiết bị nào (chỉ tin `request.auth.uid`); quy tắc
+  nonce/revision mới chỉ kiểm tra kiểu, thứ tự revision và nonce không đổi sau
+  khi đặt — rules không giữ lịch sử nonce hay biết nonce đã dùng trước đó, nên
+  chống phát lại nonce dựa vào danh sách local của thiết bị mới (tối đa 20 nonce
+  gần nhất) và chữ ký v2 ràng buộc deviceId/envelope/revision; liên kết cũ
+  chưa có `revision`/`approvalNonce` vẫn được chấp nhận. Thiết
   bị bị thu hồi vẫn đọc/xóa được tài liệu của chính UID cho tới khi token
   Firebase Auth bị thu hồi/đăng xuất (không có Admin SDK trong repo). Thu hồi
   thiết bị tự xoay khóa vault phía client và chặn đồng bộ thiết bị bị thu hồi

@@ -170,13 +170,28 @@ Không dẫn xuất khóa từ Gmail, Firebase UID hay access token Google.
 - Thêm thiết bị mới bằng khóa khôi phục: thiết bị mới tìm vault theo UID, giải
   bọc vault key, tự sinh khóa riêng mới và ghi tài liệu thiết bị của mình; không
   cần thiết bị cũ online.
-- Thêm thiết bị mới bằng mã liên kết: mã 8 ký tự base32 CSPRNG, hạn 10 phút,
-  tối đa 5 lượt thử; Firestore chỉ lưu băm `codeHash` cùng `linkId`. Thiết bị
-  mới gửi public key + challenge; thiết bị cũ ký challenge bằng khóa riêng
-  Ed25519, bọc vault key cho public key của thiết bị mới và ghi `approverDeviceId`,
-  `signature`, `encryptedKeyEnvelope`. Thiết bị mới kiểm tra chữ ký bằng public
-  key của thiết bị cũ (chưa bị thu hồi), giải bọc khóa rồi mới đăng ký; `deviceId`
-  một mình không được dùng làm bằng chứng xác thực.
+- Thêm thiết bị mới bằng mã liên kết: mã 12 ký tự base32 CSPRNG (56 bit), hạn
+  10 phút, tối đa 5 lượt thử; màn hình hiển thị rõ thời hạn và số phút còn lại;
+  mã cũ 8 ký tự còn hạn vẫn được chấp nhận. Firestore chỉ lưu băm `codeHash`
+  cùng `linkId`, không lưu plaintext. Việc kiểm tra mã/hạn/số lượt thử và trừ
+  một lượt thử diễn ra trong giao dịch nguyên tử (`claimLinkJoin`) nên hai yêu
+  cầu đồng thời không thể cùng nhận một mã hoặc cùng trừ vượt số lượt thử; mỗi
+  lần cập nhật link tăng `revision` đúng 1. Thiết bị mới ghi public key +
+  challenge (lưu trong yêu cầu local); thiết bị cũ ký challenge v2 bằng khóa
+  riêng Ed25519, ràng buộc `approverDeviceId`, `joinerDeviceId`, public key trao
+  đổi, `challenge`, revision của link, băm envelope và nonce xác nhận một lần
+  (`approvalNonce`, ghi trong giao dịch), rồi bọc vault key cho public key của
+  thiết bị mới và ghi `approverDeviceId`, `signature`, `encryptedKeyEnvelope`,
+  `approvedAt`, `approvalNonce`, `revision`. Thiết bị mới kiểm tra chữ ký bằng
+  public key của thiết bị cũ (chưa bị thu hồi), từ chối nếu revision link nhỏ
+  hơn lúc gửi yêu cầu hoặc nonce đã dùng (danh sách nonce đã dùng lưu local
+  theo vault, tối đa 20), rồi mới giải bọc khóa, đăng ký thiết bị và tiêu mã
+  bằng giao dịch (`consumeLink`) để mã đã dùng không dùng lại lần thứ hai;
+  `deviceId` một mình không được dùng làm bằng chứng xác thực. Liên kết đã xác
+  nhận từ phiên bản trước (không có `approvalNonce`) vẫn xác minh bằng chữ ký
+  v1; giới hạn: nonce một lần chỉ chống phát lại trên thiết bị mới đã tiêu mã
+  (tối đa 20 nonce gần nhất), rules chỉ kiểm tra kiểu/revision/nonce chứ không
+  xác minh chữ ký Ed25519 hay giữ lịch sử nonce trên máy chủ.
 - Thiết bị bị thu hồi (`revokedAt`): không đồng bộ được nữa (kể cả offline rồi
   online lại); nếu thiếu tài liệu thiết bị mà local còn trạng thái đồng bộ thì
   không tự đăng ký lại, phải xác minh mới bằng khóa khôi phục hoặc mã liên kết.

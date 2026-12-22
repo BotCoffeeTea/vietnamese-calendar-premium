@@ -1,8 +1,9 @@
 # Đồng bộ Firestore E2EE
 
-Trạng thái: Sync Engine + 27 test với Firestore giả (gồm bài văn khấn riêng,
-xoay khóa vault, nhật ký hoạt động/chẩn đoán, nhiều vault và đồng bộ tăng dần)
-+ smoke test Firebase Emulator + 26 test Security Rules qua workflow
+Trạng thái: Sync Engine + 40 test với Firestore giả (gồm bài văn khấn riêng,
+xoay khóa vault, nhật ký hoạt động/chẩn đoán, nhiều vault, đồng bộ tăng dần,
+chống phát lại/sửa metadata và mã liên kết an toàn hơn)
++ smoke test Firebase Emulator + 29 test Security Rules qua workflow
 `firebase-emulator.yml` + quản lý thiết bị, khóa khôi phục, mã liên kết, thu
 hồi, xoay khóa vault, nhiều vault, nhật ký hoạt động, đồng bộ tăng dần và xóa
 tài khoản; chưa deploy Firestore thật và chưa kiểm thử hai thiết bị Android/iOS
@@ -132,14 +133,25 @@ hay chưa), khóa khôi phục, mã liên kết, sao lưu/phục hồi (mở `Ba
 - **Thêm thiết bị mới bằng khóa khôi phục**: thiết bị mới (cùng Firebase UID)
   tìm vault theo UID, giải bọc vault key bằng khóa khôi phục, tự sinh khóa riêng
   mới và ghi tài liệu thiết bị của mình; không phụ thuộc deviceId cũ.
-- **Mã liên kết một lần**: thiết bị cũ tạo mã 8 ký tự base32 từ CSPRNG, hạn 10
-  phút, `attemptsLeft = 5`; Firestore chỉ lưu `codeHash` và `linkId`, không lưu
-  plaintext mã. Thiết bị mới nhập mã → ghi public key/challenge vào link; thiết
-  bị cũ ký challenge bằng khóa riêng Ed25519, bọc vault key cho public key trao
-  đổi của thiết bị mới và ghi `approverDeviceId`, `signature`,
-  `encryptedKeyEnvelope`, `approvedAt`. Thiết bị mới kiểm tra chữ ký bằng public
-  key của thiết bị cũ (chưa bị thu hồi), giải bọc khóa, đăng ký thiết bị và đánh
-  dấu `usedAt`; `deviceId` một mình không đủ xác thực.
+- **Mã liên kết một lần**: thiết bị cũ tạo mã 12 ký tự base32 từ CSPRNG
+  (56 bit, hiển thị dạng `XXXX-XXXX-XXXX`), hạn 10 phút, `attemptsLeft = 5`;
+  màn hình hiển thị rõ thời hạn, số phút còn lại và số lượt thử; mã cũ 8 ký tự
+  còn hạn vẫn được chấp nhận. Firestore chỉ lưu `codeHash` và `linkId`, không
+  lưu plaintext mã. Thiết bị mới nhập mã → giao dịch nguyên tử kiểm tra mã,
+  hạn, số lượt thử và trừ một lượt thử, ghi public key/challenge vào link và
+  tăng `revision` đúng 1; hai yêu cầu đồng thời không thể cùng nhận một mã hoặc
+  cùng trừ vượt số lượt thử. Thiết bị cũ ký challenge v2 bằng khóa riêng
+  Ed25519 (ràng buộc approverDeviceId, joinerDeviceId, public key trao đổi,
+  challenge, revision, băm envelope, nonce xác nhận một lần), bọc vault key cho
+  public key trao đổi của thiết bị mới và ghi trong giao dịch
+  `approverDeviceId`, `signature`, `encryptedKeyEnvelope`, `approvedAt`,
+  `approvalNonce`, revision. Thiết bị mới kiểm tra chữ ký bằng public key của
+  thiết bị cũ (chưa bị thu hồi), từ chối revision link nhỏ hơn lúc gửi yêu cầu
+  hoặc nonce đã dùng (lưu local theo vault, tối đa 20), giải bọc khóa, đăng ký
+  thiết bị rồi tiêu mã bằng giao dịch (`usedAt`, revision tăng 1); mã hết hạn
+  hoặc đã dùng không dùng lại được; liên kết đã xác nhận cũ không có
+  `approvalNonce` vẫn xác minh bằng chữ ký v1; `deviceId` một mình không đủ
+  xác thực.
 - **Thu hồi thiết bị**: đánh dấu `revokedAt` trên thiết bị khác rồi tự động xoay
   khóa vault (khóa 256-bit mới, mã hóa lại toàn bộ bản ghi, bọc envelope mới chỉ
   cho các thiết bị chưa bị thu hồi, tăng `keyEnvelopeVersion`, lưu lịch sử
@@ -363,8 +375,11 @@ hay chưa), khóa khôi phục, mã liên kết, sao lưu/phục hồi (mở `Ba
   hình App Check (`appCheckEnabled`, `appCheckDebug`, mặc định/tắt);
 - khóa khôi phục: hiển thị một lần, không plaintext trên Firestore, sai khóa bị
   từ chối, khôi phục thực tế trên thiết bị mới và kéo được dữ liệu;
-- mã liên kết: giới hạn lượt thử, hạn ngắn, thiết bị cũ ký challenge Ed25519,
-  sửa challenge làm chữ ký sai, `deviceId` không đủ xác thực;
+- mã liên kết: giới hạn lượt thử, hạn ngắn, mã 12 ký tự/56 bit và mã cũ 8 ký
+  tự còn hạn, mã hết hạn không dùng lại được, hai yêu cầu đồng thời không cùng
+  nhận mã hoặc vượt lượt thử, thiết bị cũ ký challenge Ed25519 v2 (nonce một
+  lần/envelope/revision), chống phát lại nonce/chữ ký/revision, sửa challenge
+  làm chữ ký sai, `deviceId` không đủ xác thực;
 - thu hồi thiết bị: chặn đồng bộ sau offline rồi online, bọc lại envelope cho
   thiết bị còn lại, thiết bị còn lại vẫn đồng bộ, không tự đăng ký lại khi thiếu
   tài liệu thiết bị mà còn trạng thái local;
