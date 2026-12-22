@@ -1338,8 +1338,7 @@ class FirebaseSyncEngine {
       );
     }
 
-    var maxRevision =
-        useIncremental ? (checkpoint?.lastRevision ?? 0) : 0;
+    var maxRevision = useIncremental ? (checkpoint?.lastRevision ?? 0) : 0;
     var maxUpdatedAt = useIncremental ? (checkpoint?.updatedAt ?? 0) : 0;
     for (final record in remoteRecords) {
       if (record.revision > maxRevision) maxRevision = record.revision;
@@ -2645,7 +2644,8 @@ class FirebaseSyncEngine {
     );
   }
 
-  Future<_PendingVaultRotation?> _readPendingVaultRotation() async {    final raw = await _storage.read(key: _pendingVaultRotationKey);
+  Future<_PendingVaultRotation?> _readPendingVaultRotation() async {
+    final raw = await _storage.read(key: _pendingVaultRotationKey);
     if (raw == null || raw.isEmpty) return null;
     try {
       final decoded = jsonDecode(raw);
