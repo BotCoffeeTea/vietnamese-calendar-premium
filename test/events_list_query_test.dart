@@ -289,7 +289,8 @@ void main() {
       expect(prefs.getString(EventsQueryStore.prefsKey), isNull);
     });
 
-    test('chỉ đổi sắp xếp vẫn được lưu, dữ liệu hỏng quay về mặc định', () async {
+    test('chỉ đổi sắp xếp vẫn được lưu, dữ liệu hỏng quay về mặc định',
+        () async {
       final store = EventsQueryStore();
       const sortedOnly = EventListQuery(sort: EventListSort.createdAt);
       await store.save(sortedOnly);

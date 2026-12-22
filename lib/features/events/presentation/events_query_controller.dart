@@ -8,8 +8,8 @@ import '../domain/event_models.dart';
 
 final eventsQueryProvider =
     AsyncNotifierProvider<EventsQueryController, EventListQuery>(
-      EventsQueryController.new,
-    );
+  EventsQueryController.new,
+);
 
 class EventsQueryController extends AsyncNotifier<EventListQuery> {
   final EventsQueryStore _store = EventsQueryStore();

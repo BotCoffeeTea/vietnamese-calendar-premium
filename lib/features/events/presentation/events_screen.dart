@@ -40,7 +40,8 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
           ? 0
           : query.filter.filterOccurrences(upcomingValue).length;
     } else {
-      matchingCount = allValue == null ? 0 : query.filter.apply(allValue).length;
+      matchingCount =
+          allValue == null ? 0 : query.filter.apply(allValue).length;
     }
 
     return Scaffold(

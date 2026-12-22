@@ -19,7 +19,8 @@ class EventListQuery {
 
   bool get hasActiveFilter => filter.isActive;
 
-  bool get isDefault => !filter.isActive && sort == EventListSort.nextOccurrence;
+  bool get isDefault =>
+      !filter.isActive && sort == EventListSort.nextOccurrence;
 
   EventListQuery withFilter(CalendarEventFilter filter) =>
       EventListQuery(filter: filter, sort: sort);
