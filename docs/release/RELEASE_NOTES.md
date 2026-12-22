@@ -44,6 +44,15 @@
   Trung thu, Giao thừa); chạm vào tháng đưa về tab Lịch ở chế độ tháng tại
   ngày mùng 1; không đổi lịch âm đã tính, không sửa dữ liệu hay đồng bộ và
   hoạt động offline.
+- Xem sự kiện theo năm: màn hình “Sự kiện trong năm” mở từ thẻ trong tab Tiện
+  ích hoặc nút trên thanh ứng dụng của tab Sự kiện, duyệt năm dương 1800–2199
+  bằng nút năm trước/sau; lấy sự kiện hiện có và tính lần xuất hiện trong năm
+  bằng quy tắc lặp lại (gồm ngày âm và năm nhuận), liệt kê theo tháng dương
+  (Tháng 1…Tháng 12, bỏ tháng trống) đã sắp theo ngày; mỗi dòng hiển thị ô ngày
+  màu xanh ngọc, tiêu đề, ngày dương kèm thứ, ngày âm và loại/nhóm sự kiện;
+  hiển thị tổng số sự kiện trong năm, trạng thái rỗng khi năm không có sự kiện
+  và chạm vào dòng mở trình sửa sự kiện; không đổi lịch âm, không sửa dữ liệu
+  hay đồng bộ và hoạt động offline.
 - Thư viện văn khấn 100 bài đã biên tập, có metadata nguồn/quyền sử dụng;
   cấu trúc dữ liệu mới (giới thiệu, hướng dẫn lễ vật, nội dung, giải thích,
   nguồn tham khảo, trạng thái biên tập/quyền), 20 nhóm tra cứu, bài văn khấn
@@ -162,7 +171,10 @@
   cả năm mới có test đơn vị và widget test trên Linux, chưa kiểm thử trên thiết
   bị thật; ngày đặc biệt dùng danh sách ngày lễ hiện có chưa đối chiếu bản in và
   năm có dị bản tháng nhuận sát tháng 11 (2034, 2129) chỉ hiển thị theo
-  `solarToLunar` mà không sửa thuật toán lịch âm.
+  `solarToLunar` mà không sửa thuật toán lịch âm. Sự kiện trong năm mới có test
+  đơn vị và widget test trên Linux, chưa kiểm thử trên thiết bị thật; sự kiện
+  được tính lại từ dữ liệu trên thiết bị theo quy tắc lặp lại hiện có, không
+  sửa dữ liệu hay đồng bộ.
 - Chữ ký Ed25519 được lưu nhưng Worker hiện xác thực bằng bearer token.
 - iOS build trong CI là bản không mã hóa ký (chưa có certificate/provisioning).
 - Integration test cần thiết bị/emulator; CI chạy unit/widget tests trên Linux.
