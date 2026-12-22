@@ -1,8 +1,9 @@
 # Kiến trúc Firebase
 
-Trạng thái: đã triển khai mã nguồn + test đơn vị với Firestore giả; chưa chạy
-với Firebase Emulator, chưa deploy project Firebase thật và chưa kiểm thử trên
-thiết bị Android/iOS.
+Trạng thái: đã triển khai mã nguồn + test đơn vị với Firestore giả + cấu
+hình/smoke test Firebase Emulator (workflow `firebase-emulator.yml`); chưa
+deploy project Firebase thật, chưa chạy với cấu hình Firebase thật và chưa
+kiểm thử hộp thoại Google Sign-In trên thiết bị Android/iOS.
 
 ## Sơ đồ
 
@@ -41,11 +42,12 @@ thiết bị Android/iOS.
 | Thành phần | Tệp | Vai trò |
 | --- | --- | --- |
 | Mô hình dữ liệu | `domain/firebase_sync_models.dart` | Bản ghi plaintext/bản mã, vault, thiết bị, trạng thái, lịch sử, xung đột |
-| Mã hóa bản ghi | `domain/record_crypto.dart` | AES-256-GCM theo bản ghi; bọc khóa vault bằng X25519 + HKDF-SHA-256 |
+| Mã hóa bản ghi | `domain/record_crypto.dart` | AES-256-GCM hoặc XChaCha20-Poly1305 theo bản ghi; bọc khóa vault bằng X25519 + HKDF-SHA-256 |
 | Hợp nhất | `domain/record_merge.dart` | Hợp nhất ba chiều theo trường, quy tắc thắng cố định |
 | Cổng Firestore | `domain/firebase_sync_remote.dart`, `data/firestore_sync_remote.dart` | Đọc/ghi `users/{uid}/vaults/{vaultId}/…` |
 | Đăng nhập Google | `data/firebase_google_account_gateway.dart` | Google Sign-In → Firebase Auth |
-| Khởi tạo Firebase | `data/firebase_bootstrap.dart`, `data/firebase_client_config.dart` | Khởi tạo theo nhu cầu từ `--dart-define` |
+| Khởi tạo Firebase | `data/firebase_bootstrap.dart`, `data/firebase_client_config.dart` | Khởi tạo theo nhu cầu từ `--dart-define`; hỗ trợ Firebase Emulator |
+| Smoke Emulator | `firebase.json`, `tool/firebase_emulator_smoke.mjs`, `.github/workflows/firebase-emulator.yml` | Kiểm tra Auth + Firestore Emulator và đúng đường dẫn/trường bản ghi |
 | Sync Engine | `data/sync_engine.dart` | Kéo/đẩy hai chiều, trạng thái, khôi phục lịch sử |
 | Kho local | `data/sync_local_store.dart` | Đọc dữ liệu ứng dụng, ghi bảng `firebase_sync_records`/`firebase_sync_history` |
 | Nhập vault cũ | `data/legacy_cloudflare_importer.dart` | Đọc ảnh chụp Cloudflare cũ rồi đẩy lên Firestore |
@@ -61,6 +63,29 @@ Bản dựng cần thông tin client Firebase truyền qua
   `FIREBASE_MESSAGING_SENDER_ID`, `FIREBASE_IOS_APP_ID`,
   `FIREBASE_AUTH_DOMAIN`, `FIREBASE_STORAGE_BUCKET`, `GOOGLE_SERVER_CLIENT_ID`,
   `GOOGLE_IOS_CLIENT_ID`.
+- `FIREBASE_USE_EMULATOR`, `FIREBASE_EMULATOR_HOST`,
+  `FIREBASE_AUTH_EMULATOR_PORT` (mặc định 9099),
+  `FIREBASE_FIRESTORE_EMULATOR_PORT` (mặc định 8080).
+
+## Firebase Emulator (trước khi có cấu hình Firebase thật)
+
+- Chạy emulator: `firebase emulators:start --project demo-lichviet --only auth,firestore`
+  (cấu hình cổng trong `firebase.json`; UI ở cổng 4000).
+- Bật trong bản dựng: `FIREBASE_USE_EMULATOR=true` (kèm
+  `--dart-define-from-file=firebase_config.json`); nếu chưa điền
+  `FIREBASE_PROJECT_ID`/`FIREBASE_API_KEY`/`FIREBASE_APP_ID`/
+  `FIREBASE_MESSAGING_SENDER_ID`, cấu hình emulator tự dùng project demo
+  `demo-lichviet` và giá trị demo.
+- Host mặc định: `10.0.2.2` cho Android emulator, `localhost` cho iOS
+  simulator/desktop; đặt `FIREBASE_EMULATOR_HOST` khi dùng thiết bị thật (địa
+  chỉ IP của máy chạy emulator).
+- `FirebaseBootstrap` gọi `useAuthEmulator` và `useFirestoreEmulator` sau khi
+  khởi tạo Firebase. Workflow `firebase-emulator.yml` chạy smoke test với Auth
+  emulator (tạo/đăng nhập lại, kiểm tra UID ổn định) và Firestore emulator
+  (đúng đường dẫn `users/{uid}/vaults/{vaultId}/records/{recordId}` và các
+  trường bản mã) trước khi cần project Firebase thật.
+- Google Sign-In thật vẫn cần OAuth client Android/iOS; emulator chỉ giúp kiểm
+  tra Auth/Firestore cục bộ.
 
 Nếu thiếu cấu hình, ứng dụng chạy bình thường ở trạng thái “Chưa cấu hình
 Firebase”; Firebase chỉ được khởi tạo khi người dùng thực sự đăng nhập/đồng bộ

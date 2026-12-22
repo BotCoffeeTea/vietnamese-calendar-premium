@@ -30,10 +30,12 @@ async function main() {
       }),
     },
   );
-  assert(
-    signUpResp.ok,
-    `Auth emulator không tạo được tài khoản: ${signUpResp.status} ${await signUpResp.text()}`,
-  );
+  if (!signUpResp.ok) {
+    assert(
+      false,
+      `Auth emulator không tạo được tài khoản: ${signUpResp.status} ${await signUpResp.text()}`,
+    );
+  }
   const signUpJson = await signUpResp.json();
   assert(
     typeof signUpJson.localId === 'string' &&
@@ -81,10 +83,12 @@ async function main() {
       body: JSON.stringify({ fields: vaultFields }),
     },
   );
-  assert(
-    vaultResp.ok,
-    `Không tạo được vault: ${vaultResp.status} ${await vaultResp.text()}`,
-  );
+  if (!vaultResp.ok) {
+    assert(
+      false,
+      `Không tạo được vault: ${vaultResp.status} ${await vaultResp.text()}`,
+    );
+  }
 
   const recordFields = {
     uuid: { stringValue: '00000000-0000-5000-8000-000000000002' },
@@ -110,10 +114,12 @@ async function main() {
       body: JSON.stringify({ fields: recordFields }),
     },
   );
-  assert(
-    recordResp.ok,
-    `Không ghi được record: ${recordResp.status} ${await recordResp.text()}`,
-  );
+  if (!recordResp.ok) {
+    assert(
+      false,
+      `Không ghi được record: ${recordResp.status} ${await recordResp.text()}`,
+    );
+  }
 
   const readResp = await fetch(`${firestoreBase}/${documentPath}`, { headers });
   assert(readResp.ok, `Không đọc được record: ${readResp.status}`);

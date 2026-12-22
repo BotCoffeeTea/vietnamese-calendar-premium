@@ -1,7 +1,8 @@
 # Kiểm thử đồng bộ Android ↔ iOS
 
-Trạng thái: test đơn vị đã có; **chưa** kiểm thử trên thiết bị thật, emulator
-hay Firebase Emulator.
+Trạng thái: test đơn vị đã có; đã có smoke test Firebase Emulator (Auth +
+Firestore) trong CI; **chưa** kiểm thử trên thiết bị thật hay Android/iOS
+emulator.
 
 ## Đã kiểm thử (test đơn vị)
 
@@ -30,6 +31,14 @@ Các tình huống đã có bằng chứng trong CI:
 9. Xung đột cùng trường: lịch sử xung đột, quy tắc cố định, khôi phục phiên bản.
 10. Gửi lại không lặp dữ liệu; tombstone được giữ lại.
 11. Nhập vault Cloudflare cũ rồi đẩy lên Firestore.
+12. Mã hóa XChaCha20-Poly1305; UUID/tombstone của bản ghi.
+13. Nhắc việc được mã hóa, đồng bộ hai chiều và xóa lan tombstone.
+14. Cấu hình Firebase Emulator (project demo, host/port).
+
+Ngoài ra workflow `firebase-emulator.yml` chạy smoke test với Firebase Emulator
+thật (Auth + Firestore): tạo tài khoản, đăng nhập lại kiểm tra UID ổn định,
+ghi/đọc/xóa bản ghi theo đúng đường dẫn `users/{uid}/vaults/{vaultId}/records`
+và các trường bản mã.
 
 ## Chưa kiểm thử (cần thiết bị thật)
 

@@ -1,12 +1,17 @@
 # Thiết kế E2EE cho Firebase
 
-Bổ sung cho `docs/security/SECURITY.md`. Trạng thái: đã triển khai + test đơn vị;
-chưa kiểm thử trên thiết bị thật, chưa có kiểm thử xâm nhập độc lập.
+Bổ sung cho `docs/security/SECURITY.md`. Trạng thái: đã triển khai + test đơn vị
+với Firestore giả và smoke test Firebase Emulator; chưa kiểm thử trên thiết bị
+thật, chưa có kiểm thử xâm nhập độc lập.
 
 ## Primitive (dùng package `cryptography`)
 
-- AES-256-GCM: mã hóa từng bản ghi và mã hóa khóa vault trong envelope.
+- AES-256-GCM (`aes-256-gcm-v1`) hoặc XChaCha20-Poly1305
+  (`xchacha20-poly1305-v1`): mã hóa từng bản ghi và mã hóa khóa vault trong
+  envelope (envelope dùng AES-256-GCM).
 - X25519: thỏa thuận khóa khi bọc khóa vault.
+- Ed25519: khóa danh tính thiết bị (lưu seed trong Secure Storage, công khai
+  trong tài liệu thiết bị).
 - HKDF-SHA-256: dẫn xuất khóa bọc từ shared secret.
 - CSPRNG (`Random.secure()`): khóa vault, nonce, khóa thiết bị.
 
@@ -25,10 +30,13 @@ Không dẫn xuất khóa từ Gmail, Firebase UID hay access token Google.
 
 ## Mã hóa bản ghi
 
-- Plaintext: JSON `{recordId, recordType, entityId, fields}`.
+- Plaintext: JSON `{uuid, recordId, recordType, entityId, fields}`; `uuid` là
+  UUID ổn định suy ra từ `recordId` (không dùng UID/Gmail), `recordType` gồm
+  `event`, `reminder`, `note`, `favorite`, `history`, `settings`.
 - AAD: `lichviet-firebase-record-v1|<vaultId>|<recordId>|<recordType>|<schemaVersion>`
   → không thể chuyển bản mã sang record khác, đổi loại hay đổi schema.
-- `nonce`: 12 byte ngẫu nhiên cho mỗi lần mã hóa.
+- `nonce`: 12 byte ngẫu nhiên cho AES-256-GCM hoặc 24 byte cho
+  XChaCha20-Poly1305; mỗi lần mã hóa một nonce mới.
 - `ciphertext` trên Firestore = base64(`cipherText || mac(16 byte)`).
 - Khi giải mã: kiểm tra `schemaVersion`, `cryptoVersion`, `recordId/recordType`
   trả về khớp với metadata; sai khóa/bản mã bị sửa → lỗi mã hóa, không áp dụng
@@ -43,6 +51,15 @@ Không dẫn xuất khóa từ Gmail, Firebase UID hay access token Google.
 - Thiết bị tạo vault tự bọc khóa cho mình (`keyEnvelopeWrappedBy = deviceId`).
 - Khi đồng bộ, nếu envelope tự bọc tồn tại, thiết bị giải bọc và so với khóa
   local; không khớp → trạng thái “Lỗi mã hóa/giải mã”.
+
+## Firebase Emulator
+
+- `FirebaseBootstrap` trỏ Firebase Auth và Firestore vào emulator khi
+  `FIREBASE_USE_EMULATOR=true`; khi thiếu cấu hình thật, dùng project demo
+  `demo-lichviet`.
+- Workflow `firebase-emulator.yml` chạy smoke test với Auth + Firestore
+  emulator; chưa thay thế kiểm thử trên thiết bị thật và chưa có Security
+  Rules/App Check.
 
 ## Firestore Security Rules (dự kiến cho bước roadmap kế tiếp)
 

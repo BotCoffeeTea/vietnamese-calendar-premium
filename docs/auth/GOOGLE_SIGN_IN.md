@@ -1,7 +1,9 @@
 # Đăng nhập bằng Google
 
-Trạng thái: mã nguồn + test với cổng đăng nhập giả; chưa cấu hình OAuth client
-thật cho Android/iOS và chưa kiểm thử hộp thoại Google trên thiết bị.
+Trạng thái: mã nguồn + test với cổng đăng nhập giả; đã có chế độ Firebase
+Emulator cho Auth/Firestore (smoke test tạo/đăng nhập lại và kiểm tra UID ổn
+định), nhưng chưa cấu hình OAuth client thật cho Android/iOS và chưa kiểm thử
+hộp thoại Google trên thiết bị.
 
 ## Nguyên tắc
 
@@ -34,6 +36,13 @@ thật cho Android/iOS và chưa kiểm thử hộp thoại Google trên thiết
    `Info.plist` nếu đặt biến môi trường lúc build).
 4. Điền `firebase_config.json` từ `firebase_config.example.json` và build với
    `--dart-define-from-file=firebase_config.json`.
+
+Để thử với Firebase Emulator trước khi có project thật: chạy
+`firebase emulators:start --project demo-lichviet --only auth,firestore` và đặt
+`FIREBASE_USE_EMULATOR=true` (có thể để trống các trường project; ứng dụng dùng
+project demo). Android emulator mặc định dùng host `10.0.2.2`, iOS
+simulator/desktop dùng `localhost`; đặt `FIREBASE_EMULATOR_HOST` khi dùng thiết
+bị thật. Hộp thoại Google Sign-In thật vẫn cần OAuth client Android/iOS.
 
 Không commit `google-services.json`, `GoogleService-Info.plist` hay
 `firebase_config.json` (đã có trong `.gitignore`). Cấu hình client Firebase

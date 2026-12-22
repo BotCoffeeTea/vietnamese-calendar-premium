@@ -1,7 +1,8 @@
 # Đồng bộ Firestore E2EE
 
-Trạng thái: Sync Engine + 8 test với Firestore giả; chưa chạy Firebase Emulator,
-chưa deploy và chưa kiểm thử hai thiết bị thật.
+Trạng thái: Sync Engine + 13 test với Firestore giả + smoke test Firebase
+Emulator qua workflow `firebase-emulator.yml`; chưa deploy Firestore thật và
+chưa kiểm thử hai thiết bị Android/iOS thật.
 
 ## Mô hình Firestore
 
@@ -14,8 +15,8 @@ users/{uid}/vaults/{vaultId}/devices/{deviceId}
     deviceId, deviceName, identityPublicKey, exchangePublicKey,
     createdAt, lastSeenAt, revokedAt, encryptedKeyEnvelope, keyEnvelopeWrappedBy
 users/{uid}/vaults/{vaultId}/records/{recordId}
-    schemaVersion, recordType, ciphertext, nonce, cryptoVersion,
-    revision, updatedAt, deletedAt, deviceId
+    uuid, schemaVersion, recordType, ciphertext, nonce, cryptoVersion,
+    revision, updatedAt, deletedAt, tombstone, deviceId
 users/{uid}/vaults/{vaultId}/syncMetadata/{deviceId}
     lastRevision, schemaVersion, updatedAt
 ```
@@ -23,14 +24,21 @@ users/{uid}/vaults/{vaultId}/syncMetadata/{deviceId}
 - `uid` là Firebase UID, không phải Gmail.
 - Firestore chỉ nhận bản mã và metadata; không có plaintext sự kiện, ghi chú,
   thiết lập hay khóa vault.
-- Record ID có dạng `<loại>_<id thực thể>`: `event_<uuid>`, `note_<uuid>`,
-  `favorite_<articleId>`, `history_<articleId>`, `settings_app`.
+- Record ID có dạng `<loại>_<id thực thể>`: `event_<uuid>`, `reminder_<eventId>`,
+  `note_<uuid>`, `favorite_<articleId>`, `history_<articleId>`, `settings_app`.
+- Mỗi record có thêm `uuid` (UUID ổn định suy ra từ record ID, không dùng
+  UID/Gmail), `revision`, `deviceId`, `tombstone` (0/1) và `schemaVersion`.
+- Mã hóa bản ghi hỗ trợ AES-256-GCM (`aes-256-gcm-v1`) hoặc XChaCha20-Poly1305
+  (`xchacha20-poly1305-v1`); bản mã ghi `cryptoVersion` để giải mã đúng thuật
+  toán. Khóa vault 256-bit sinh ngẫu nhiên (CSPRNG), không dẫn xuất từ Gmail,
+  Firebase UID hay token Google.
 
 ## Các loại bản ghi được đồng bộ
 
 | Loại | Dữ liệu | Ghi chú |
 | --- | --- | --- |
-| `event` | `calendar_events`, `personal_events` | Gồm `reminder_minutes_before` nên thiết bị nhận sẽ tự đặt lại nhắc lịch theo giờ địa phương |
+| `event` | `calendar_events`, `personal_events` | Gồm cả lịch và sự kiện cá nhân (phân biệt bằng trường `source`), có `reminder_minutes_before` để thiết bị nhận tự đặt lại nhắc lịch theo giờ địa phương |
+| `reminder` | `reminders` | Nhắc việc đã lập (event_id, event_source, minutes_before, scheduled_at, is_enabled); xóa hàng → tombstone của bản ghi |
 | `note` | `notes` | Tombstone bằng `deleted_at` |
 | `favorite` | `prayer_favorites` | Xóa hàng → tombstone của bản ghi |
 | `history` | `prayer_history` | Xóa hàng → tombstone của bản ghi |
@@ -93,18 +101,34 @@ văn khấn mặc định).
 - `FirebaseSyncAutoSync` chỉ chạy khi đã cấu hình Firebase và đã đăng nhập.
 - Chưa có App Check, chưa có Security Rules chặt (thuộc bước roadmap sau).
 
+## Firebase Emulator (chạy được trước khi có cấu hình thật)
+
+- Cấu hình emulator trong `firebase.json` (Auth 9099, Firestore 8080, UI 4000).
+- Bật trong bản dựng bằng `FIREBASE_USE_EMULATOR=true`; khi thiếu project
+  thật, ứng dụng dùng project demo `demo-lichviet`. Android emulator dùng host
+  mặc định `10.0.2.2`, iOS simulator/desktop dùng `localhost`; đặt
+  `FIREBASE_EMULATOR_HOST` khi chạy trên thiết bị thật.
+- Workflow `firebase-emulator.yml` chạy smoke test Auth + Firestore Emulator:
+  tạo tài khoản, đăng nhập lại kiểm tra UID ổn định, ghi/đọc đúng đường dẫn
+  `users/{uid}/vaults/{vaultId}/records/{recordId}` với các trường bản mã rồi
+  xóa bản ghi. Đây là phần chạy được với emulator trước khi cần Firebase thật;
+  Google Sign-In thật vẫn cần OAuth client Android/iOS.
+
 ## Kiểm thử
 
 `test/firebase_sync_test.dart` dùng Firestore giả trong bộ nhớ:
 
-- mã hóa/giải mã, sai khóa, bản mã bị sửa, đổi vị trí, sai vault, sai phiên bản;
+- mã hóa/giải mã AES-256-GCM và XChaCha20-Poly1305, sai khóa, bản mã bị sửa,
+  đổi vị trí, sai vault, sai phiên bản;
+- UUID/tombstone và metadata bản ghi trên Firestore;
 - bọc/giải bọc khóa vault X25519 + HKDF + AES-GCM;
 - hợp nhất theo trường và quy tắc thắng `(revision, deviceId)`;
-- đồng bộ hai chiều sự kiện/ghi chú/yêu thích/thiết lập, kiểm tra Firestore
-  không chứa plaintext;
+- đồng bộ hai chiều sự kiện/lịch/ghi chú/nhắc việc/yêu thích/thiết lập, kiểm
+  tra Firestore không chứa plaintext;
 - mất mạng (giữ dữ liệu local, tự đồng bộ lại);
 - chưa đăng nhập/hủy đăng nhập/đăng xuất/chưa cấu hình;
 - phân loại lỗi xác thực/quyền/hạn mức/mã hóa/thiết bị bị thu hồi;
 - xung đột cùng trường: lịch sử, quy tắc cố định, khôi phục phiên bản;
 - gửi lại không lặp, tombstone được giữ;
-- nhập vault Cloudflare cũ.
+- nhập vault Cloudflare cũ;
+- cấu hình Firebase Emulator (project demo, host/port, `useEmulator`).
