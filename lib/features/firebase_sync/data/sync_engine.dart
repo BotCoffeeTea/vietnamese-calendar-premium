@@ -419,6 +419,45 @@ class FirebaseSyncEngine {
     }
 
     // 3. Có dữ liệu ở cả hai phía: hợp nhất ba chiều theo trường.
+    if (row == null && recordType == SyncRecordTypes.settings) {
+      // Thiết lập của vault đã có trên Firestore: thiết bị mới nhận theo vault
+      // thay vì ghi đè bằng giá trị mặc định của máy.
+      await _local.applyFields(
+        SyncPlainRecord(
+          recordId: recordId,
+          recordType: recordType,
+          entityId: entityId,
+          fields: remoteFields,
+        ),
+        remoteFields,
+      );
+      await _local.writeSyncRow(
+        FirebaseSyncRow(
+          recordId: recordId,
+          recordType: recordType,
+          entityId: entityId,
+          revision: remote.revision,
+          deviceId: remote.deviceId,
+          schemaVersion: remote.schemaVersion,
+          cryptoVersion: remote.cryptoVersion,
+          deletedAt: remote.deletedAt,
+          updatedAt: remote.updatedAt,
+          baseFields: remoteFields,
+        ),
+      );
+      await _local.addHistory(
+        recordId: recordId,
+        recordType: recordType,
+        entityId: entityId,
+        revision: remote.revision,
+        deviceId: remote.deviceId,
+        source: 'remote',
+        fields: remoteFields,
+        savedAt: now,
+      );
+      return;
+    }
+
     final originalLocal = localFields ??
         (baseFields == null
             ? const <String, Object?>{}

@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:vietnamese_calendar_premium/core/database/app_database.dart';
@@ -221,6 +222,7 @@ class _FakeLegacySource implements LegacyVaultSource {
 
 class _TestDevice {
   _TestDevice({
+    required this.directory,
     required this.db,
     required this.events,
     required this.notes,
@@ -231,6 +233,7 @@ class _TestDevice {
     required this.engine,
   });
 
+  final Directory directory;
   final AppDatabase db;
   final EventRepository events;
   final NotesRepository notes;
@@ -240,7 +243,14 @@ class _TestDevice {
   final _FakeAccountGateway gateway;
   final FirebaseSyncEngine engine;
 
-  Future<void> close() => db.close();
+  Future<void> close() async {
+    await db.close();
+    try {
+      directory.deleteSync(recursive: true);
+    } catch (_) {
+      // Không quan trọng trong test.
+    }
+  }
 }
 
 int _deviceSeed = 0;
@@ -260,8 +270,9 @@ Future<_TestDevice> createDevice(
   _FakeAccountGateway? gateway,
   FirebaseClientConfig config = _config,
 }) async {
+  final directory = Directory.systemTemp.createTempSync('lichviet_firebase_sync_');
   final db = AppDatabase(
-    databasePath: ':memory:',
+    databasePath: p.join(directory.path, 'device.db'),
     databaseFactoryOverride: databaseFactoryFfi,
   );
   final events = EventRepository(db);
@@ -288,6 +299,7 @@ Future<_TestDevice> createDevice(
     random: Random(_deviceSeed * 7919),
   );
   return _TestDevice(
+    directory: directory,
     db: db,
     events: events,
     notes: notes,
