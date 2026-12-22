@@ -48,6 +48,11 @@
   khi offline, đổi tên và xóa vault khỏi Firestore sau khi xác nhận đã có khóa
   khôi phục/mã liên kết; giữ mặc định một vault cho người dùng hiện tại và
   không chặn ứng dụng offline.
+- Đồng bộ tăng dần: sau lần đọc đầy đủ đầu tiên, chỉ đọc các bản ghi có
+  `updatedAt` từ mốc đồng bộ trở đi và đẩy sửa local bằng revision đã biết; vẫn
+  hợp nhất xung đột, nhận tombstone và tự đọc đầy đủ định kỳ sau 10 lần hoặc
+  24 giờ; offline giữ nguyên dữ liệu local và mốc cũ, không đổi schema bản ghi
+  công khai hay Security Rules.
 - Bảo vệ Firestore: `firestore.rules` mặc định từ chối, chỉ chủ UID đã xác thực
   được đọc/ghi dưới `users/{uid}`, kiểm tra kiểu/kích thước/trường bắt buộc,
   trường quản trị bất biến, revision bản ghi tăng đúng 1, vòng đời mã liên kết;
@@ -84,7 +89,10 @@
   migration và test Security Rules trên emulator, chưa có widget test UI hay
   kiểm thử trên thiết bị thật; tạo/đổi tên/xóa vault cần mạng; dữ liệu ứng dụng
   trên máy dùng chung giữa các vault; vault chưa có khóa trên thiết bị cần khóa
-  khôi phục/mã liên kết để mở; danh sách offline chỉ gồm vault đã biết.
+  khôi phục/mã liên kết để mở; danh sách offline chỉ gồm vault đã biết. Đồng
+  bộ tăng dần mới có test đơn vị với Firestore giả và test truy vấn trên
+  emulator, chưa đo chi phí/độ trễ hay kiểm thử trên thiết bị thật; bản ghi có
+  đồng hồ thiết bị chậm hơn mốc có thể bị bỏ sót tới lần đọc đầy đủ định kỳ.
 - Chữ ký Ed25519 được lưu nhưng Worker hiện xác thực bằng bearer token.
 - iOS build trong CI là bản không mã hóa ký (chưa có certificate/provisioning).
 - Integration test cần thiết bị/emulator; CI chạy unit/widget tests trên Linux.

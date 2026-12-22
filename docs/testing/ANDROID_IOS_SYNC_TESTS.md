@@ -59,6 +59,10 @@ Các tình huống đã có bằng chứng trong CI:
     đổi tên giữ nguyên khóa/envelope, xóa vault sau xác nhận, xóa vault hiện tại
     tự chọn vault còn lại, bản ghi sync local theo từng vault (schema v4) và
     không mất dữ liệu local khi lỗi mạng.
+23. Đồng bộ tăng dần: lần đầu đọc đầy đủ rồi lưu mốc, lần sau chỉ đọc thay đổi
+    theo `updatedAt`, đẩy sửa local bằng revision đã biết, nhận thay đổi/tombstone
+    của thiết bị khác, vẫn phát hiện xung đột và tự đọc đầy đủ định kỳ; offline
+    không cập nhật mốc và giữ dữ liệu local.
 
 Ngoài ra workflow `firebase-emulator.yml` chạy smoke test với Firebase Emulator
 thật (Auth + Firestore): tạo tài khoản, đăng nhập lại kiểm tra UID ổn định,

@@ -217,6 +217,9 @@ giữa các test; `assertSucceeds`/`assertFails` kiểm tra các trường hợp
   đã xác nhận và thiết bị mới đã đăng ký.
 - Tài liệu người dùng của chính mình tối đa 10 trường; xóa tài liệu của mình
   được phép, UID khác thì không.
+- Truy vấn tăng dần `where('updatedAt', '>=', mốc)` trong `records` của chính
+  UID đọc được theo rules hiện có (chỉ chủ UID), không cần nới quyền; dùng chỉ
+  mục một trường `updatedAt` mặc định của Firestore, không cần composite index.
 
 ## Giới hạn còn lại
 

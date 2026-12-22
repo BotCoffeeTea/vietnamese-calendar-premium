@@ -27,7 +27,8 @@
   `recordId = prayer_<id>` khi người dùng bật đồng bộ Firebase.
 - `weather_cache`: cache Open-Meteo theo vị trí, có thời hạn.
 - `sync_devices`: thiết bị đồng bộ (local metadata).
-- `sync_metadata`: metadata đồng bộ (mở rộng).
+- `sync_metadata`: metadata đồng bộ (mở rộng), gồm nhật ký hoạt động và mốc đồng
+  bộ tăng dần `firebase_sync_checkpoint_<vaultId>` theo từng vault.
 - `conflict_records`: xung đột đồng bộ (có `vault_id` từ schema v4).
 - `firebase_sync_records`: bản chụp gốc đồng bộ Firebase theo `(vault_id,
   record_id)` (schema v4); `firebase_sync_history` cũng có `vault_id`.

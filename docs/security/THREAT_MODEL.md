@@ -111,6 +111,11 @@ Google ID token -> Xác định UID; Firestore Security Rules tin UID này
   subcollection và dữ liệu sync local của vault đó; bản ghi sync/lịch sử/xung
   đột local tách theo `vault_id` (schema v4), dữ liệu ứng dụng trên máy vẫn
   dùng chung.
+- **Đồng bộ tăng dần**: mốc đồng bộ lưu local theo vault; sau lần đọc đầy đủ,
+  chỉ đọc bản ghi có `updatedAt >= mốc` và đẩy sửa local bằng `expectedRevision`
+  đã biết; đọc đầy đủ định kỳ sau 10 lần/sau 24 giờ để phát hiện lệch đồng hồ,
+  tombstone hoặc bản ghi bị xóa cứng; không đổi schema công khai và không nới
+  quyền Security Rules.
 - **`firebase.json`**: trỏ `firestore.rules` cho Firestore Emulator và deploy.
 - **`tool/firestore_rules_test.mjs`**: bộ test Security Rules với
   `@firebase/rules-unit-testing` chạy trong Firebase Emulator Suite, kiểm tra
@@ -215,3 +220,7 @@ Google Sign-In thật hay đồng bộ trên hai thiết bị thật.
     khóa khôi phục/mã liên kết trước khi giải mã; tạo/đổi tên/xóa vault cần
     mạng; dữ liệu ứng dụng trên máy dùng chung giữa các vault; journal xoay
     khóa vault hiện chỉ một vault đang chờ; chưa kiểm thử trên thiết bị thật.
+15. **Đồng bộ tăng dần dựa trên `updatedAt` của thiết bị ghi**: bản ghi có đồng
+    hồ thiết bị chậm hơn mốc có thể bị bỏ sót cho tới lần đọc đầy đủ định kỳ (10 lần
+    hoặc 24 giờ); bản ghi đúng bằng mốc được đọc lại ở ranh giới; chưa đo chi
+    phí/độ trễ hay kiểm thử trên project/thiết bị thật.

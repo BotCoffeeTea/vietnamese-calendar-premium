@@ -190,6 +190,38 @@ hay chưa), khóa khôi phục, mã liên kết, sao lưu/phục hồi (mở `Ba
   và cần khóa khôi phục/mã liên kết để mở; journal xoay khóa vault hiện vẫn chỉ
   một vault đang chờ; chưa có widget test UI hay kiểm thử trên thiết bị thật.
 
+## Đồng bộ tăng dần theo revision
+
+- Mỗi vault lưu mốc đồng bộ trên thiết bị trong `sync_metadata` với khóa
+  `firebase_sync_checkpoint_<vaultId>`: `updatedAt` (mốc `updatedAt` lớn nhất
+  đã thấy trên máy chủ), `lastRevision` (revision lớn nhất đã biết, khớp
+  `syncMetadata/{deviceId}.lastRevision` trên Firestore), `fullSyncAt` và
+  `syncCount` (số lần đồng bộ tăng dần kể từ lần đọc đầy đủ gần nhất).
+- Sau lần đồng bộ đầu tiên (hoặc khi chưa có mốc, chưa có bản ghi sync local,
+  sau khi nhập vault Cloudflare cũ), engine đọc đầy đủ `records` để dựng mốc.
+  Các lần đồng bộ sau chỉ gọi truy vấn `where('updatedAt', '>=', mốc)` để lấy
+  bản ghi mới/đổi trên Firestore (gồm cả tombstone vì xóa mềm tăng `updatedAt`)
+  thay vì đọc toàn bộ vault.
+- Với bản ghi local không có trong kết quả tăng dần: nếu không đổi so với bản
+  chụp `base` thì bỏ qua (không đọc/ghi); nếu đã đổi thì đẩy lên bằng
+  `putRecord` với `expectedRevision = revision` đã biết (revision tăng 1); nếu
+  xung đột revision thì dùng bản ghi xung đột trả về để hợp nhất ba chiều như
+  bình thường; bản ghi mới hoàn toàn thì đọc riêng một bản ghi để tránh tạo đè.
+  Bản ghi local biến mất vẫn được gửi tombstone; bản ghi trên máy chủ đổi vẫn
+  đi qua hợp nhất/xung đột/lịch sử như bình thường.
+- Đọc đầy đủ định kỳ bảo đảm phát hiện lệch đồng hồ giữa thiết bị hoặc bản ghi
+  bị xóa cứng ngoài luồng: tự động sau 10 lần đồng bộ tăng dần hoặc sau 24 giờ
+  kể từ lần đọc đầy đủ gần nhất. Xóa vault/xóa tài khoản/nhập vault cũ xóa mốc
+  tương ứng. Khi offline, lỗi mạng không cập nhật mốc và dữ liệu local được giữ
+  nguyên; lần sau tự đồng bộ lại.
+- Không đổi schema bản ghi công khai và không đổi Security Rules: truy vấn chỉ
+  đọc dữ liệu của chính UID, dùng chỉ mục một trường `updatedAt` mặc định của
+  Firestore; `syncMetadata` vẫn được ghi `lastRevision` để tương thích.
+- Giới hạn: truy vấn dựa trên `updatedAt` do thiết bị ghi nên bản ghi có đồng hồ
+  thiết bị chậm hơn mốc có thể bị bỏ sót cho tới lần đọc đầy đủ định kỳ; bản ghi
+  có `updatedAt` đúng bằng mốc được đọc lại ở ranh giới; chưa đo chi phí/độ trễ
+  trên Firestore thật và chưa kiểm thử trên thiết bị thật.
+
 ## Nhật ký hoạt động và chẩn đoán
 
 - Màn hình `FirebaseSyncDiagnosticsScreen` mở từ mục “Nhật ký hoạt động” trong
