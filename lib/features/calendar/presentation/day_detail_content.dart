@@ -39,8 +39,7 @@ class DayDetailContent extends ConsumerWidget {
     final nextTerm = VietnamCalendarEngine.nextSolarTerm(date);
     final holidays = VietnamHolidays.holidaysOn(date);
     final occurrences = ref.watch(occurrencesOnDateProvider(date));
-    final filter =
-        ref.watch(calendarEventFilterProvider).valueOrNull ??
+    final filter = ref.watch(calendarEventFilterProvider).valueOrNull ??
         CalendarEventFilter.none;
 
     return Column(

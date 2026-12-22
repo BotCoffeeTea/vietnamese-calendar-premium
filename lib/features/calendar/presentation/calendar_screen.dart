@@ -31,8 +31,7 @@ class CalendarScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final selected = ref.watch(selectedDateProvider);
     final viewMode = ref.watch(calendarViewModeProvider);
-    final filter =
-        ref.watch(calendarEventFilterProvider).valueOrNull ??
+    final filter = ref.watch(calendarEventFilterProvider).valueOrNull ??
         CalendarEventFilter.none;
     final events = ref.watch(eventsProvider).valueOrNull ?? const <AppEvent>[];
     final range = _visibleRange(selected, viewMode);
@@ -351,8 +350,7 @@ class _SelectedDaySummary extends ConsumerWidget {
     final almanac = VietnamCalendarEngine.almanacFor(date);
     final holidays = VietnamHolidays.holidaysOn(date);
     final occurrences = ref.watch(occurrencesOnDateProvider(date));
-    final filter =
-        ref.watch(calendarEventFilterProvider).valueOrNull ??
+    final filter = ref.watch(calendarEventFilterProvider).valueOrNull ??
         CalendarEventFilter.none;
     final eventCount = filter
         .filterOccurrences(occurrences.valueOrNull ?? const <EventOccurrence>[])
@@ -457,8 +455,7 @@ class _UpcomingPreview extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final upcoming = ref.watch(upcomingEventsProvider);
-    final filter =
-        ref.watch(calendarEventFilterProvider).valueOrNull ??
+    final filter = ref.watch(calendarEventFilterProvider).valueOrNull ??
         CalendarEventFilter.none;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -508,7 +505,7 @@ class _UpcomingPreview extends ConsumerWidget {
                         filter.isActive
                             ? 'Không có sự kiện sắp tới khớp bộ lọc.'
                             : 'Chưa có sự kiện sắp tới. Thêm sinh nhật hoặc '
-                                  'ngày giỗ để không bỏ lỡ ngày quan trọng.',
+                                'ngày giỗ để không bỏ lỡ ngày quan trọng.',
                         style: theme.textTheme.bodyMedium,
                       ),
                     ),

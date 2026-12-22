@@ -20,8 +20,7 @@ class WeekView extends ConsumerWidget {
     final scheme = theme.colorScheme;
     final selected = ref.watch(selectedDateProvider);
     final eventsAsync = ref.watch(eventsProvider);
-    final filter =
-        ref.watch(calendarEventFilterProvider).valueOrNull ??
+    final filter = ref.watch(calendarEventFilterProvider).valueOrNull ??
         CalendarEventFilter.none;
     final today = SolarDate.fromDateTime(DateTime.now());
     final days = VietnamCalendarEngine.weekContaining(selected);
