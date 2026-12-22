@@ -32,6 +32,8 @@ firebase_config.json
 **/secrets/
 
 # Local databases and exports
+node_modules/
+npm-debug.log*
 *.sqlite
 *.sqlite3
 *.db

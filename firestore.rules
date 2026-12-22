@@ -1,0 +1,467 @@
+rules_version = '2';
+
+// Firestore Security Rules cho Lịch Việt Nam Premium.
+//
+// Nguyên tắc mặc định từ chối:
+// - Chỉ người dùng đã xác thực (Firebase Auth) mới đọc/ghi được, và chỉ dưới
+//   `users/{uid}` của chính mình; không đọc được dữ liệu của UID khác.
+// - Không có quy tắc `allow read, write: if request.auth != null` chung chung.
+// - Mọi tài liệu phải đúng kiểu, đủ trường bắt buộc, trong giới hạn kích thước;
+//   các trường quản trị/quyền sở hữu không được tự sửa sau khi tạo.
+// - Client chỉ ghi bản mã; plaintext không được ghi lên Firestore.
+//
+// Xem docs/security/FIRESTORE_RULES.md và docs/security/THREAT_MODEL.md để biết
+// cách chạy Firebase Emulator Suite, bộ test Security Rules và các giới hạn còn
+// lại (chưa thể xác thực chữ ký Ed25519 phía máy chủ, Firestore vẫn tin UID
+// Firebase Auth và App Check).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidTimestamp(value) {
+      return value is int && value >= 0 && value <= 4102444800000;
+    }
+
+    function isNullableTimestamp(value) {
+      return value == null || isValidTimestamp(value);
+    }
+
+    function isSafeId(value) {
+      return value is string
+        && value.size() >= 1
+        && value.size() <= 64
+        && value.matches('^[A-Za-z0-9_-]+$');
+    }
+
+    function isNullableSafeId(value) {
+      return value == null || isSafeId(value);
+    }
+
+    function isBase64String(value, maxLength) {
+      return value is string
+        && value.size() <= maxLength
+        && value.matches('^[A-Za-z0-9+/]+={0,2}$');
+    }
+
+    function isVaultKeyEnvelope(env) {
+      return env is map
+        && env.keys().hasOnly(['algorithm', 'nonce', 'ciphertext', 'mac'])
+        && env.keys().hasAll(['algorithm', 'nonce', 'ciphertext', 'mac'])
+        && env['algorithm'] == 'x25519-hkdf-sha256-aes-256-gcm-v1'
+        && isBase64String(env['nonce'], 64)
+        && isBase64String(env['ciphertext'], 256)
+        && isBase64String(env['mac'], 128);
+    }
+
+    function isRecoveryKeyEnvelope(env) {
+      return env is map
+        && env.keys().hasOnly(['algorithm', 'nonce', 'ciphertext', 'mac'])
+        && env.keys().hasAll(['algorithm', 'nonce', 'ciphertext', 'mac'])
+        && env['algorithm'] == 'hkdf-sha256-aes-256-gcm-recovery-v1'
+        && isBase64String(env['nonce'], 64)
+        && isBase64String(env['ciphertext'], 256)
+        && isBase64String(env['mac'], 128);
+    }
+
+    function vaultExists(uid, vaultId) {
+      return exists(/databases/$(database)/documents/users/$(uid)/vaults/$(vaultId));
+    }
+
+    function deviceExists(uid, vaultId, deviceId) {
+      return exists(/databases/$(database)/documents/users/$(uid)/vaults/$(vaultId)/devices/$(deviceId));
+    }
+
+    function deviceIsActive(uid, vaultId, deviceId) {
+      return deviceExists(uid, vaultId, deviceId)
+        && get(/databases/$(database)/documents/users/$(uid)/vaults/$(vaultId)/devices/$(deviceId)).data['revokedAt'] == null;
+    }
+
+    // ---------------------------------------------------------------------
+    // Tài liệu người dùng (tùy chọn; ứng dụng chỉ đọc/ghi tối đa 10 trường).
+    // ---------------------------------------------------------------------
+    function isValidUserDocument(data) {
+      return data.keys().size() <= 10;
+    }
+
+    // ---------------------------------------------------------------------
+    // Vault: `users/{uid}/vaults/{vaultId}`
+    // ---------------------------------------------------------------------
+    function hasVaultShape(data) {
+      return data.keys().hasOnly([
+          'schemaVersion', 'cryptoVersion', 'encryptedKeyEnvelope',
+          'keyEnvelopeVersion', 'createdAt', 'updatedAt', 'createdByDeviceId',
+          'recoveryKeyEnvelope', 'recoveryKeyVersion', 'recoveryKeyUpdatedAt'
+        ])
+        && data.keys().hasAll([
+          'schemaVersion', 'cryptoVersion', 'encryptedKeyEnvelope',
+          'keyEnvelopeVersion', 'createdAt', 'updatedAt', 'createdByDeviceId'
+        ])
+        && data['schemaVersion'] == 1
+        && data['cryptoVersion'] in ['aes-256-gcm-v1', 'xchacha20-poly1305-v1']
+        && isVaultKeyEnvelope(data['encryptedKeyEnvelope'])
+        && data['keyEnvelopeVersion'] is int
+        && data['keyEnvelopeVersion'] >= 1
+        && data['keyEnvelopeVersion'] <= 1000000
+        && isValidTimestamp(data['createdAt'])
+        && isValidTimestamp(data['updatedAt'])
+        && data['updatedAt'] >= data['createdAt']
+        && isSafeId(data['createdByDeviceId']);
+    }
+
+    function hasVaultRecoveryShape(data) {
+      return data.get('recoveryKeyEnvelope', null) == null
+        ? (data.get('recoveryKeyVersion', null) == null
+            && data.get('recoveryKeyUpdatedAt', null) == null)
+        : (isRecoveryKeyEnvelope(data.get('recoveryKeyEnvelope', null))
+            && data.get('recoveryKeyVersion', null) is int
+            && data.get('recoveryKeyVersion', null) >= 1
+            && data.get('recoveryKeyVersion', null) <= 1000000
+            && isValidTimestamp(data.get('recoveryKeyUpdatedAt', null))
+            && data.get('recoveryKeyUpdatedAt', null) <= data['updatedAt']);
+    }
+
+    function recoveryUnchangedOrRotated(oldData, newData) {
+      return oldData.get('recoveryKeyEnvelope', null) == null
+        ? true
+        : (newData.get('recoveryKeyEnvelope', null) == oldData.get('recoveryKeyEnvelope', null)
+            ? (newData.get('recoveryKeyVersion', null) == oldData.get('recoveryKeyVersion', null)
+                && newData.get('recoveryKeyUpdatedAt', null) == oldData.get('recoveryKeyUpdatedAt', null))
+            : (newData.get('recoveryKeyEnvelope', null) != null
+                && newData.get('recoveryKeyVersion', null) == oldData.get('recoveryKeyVersion', null) + 1
+                && newData.get('recoveryKeyUpdatedAt', null) == newData['updatedAt']));
+    }
+
+    function canCreateVault(data) {
+      return hasVaultShape(data)
+        && hasVaultRecoveryShape(data)
+        && data['createdAt'] == data['updatedAt'];
+    }
+
+    function canUpdateVault(oldData, newData) {
+      return hasVaultShape(newData)
+        && hasVaultRecoveryShape(newData)
+        && newData['schemaVersion'] == oldData['schemaVersion']
+        && newData['cryptoVersion'] == oldData['cryptoVersion']
+        && newData['createdAt'] == oldData['createdAt']
+        && newData['createdByDeviceId'] == oldData['createdByDeviceId']
+        && newData['updatedAt'] >= oldData['updatedAt']
+        && newData['keyEnvelopeVersion'] >= oldData['keyEnvelopeVersion']
+        && recoveryUnchangedOrRotated(oldData, newData);
+    }
+
+    // ---------------------------------------------------------------------
+    // Thiết bị: `users/{uid}/vaults/{vaultId}/devices/{deviceId}`
+    // ---------------------------------------------------------------------
+    function hasDeviceShape(data) {
+      return data.keys().hasOnly([
+          'deviceId', 'deviceName', 'identityPublicKey', 'exchangePublicKey',
+          'createdAt', 'lastSeenAt', 'revokedAt', 'encryptedKeyEnvelope',
+          'keyEnvelopeWrappedBy'
+        ])
+        && data.keys().hasAll([
+          'deviceId', 'deviceName', 'identityPublicKey', 'exchangePublicKey',
+          'createdAt', 'lastSeenAt', 'revokedAt'
+        ])
+        && isSafeId(data['deviceId'])
+        && data['deviceName'] is string
+        && data['deviceName'].size() <= 128
+        && isBase64String(data['identityPublicKey'], 128)
+        && isBase64String(data['exchangePublicKey'], 128)
+        && isValidTimestamp(data['createdAt'])
+        && isValidTimestamp(data['lastSeenAt'])
+        && data['lastSeenAt'] >= data['createdAt']
+        && isNullableTimestamp(data['revokedAt'])
+        && (data['revokedAt'] == null || data['revokedAt'] >= data['createdAt'])
+        && (data.get('encryptedKeyEnvelope', null) == null
+            ? data.get('keyEnvelopeWrappedBy', null) == null
+            : (isVaultKeyEnvelope(data.get('encryptedKeyEnvelope', null))
+                && isSafeId(data.get('keyEnvelopeWrappedBy', null))));
+    }
+
+    function canCreateDevice(data, deviceId) {
+      return hasDeviceShape(data)
+        && data['deviceId'] == deviceId;
+    }
+
+    function canUpdateDevice(oldData, newData, deviceId) {
+      return hasDeviceShape(newData)
+        && newData['deviceId'] == deviceId
+        && newData['deviceId'] == oldData['deviceId']
+        && newData['createdAt'] == oldData['createdAt']
+        && newData['identityPublicKey'] == oldData['identityPublicKey']
+        && newData['exchangePublicKey'] == oldData['exchangePublicKey']
+        && newData['lastSeenAt'] >= oldData['lastSeenAt']
+        && (oldData['revokedAt'] == null
+            ? true
+            : newData['revokedAt'] == oldData['revokedAt']);
+    }
+
+    // ---------------------------------------------------------------------
+    // Bản ghi mã hóa: `users/{uid}/vaults/{vaultId}/records/{recordId}`
+    // ---------------------------------------------------------------------
+    function recordIdMatchesType(recordId, recordType) {
+      return (recordType == 'event' && recordId.matches('^event_[A-Za-z0-9_.-]{1,120}$'))
+        || (recordType == 'reminder' && recordId.matches('^reminder_[A-Za-z0-9_.-]{1,120}$'))
+        || (recordType == 'note' && recordId.matches('^note_[A-Za-z0-9_.-]{1,120}$'))
+        || (recordType == 'favorite' && recordId.matches('^favorite_[A-Za-z0-9_.-]{1,120}$'))
+        || (recordType == 'history' && recordId.matches('^history_[A-Za-z0-9_.-]{1,120}$'))
+        || (recordType == 'settings' && recordId.matches('^settings_[A-Za-z0-9_.-]{1,120}$'));
+    }
+
+    function hasRecordShape(data, recordId) {
+      return data.keys().hasOnly([
+          'uuid', 'schemaVersion', 'recordType', 'revision', 'updatedAt',
+          'deviceId', 'deletedAt', 'tombstone', 'cryptoVersion', 'ciphertext',
+          'nonce'
+        ])
+        && data.keys().hasAll([
+          'uuid', 'schemaVersion', 'recordType', 'revision', 'updatedAt',
+          'deviceId', 'deletedAt', 'tombstone', 'cryptoVersion', 'ciphertext',
+          'nonce'
+        ])
+        && data['uuid'] is string
+        && data['uuid'].matches('^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')
+        && data['schemaVersion'] == 1
+        && data['recordType'] is string
+        && recordIdMatchesType(recordId, data['recordType'])
+        && data['revision'] is int
+        && data['revision'] >= 1
+        && data['revision'] <= 1000000000
+        && isValidTimestamp(data['updatedAt'])
+        && isSafeId(data['deviceId'])
+        && isNullableTimestamp(data['deletedAt'])
+        && data['tombstone'] is int
+        && data['tombstone'] == (data['deletedAt'] == null ? 0 : 1)
+        && data['cryptoVersion'] in ['aes-256-gcm-v1', 'xchacha20-poly1305-v1']
+        && isBase64String(data['ciphertext'], 200000)
+        && isBase64String(data['nonce'], 64);
+    }
+
+    function canCreateRecord(data, recordId) {
+      return hasRecordShape(data, recordId);
+    }
+
+    function canUpdateRecord(oldData, newData, recordId) {
+      return hasRecordShape(newData, recordId)
+        && newData['uuid'] == oldData['uuid']
+        && newData['recordType'] == oldData['recordType']
+        && newData['schemaVersion'] == oldData['schemaVersion']
+        && newData['revision'] == oldData['revision'] + 1;
+    }
+
+    // ---------------------------------------------------------------------
+    // Metadata đồng bộ: `users/{uid}/vaults/{vaultId}/syncMetadata/{deviceId}`
+    // ---------------------------------------------------------------------
+    function hasSyncMetadataShape(data) {
+      return data.keys().hasOnly(['lastRevision', 'schemaVersion', 'updatedAt'])
+        && data.keys().hasAll(['lastRevision', 'schemaVersion', 'updatedAt'])
+        && data['lastRevision'] is int
+        && data['lastRevision'] >= 0
+        && data['lastRevision'] <= 1000000000
+        && data['schemaVersion'] == 1
+        && isValidTimestamp(data['updatedAt']);
+    }
+
+    // ---------------------------------------------------------------------
+    // Mã liên kết thiết bị: `users/{uid}/vaults/{vaultId}/links/{linkId}`
+    // ---------------------------------------------------------------------
+    function hasLinkShape(data, linkId) {
+      return data.keys().hasOnly([
+          'linkId', 'codeHash', 'createdByDeviceId', 'createdAt', 'expiresAt',
+          'attemptsLeft', 'usedAt', 'joinerDeviceId', 'joinerDeviceName',
+          'joinerIdentityPublicKey', 'joinerExchangePublicKey', 'challenge',
+          'approverDeviceId', 'signature', 'encryptedKeyEnvelope', 'approvedAt'
+        ])
+        && data.keys().hasAll([
+          'linkId', 'codeHash', 'createdByDeviceId', 'createdAt', 'expiresAt',
+          'attemptsLeft', 'usedAt', 'joinerDeviceId', 'joinerDeviceName',
+          'joinerIdentityPublicKey', 'joinerExchangePublicKey', 'challenge',
+          'approverDeviceId', 'signature', 'encryptedKeyEnvelope', 'approvedAt'
+        ])
+        && data['linkId'] == linkId
+        && linkId.matches('^[0-9a-f]{16,64}$')
+        && data['codeHash'] is string
+        && data['codeHash'].matches('^[0-9a-f]{64}$')
+        && isSafeId(data['createdByDeviceId'])
+        && isValidTimestamp(data['createdAt'])
+        && isValidTimestamp(data['expiresAt'])
+        && data['expiresAt'] > data['createdAt']
+        && data['expiresAt'] <= data['createdAt'] + 600000
+        && data['attemptsLeft'] is int
+        && data['attemptsLeft'] >= 0
+        && data['attemptsLeft'] <= 5
+        && isNullableTimestamp(data['usedAt'])
+        && isNullableSafeId(data['joinerDeviceId'])
+        && (data['joinerDeviceName'] == null
+            || (data['joinerDeviceName'] is string && data['joinerDeviceName'].size() <= 128))
+        && (data['joinerIdentityPublicKey'] == null
+            || isBase64String(data['joinerIdentityPublicKey'], 128))
+        && (data['joinerExchangePublicKey'] == null
+            || isBase64String(data['joinerExchangePublicKey'], 128))
+        && (data['challenge'] == null
+            || (data['challenge'] is string && data['challenge'].matches('^[0-9a-f]{32,128}$')))
+        && isNullableSafeId(data['approverDeviceId'])
+        && (data['signature'] == null || isBase64String(data['signature'], 256))
+        && (data['encryptedKeyEnvelope'] == null
+            || isVaultKeyEnvelope(data['encryptedKeyEnvelope']))
+        && isNullableTimestamp(data['approvedAt']);
+    }
+
+    function hasCompleteJoiner(data) {
+      return data['joinerDeviceId'] == null
+        ? (data['joinerDeviceName'] == null
+            && data['joinerIdentityPublicKey'] == null
+            && data['joinerExchangePublicKey'] == null
+            && data['challenge'] == null)
+        : (data['joinerDeviceName'] != null
+            && data['joinerIdentityPublicKey'] != null
+            && data['joinerExchangePublicKey'] != null
+            && data['challenge'] != null);
+    }
+
+    function hasCompleteApproval(data) {
+      return data['approvedAt'] == null
+        ? (data['approverDeviceId'] == null
+            && data['signature'] == null
+            && data['encryptedKeyEnvelope'] == null)
+        : (data['approverDeviceId'] != null
+            && data['signature'] != null
+            && data['encryptedKeyEnvelope'] != null
+            && data['joinerDeviceId'] != null);
+    }
+
+    function hasCompleteLink(data, linkId) {
+      return hasLinkShape(data, linkId)
+        && hasCompleteJoiner(data)
+        && hasCompleteApproval(data)
+        && (data['usedAt'] == null || data['approvedAt'] != null);
+    }
+
+    function joinerUnchangedOrSet(oldData, newData) {
+      return oldData['joinerDeviceId'] == null
+        ? true
+        : (newData['joinerDeviceId'] == oldData['joinerDeviceId']
+            && newData['joinerDeviceName'] == oldData['joinerDeviceName']
+            && newData['joinerIdentityPublicKey'] == oldData['joinerIdentityPublicKey']
+            && newData['joinerExchangePublicKey'] == oldData['joinerExchangePublicKey']
+            && newData['challenge'] == oldData['challenge']);
+    }
+
+    function approvalUnchangedOrSet(oldData, newData) {
+      return oldData['approvedAt'] == null
+        ? true
+        : (newData['approvedAt'] == oldData['approvedAt']
+            && newData['approverDeviceId'] == oldData['approverDeviceId']
+            && newData['signature'] == oldData['signature']
+            && newData['encryptedKeyEnvelope'] == oldData['encryptedKeyEnvelope']);
+    }
+
+    function canCreateLink(data, linkId, uid, vaultId) {
+      return vaultExists(uid, vaultId)
+        && deviceIsActive(uid, vaultId, data['createdByDeviceId'])
+        && hasCompleteLink(data, linkId)
+        && data['attemptsLeft'] == 5
+        && data['usedAt'] == null
+        && data['approvedAt'] == null
+        && data['joinerDeviceId'] == null
+        && data['approverDeviceId'] == null
+        && data['signature'] == null
+        && data['encryptedKeyEnvelope'] == null;
+    }
+
+    function canUpdateLink(oldData, newData, linkId, uid, vaultId) {
+      return vaultExists(uid, vaultId)
+        && deviceExists(uid, vaultId, oldData['createdByDeviceId'])
+        && hasCompleteLink(newData, linkId)
+        && newData['codeHash'] == oldData['codeHash']
+        && newData['createdByDeviceId'] == oldData['createdByDeviceId']
+        && newData['createdAt'] == oldData['createdAt']
+        && newData['expiresAt'] == oldData['expiresAt']
+        && newData['attemptsLeft'] <= oldData['attemptsLeft']
+        && joinerUnchangedOrSet(oldData, newData)
+        && approvalUnchangedOrSet(oldData, newData)
+        && (oldData['usedAt'] == null
+            ? true
+            : newData['usedAt'] == oldData['usedAt'])
+        // Thiết bị xác nhận phải còn hoạt động tại thời điểm xác nhận.
+        && (newData['approvedAt'] == null
+            || oldData['approvedAt'] != null
+            || deviceIsActive(uid, vaultId, newData['approverDeviceId']))
+        // Chỉ dùng mã liên kết sau khi đã xác nhận và thiết bị mới đã đăng ký.
+        && (newData['usedAt'] == null
+            || oldData['usedAt'] != null
+            || (newData['approvedAt'] != null
+                && deviceIsActive(uid, vaultId, newData['joinerDeviceId'])));
+    }
+
+    // ---------------------------------------------------------------------
+    // Đường dẫn
+    // ---------------------------------------------------------------------
+    match /users/{uid} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && isValidUserDocument(request.resource.data);
+
+      match /vaults/{vaultId} {
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && isSafeId(vaultId)
+          && canCreateVault(request.resource.data);
+        allow update: if isOwner(uid)
+          && isSafeId(vaultId)
+          && canUpdateVault(resource.data, request.resource.data);
+
+        match /devices/{deviceId} {
+          allow read, delete: if isOwner(uid);
+          allow create: if isOwner(uid)
+            && vaultExists(uid, vaultId)
+            && canCreateDevice(request.resource.data, deviceId);
+          allow update: if isOwner(uid)
+            && vaultExists(uid, vaultId)
+            && canUpdateDevice(resource.data, request.resource.data, deviceId);
+        }
+
+        match /records/{recordId} {
+          allow read, delete: if isOwner(uid);
+          allow create: if isOwner(uid)
+            && vaultExists(uid, vaultId)
+            && deviceIsActive(uid, vaultId, request.resource.data['deviceId'])
+            && canCreateRecord(request.resource.data, recordId);
+          allow update: if isOwner(uid)
+            && vaultExists(uid, vaultId)
+            && deviceIsActive(uid, vaultId, request.resource.data['deviceId'])
+            && canUpdateRecord(resource.data, request.resource.data, recordId);
+        }
+
+        match /syncMetadata/{deviceId} {
+          allow read, delete: if isOwner(uid);
+          allow create, update: if isOwner(uid)
+            && vaultExists(uid, vaultId)
+            && deviceIsActive(uid, vaultId, deviceId)
+            && hasSyncMetadataShape(request.resource.data);
+        }
+
+        match /links/{linkId} {
+          allow read, delete: if isOwner(uid);
+          allow create: if isOwner(uid)
+            && canCreateLink(request.resource.data, linkId, uid, vaultId);
+          allow update: if isOwner(uid)
+            && canUpdateLink(resource.data, request.resource.data, linkId, uid, vaultId);
+        }
+      }
+    }
+
+    // Mặc định từ chối mọi đường dẫn không nằm dưới users/{uid} của chính mình.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

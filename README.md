@@ -88,12 +88,19 @@ flutter build apk --release --dart-define=APP_ENV=production \
 
 Không commit `firebase_config.json`, `google-services.json` hay
 `GoogleService-Info.plist` (đã gitignore). Thiếu cấu hình, ứng dụng hiển thị
-“Chưa cấu hình Firebase” và vẫn dùng bình thường offline.
+“Chưa cấu hình Firebase” và vẫn dùng bình thường offline. Repo có
+`firestore.rules` (mặc định từ chối, chỉ chủ UID, kiểm tra kiểu/kích thước/
+trường bất biến), bộ test Security Rules chạy bằng Firebase Emulator Suite
+trong CI và Firebase App Check trên client (`FIREBASE_APP_CHECK_ENABLED`/
+`FIREBASE_APP_CHECK_DEBUG`); chưa deploy Rules/App Check lên project thật và
+chưa bật Enforcement App Check.
 
 Tài liệu: [kiến trúc Firebase](docs/architecture/FIREBASE_ARCHITECTURE.md),
 [đăng nhập Google](docs/auth/GOOGLE_SIGN_IN.md),
 [đồng bộ Firestore](docs/sync/FIRESTORE_SYNC.md),
 [thiết kế E2EE](docs/security/E2EE_DESIGN.md),
+[Firestore Security Rules & App Check](docs/security/FIRESTORE_RULES.md),
+[mô hình mối đe dọa](docs/security/THREAT_MODEL.md),
 [chuyển từ Cloudflare](docs/migration/CLOUDFLARE_TO_FIREBASE.md),
 [kiểm thử Android ↔ iOS](docs/testing/ANDROID_IOS_SYNC_TESTS.md).
 

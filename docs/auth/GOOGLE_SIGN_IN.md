@@ -36,7 +36,15 @@ thoại Google trên thiết bị.
    `tool/prepare_platforms.py` tự thêm `GIDClientID` và URL scheme vào
    `Info.plist` nếu đặt biến môi trường lúc build).
 4. Điền `firebase_config.json` từ `firebase_config.example.json` và build với
-   `--dart-define-from-file=firebase_config.json`.
+   `--dart-define-from-file=firebase_config.json` (gồm cả
+   `FIREBASE_APP_CHECK_ENABLED`/`FIREBASE_APP_CHECK_DEBUG`; xem
+   `docs/security/FIRESTORE_RULES.md`).
+5. Bật App Check cho ứng dụng Android (Play Integrity) và iOS (DeviceCheck)
+   trên Firebase Console, sau đó bật Enforcement cho Firestore; deploy
+   `firestore.rules` (`firebase deploy --only firestore:rules`). Khi thử nghiệm
+   với debug provider, đăng ký debug token trên Firebase Console → App Check →
+   Apps → Manage debug tokens; không commit token và không dùng cho bản phát
+   hành. Chưa thực hiện các bước này trên project thật trong repo.
 
 Để thử với Firebase Emulator trước khi có project thật: chạy
 `firebase emulators:start --project demo-lichviet --only auth,firestore` và đặt
@@ -47,7 +55,9 @@ bị thật. Hộp thoại Google Sign-In thật vẫn cần OAuth client Androi
 
 Không commit `google-services.json`, `GoogleService-Info.plist` hay
 `firebase_config.json` (đã có trong `.gitignore`). Cấu hình client Firebase
-không phải khóa bí mật và không thay thế Security Rules.
+không phải khóa bí mật và không thay thế Security Rules. `firestore.rules` và
+App Check trên client đã có trong repo; xem `docs/security/FIRESTORE_RULES.md`
+và `docs/security/THREAT_MODEL.md`.
 
 ## Tài khoản, thiết bị và xóa tài khoản
 

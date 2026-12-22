@@ -2,9 +2,11 @@
 
 Trạng thái: đã triển khai mã nguồn + test đơn vị với Firestore giả + cấu
 hình/smoke test Firebase Emulator (workflow `firebase-emulator.yml`) + quản lý
-thiết bị, khóa khôi phục, mã liên kết, thu hồi và xóa tài khoản; chưa deploy
-project Firebase thật, chưa chạy với cấu hình Firebase thật và chưa kiểm thử
-hộp thoại Google Sign-In trên thiết bị Android/iOS.
+thiết bị, khóa khôi phục, mã liên kết, thu hồi và xóa tài khoản + Firestore
+Security Rules (`firestore.rules`) + bộ test Security Rules trên Firebase
+Emulator + Firebase App Check trên client; chưa deploy project Firebase thật,
+chưa bật Enforcement App Check, chưa chạy với cấu hình Firebase thật và chưa
+kiểm thử hộp thoại Google Sign-In trên thiết bị Android/iOS.
 
 ## Sơ đồ
 
@@ -48,8 +50,9 @@ hộp thoại Google Sign-In trên thiết bị Android/iOS.
 | Hợp nhất | `domain/record_merge.dart` | Hợp nhất ba chiều theo trường, quy tắc thắng cố định |
 | Cổng Firestore | `domain/firebase_sync_remote.dart`, `data/firestore_sync_remote.dart` | Đọc/ghi `users/{uid}/vaults/{vaultId}/…` |
 | Đăng nhập Google | `data/firebase_google_account_gateway.dart` | Google Sign-In → Firebase Auth |
-| Khởi tạo Firebase | `data/firebase_bootstrap.dart`, `data/firebase_client_config.dart` | Khởi tạo theo nhu cầu từ `--dart-define`; hỗ trợ Firebase Emulator |
-| Smoke Emulator | `firebase.json`, `tool/firebase_emulator_smoke.mjs`, `.github/workflows/firebase-emulator.yml` | Kiểm tra Auth + Firestore Emulator và đúng đường dẫn/trường bản ghi |
+| Khởi tạo Firebase | `data/firebase_bootstrap.dart`, `data/firebase_client_config.dart` | Khởi tạo theo nhu cầu từ `--dart-define`; hỗ trợ Firebase Emulator; kích hoạt App Check (Play Integrity/DeviceCheck hoặc debug provider) |
+| Security Rules + test | `firestore.rules`, `tool/firestore_rules_test.mjs`, `firebase.json` | Rules mặc định từ chối, chỉ chủ UID, kiểm tra kiểu/kích thước/trường bất biến; test bằng Firebase Emulator Suite |
+| Smoke Emulator | `tool/firebase_emulator_smoke.mjs`, `.github/workflows/firebase-emulator.yml` | Kiểm tra Auth + Firestore Emulator, đúng đường dẫn/trường bản ghi, chạy cùng Security Rules tests |
 | Sync Engine | `data/sync_engine.dart` | Kéo/đẩy hai chiều, trạng thái, khôi phục lịch sử |
 | Kho local | `data/sync_local_store.dart` | Đọc dữ liệu ứng dụng, ghi bảng `firebase_sync_records`/`firebase_sync_history` |
 | Nhập vault cũ | `data/legacy_cloudflare_importer.dart` | Đọc ảnh chụp Cloudflare cũ rồi đẩy lên Firestore |
@@ -68,6 +71,10 @@ Bản dựng cần thông tin client Firebase truyền qua
 - `FIREBASE_USE_EMULATOR`, `FIREBASE_EMULATOR_HOST`,
   `FIREBASE_AUTH_EMULATOR_PORT` (mặc định 9099),
   `FIREBASE_FIRESTORE_EMULATOR_PORT` (mặc định 8080).
+- `FIREBASE_APP_CHECK_ENABLED` (mặc định `true` khi đã cấu hình Firebase),
+  `FIREBASE_APP_CHECK_DEBUG` (`true` để dùng debug provider; để trống khi chạy
+  emulator sẽ tự dùng debug provider). Debug token đăng ký trên Firebase Console
+  và không commit; xem `docs/security/FIRESTORE_RULES.md`.
 
 ## Firebase Emulator (trước khi có cấu hình Firebase thật)
 
@@ -85,7 +92,12 @@ Bản dựng cần thông tin client Firebase truyền qua
   khởi tạo Firebase. Workflow `firebase-emulator.yml` chạy smoke test với Auth
   emulator (tạo/đăng nhập lại, kiểm tra UID ổn định) và Firestore emulator
   (đúng đường dẫn `users/{uid}/vaults/{vaultId}/records/{recordId}` và các
-  trường bản mã) trước khi cần project Firebase thật.
+  trường bản mã) rồi chạy bộ test Security Rules
+  (`tool/firestore_rules_test.mjs`), trước khi cần project Firebase thật.
+- Rules Firestore: `firestore.rules` (mặc định từ chối, kiểm tra kiểu/kích
+  thước/trường bất biến); chi tiết ở `docs/security/FIRESTORE_RULES.md`.
+- App Check: bật Play Integrity/DeviceCheck trên bản phát hành, debug provider
+  cho thử nghiệm; cần bật Enforcement trên Firebase Console để có hiệu lực.
 - Google Sign-In thật vẫn cần OAuth client Android/iOS; emulator chỉ giúp kiểm
   tra Auth/Firestore cục bộ.
 
@@ -102,5 +114,8 @@ Không có `firebase_admin`, khóa Admin SDK hay mật khẩu dịch vụ trong 
 - Ứng dụng không phụ thuộc vào Firebase để hoạt động offline.
 - Cloudflare Worker + D1 (`backend/`) vẫn được giữ nguyên cho tới khi xác nhận
   đồng bộ Firebase chạy đúng trên Android và iOS.
-- Firebase App Check và Firestore Security Rules nâng cao thuộc bước roadmap
-  tiếp theo; xem `docs/security/E2EE_DESIGN.md` và `docs/sync/FIRESTORE_SYNC.md`.
+- Đã có Firestore Security Rules (`firestore.rules`) và App Check trên client;
+  xem `docs/security/FIRESTORE_RULES.md` và `docs/security/THREAT_MODEL.md`.
+- Chưa deploy Rules/App Check lên Firebase project thật, chưa bật Enforcement
+  App Check và chưa kiểm thử trên thiết bị thật; `docs/sync/FIRESTORE_SYNC.md`
+  ghi các giới hạn còn lại.

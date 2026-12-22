@@ -47,7 +47,11 @@ Các tình huống đã có bằng chứng trong CI:
 Ngoài ra workflow `firebase-emulator.yml` chạy smoke test với Firebase Emulator
 thật (Auth + Firestore): tạo tài khoản, đăng nhập lại kiểm tra UID ổn định,
 ghi/đọc/xóa bản ghi theo đúng đường dẫn `users/{uid}/vaults/{vaultId}/records`
-và các trường bản mã.
+và các trường bản mã; sau đó chạy bộ test Firestore Security Rules
+(`tool/firestore_rules_test.mjs`) kiểm tra các trường hợp được phép/từ chối,
+dữ liệu sai kiểu, thiếu/thừa trường, sửa trường quản trị, vượt kích thước,
+thiết bị chưa đăng ký/bị thu hồi và vòng đời mã liên kết (xem
+`docs/security/FIRESTORE_RULES.md`).
 
 ## Chưa kiểm thử (cần thiết bị thật)
 
@@ -63,5 +67,10 @@ Các tình huống bắt buộc theo đặc tả nhưng chưa có bằng chứng
 - Xóa tài khoản Firebase Auth thật và kiểm tra dữ liệu Firestore bị xóa theo UID.
 - Firebase tạm ngừng/vượt hạn mức trên project thật.
 - Kích thước payload lớn, ghi đồng thời từ hai thiết bị.
+- App Check token thật (Play Integrity trên Android, DeviceCheck trên iOS),
+  debug token App Check và Enforcement trên Firebase Console (mới có cấu hình
+  client + test đơn vị cấu hình; chưa chạy trên thiết bị thật/project thật).
+- Firestore Security Rules trên project thật (mới chạy bộ test bằng Firebase
+  Emulator Suite trong `firebase-emulator.yml`, chưa deploy lên project thật).
 
 Không đánh dấu các tình huống trên là PASS cho tới khi chạy trên thiết bị thật.

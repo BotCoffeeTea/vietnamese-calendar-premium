@@ -1,0 +1,215 @@
+# Firestore Security Rules và Firebase App Check
+
+Trạng thái: đã thêm `firestore.rules`, cấu hình App Check trên client, bộ test
+Security Rules chạy bằng Firebase Emulator Suite trong CI và tài liệu này; chưa
+deploy lên Firebase project thật, chưa bật Enforcement App Check trên Firebase
+Console và chưa kiểm thử trên thiết bị thật. Xem mô hình mối đe dọa và rủi ro
+còn lại trong `docs/security/THREAT_MODEL.md`.
+
+## Đường dẫn trên Firestore
+
+| Đường dẫn | Nội dung | Ai được đọc/ghi |
+| --- | --- | --- |
+| `users/{uid}` | Tài liệu người dùng tùy chọn (không bắt buộc) | Chỉ `uid` đã xác thực; tối đa 10 trường; xóa được bởi chủ UID |
+| `users/{uid}/vaults/{vaultId}` | Metadata vault + `encryptedKeyEnvelope` + envelope khóa khôi phục (nếu có) | Chỉ chủ UID; tạo/cập nhật kiểm tra kiểu, kích thước, trường bất biến |
+| `users/{uid}/vaults/{vaultId}/devices/{deviceId}` | Thiết bị đã đăng ký, public key, envelope khóa vault, `revokedAt` | Chỉ chủ UID; thiết bị phải khớp `deviceId`, không sửa danh tính, không bỏ thu hồi |
+| `users/{uid}/vaults/{vaultId}/records/{recordId}` | Bản ghi mã hóa (sự kiện, nhắc việc, ghi chú, yêu thích, lịch sử, cài đặt) | Chỉ chủ UID; vault và thiết bị ghi phải tồn tại, thiết bị chưa bị thu hồi |
+| `users/{uid}/vaults/{vaultId}/syncMetadata/{deviceId}` | Revision lớn nhất đã đồng bộ của thiết bị | Chỉ chủ UID; thiết bị phải tồn tại và chưa bị thu hồi |
+| `users/{uid}/vaults/{vaultId}/links/{linkId}` | Mã liên kết một lần (chỉ lưu `codeHash`), thiết bị mới/xác nhận/chữ ký/envelope | Chỉ chủ UID; thiết bị tạo và thiết bị xác nhận phải hợp lệ |
+
+Quy tắc mặc định từ chối: mọi đường dẫn khác đi vào `match /{document=**} { allow
+read, write: if false; }`; không có `allow read, write: if request.auth != null`
+chung chung. Không đọc được dữ liệu của UID khác vì mọi `match` đều yêu cầu
+`request.auth.uid == uid`.
+
+## Trường bắt buộc, kiểu và giới hạn
+
+### Vault (`vaults/{vaultId}`)
+
+- Bắt buộc: `schemaVersion` (`int`, hiện `1`), `cryptoVersion`
+  (`aes-256-gcm-v1` hoặc `xchacha20-poly1305-v1`), `encryptedKeyEnvelope`,
+  `keyEnvelopeVersion` (`int` 1..1.000.000), `createdAt`, `updatedAt` (`int` ms
+  trong khoảng 0..4.102.444.800.000), `createdByDeviceId`.
+- `encryptedKeyEnvelope` chỉ gồm `algorithm`, `nonce`, `ciphertext`, `mac`;
+  `algorithm = x25519-hkdf-sha256-aes-256-gcm-v1`; các giá trị base64 có giới
+  hạn (`nonce` ≤ 64, `ciphertext` ≤ 256, `mac` ≤ 128 ký tự).
+- Tùy chọn: `recoveryKeyEnvelope` (cùng 4 khóa, `algorithm =
+  hkdf-sha256-aes-256-gcm-recovery-v1`), `recoveryKeyVersion`,
+  `recoveryKeyUpdatedAt`; nếu có envelope khôi phục thì phải có đủ phiên bản và
+  thời điểm, `recoveryKeyUpdatedAt <= updatedAt`.
+- Không có trường lạ (`hasOnly`).
+- Khi tạo: `createdAt == updatedAt`.
+- Khi cập nhật: `createdAt`, `createdByDeviceId`, `schemaVersion`,
+  `cryptoVersion` bất biến; `updatedAt` không giảm;
+  `keyEnvelopeVersion` không giảm; không được bỏ `recoveryKeyEnvelope` đã có.
+  Nếu `recoveryKeyEnvelope` giữ nguyên thì phiên bản và thời điểm khôi phục
+  cũng giữ nguyên; nếu đổi envelope khôi phục thì `recoveryKeyVersion` tăng
+  đúng 1 và `recoveryKeyUpdatedAt == updatedAt` (đúng luồng xoay khóa khôi
+  phục). Khóa vault (`encryptedKeyEnvelope`) có thể được bọc lại khi thu hồi
+  thiết bị.
+
+### Thiết bị (`devices/{deviceId}`)
+
+- Bắt buộc: `deviceId` (khớp ID tài liệu), `deviceName` (chuỗi ≤ 128 ký tự),
+  `identityPublicKey`, `exchangePublicKey` (base64 ≤ 128 ký tự), `createdAt`,
+  `lastSeenAt` (`lastSeenAt >= createdAt`), `revokedAt` (null hoặc ms
+  `>= createdAt`).
+- Tùy chọn: `encryptedKeyEnvelope` (cùng ràng buộc vault key envelope) và
+  `keyEnvelopeWrappedBy` (bắt buộc nếu có envelope); nếu không có envelope
+  thì không được có `keyEnvelopeWrappedBy`.
+- Không có trường lạ.
+- Khi cập nhật: `deviceId`, `createdAt`, `identityPublicKey`,
+  `exchangePublicKey` bất biến; `lastSeenAt` không giảm; một khi `revokedAt` đã
+  đặt thì phải giữ nguyên (không tự bỏ thu hồi).
+- Tạo thiết bị yêu cầu vault cha tồn tại. Luồng thêm thiết bị mới bằng khóa
+  khôi phục/mã liên kết tạo tài liệu thiết bị mới dưới cùng UID; rules không
+  xác thực được chữ ký Ed25519 phía máy chủ.
+
+### Bản ghi (`records/{recordId}`)
+
+- Bắt buộc và chỉ có các trường: `uuid` (UUID v5 regex
+  `^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`),
+  `schemaVersion` (`1`), `recordType` (`event`, `reminder`, `note`, `favorite`,
+  `history`, `settings`), `revision` (`int` 1..1.000.000.000), `updatedAt`,
+  `deviceId`, `deletedAt` (null hoặc ms), `tombstone` (`0` hoặc `1`),
+  `cryptoVersion`, `ciphertext` (base64 ≤ 200.000 ký tự), `nonce` (base64 ≤ 64
+  ký tự).
+- `recordId` phải khớp prefix theo `recordType`: `event_...`, `reminder_...`,
+  `note_...`, `favorite_...`, `history_...`, `settings_...` (phần sau 1..120
+  ký tự `[A-Za-z0-9_.-]`).
+- `tombstone` phải khớp `deletedAt`: `deletedAt == null` → `0`, ngược lại `1`.
+- Vault cha tồn tại; `deviceId` phải trỏ tới tài liệu thiết bị tồn tại và có
+  `revokedAt == null` tại thời điểm ghi.
+- Khi tạo: `revision >= 1`. Khi cập nhật: `uuid`, `recordType`, `schemaVersion`
+  bất biến; `revision == revision cũ + 1` (chống hạ/ghi lại revision).
+- `deletedAt` có thể được đặt lại `null` khi cập nhật (phục vụ khôi phục phiên
+  bản cũ từ lịch sử); `tombstone` phải chuyển về `0` tương ứng.
+
+### Metadata đồng bộ (`syncMetadata/{deviceId}`)
+
+- Chỉ gồm `lastRevision` (`int` ≥ 0), `schemaVersion` (`1`), `updatedAt`.
+- Vault tồn tại; thiết bị `{deviceId}` tồn tại và chưa bị thu hồi.
+
+### Mã liên kết (`links/{linkId}`)
+
+- Chỉ gồm 16 trường: `linkId`, `codeHash`, `createdByDeviceId`, `createdAt`,
+  `expiresAt`, `attemptsLeft`, `usedAt`, `joinerDeviceId`, `joinerDeviceName`,
+  `joinerIdentityPublicKey`, `joinerExchangePublicKey`, `challenge`,
+  `approverDeviceId`, `signature`, `encryptedKeyEnvelope`, `approvedAt`.
+- `linkId` (16..64 hex) khớp ID tài liệu; `codeHash` đúng 64 hex SHA-256;
+  `createdAt`/`expiresAt` là ms; `createdAt < expiresAt <= createdAt + 600000`
+  (hạn tối đa 10 phút); `attemptsLeft` là số nguyên 0..5.
+- `joiner*`/`challenge` phải cùng null hoặc cùng có giá trị; `approverDeviceId`/
+  `signature`/`encryptedKeyEnvelope`/`approvedAt` phải cùng null hoặc cùng có
+  giá trị và khi có xác nhận thì phải có `joinerDeviceId`; `usedAt` chỉ được đặt
+  khi đã có `approvedAt`.
+- Tạo mã: vault tồn tại; thiết bị tạo tồn tại và chưa bị thu hồi;
+  `attemptsLeft == 5`; `usedAt`, `approvedAt`, `joinerDeviceId`,
+  `approverDeviceId`, `signature`, `encryptedKeyEnvelope` đều null.
+- Cập nhật: `codeHash`, `createdByDeviceId`, `createdAt`, `expiresAt` bất biến;
+  `attemptsLeft` không tăng; `joiner*`/`challenge` đã đặt thì không đổi;
+  `approverDeviceId`/`signature`/`encryptedKeyEnvelope`/`approvedAt` đã đặt thì
+  không đổi; `usedAt` đã đặt thì không đổi.
+- Khi xác nhận (đặt `approvedAt` lần đầu): thiết bị `approverDeviceId` phải tồn
+  tại và chưa bị thu hồi. Khi dùng mã (đặt `usedAt` lần đầu): phải đã có xác
+  nhận và thiết bị `joinerDeviceId` đã đăng ký (chưa bị thu hồi).
+
+### Tài liệu người dùng (`users/{uid}`)
+
+- Chỉ chủ UID đọc/ghi/xóa; tối đa 10 trường. Ứng dụng hiện không ghi tài liệu
+  này (chỉ xóa nếu tồn tại khi xóa tài khoản).
+
+## Cấu hình Firebase và App Check
+
+- `firebase.json` trỏ `"firestore": { "rules": "firestore.rules" }` bên cạnh
+  cấu hình emulator (Auth 9099, Firestore 8080, UI 4000).
+- Client: `FirebaseBootstrap` gọi `FirebaseAppCheck.instance.activate(...)` sau
+  khi khởi tạo Firebase nếu `FirebaseClientConfig.appCheckEnabled`:
+  - Android: `AndroidPlayIntegrityProvider` (mặc định) hoặc
+    `AndroidDebugProvider` khi `appCheckDebug`.
+  - iOS/macOS: `AppleDeviceCheckProvider` (mặc định) hoặc
+    `AppleDebugProvider` khi `appCheckDebug`.
+  - Lỗi kích hoạt App Check được bắt trong `FirebaseBootstrap` để không làm hỏng
+    ứng dụng offline; request tới Firestore vẫn chạy khi máy chủ chưa bật
+    Enforcement.
+- Cấu hình trong `firebase_config.json` (sao chép từ
+  `firebase_config.example.json`, tệp thật đã gitignore; không chứa khóa bí
+  mật):
+  - `FIREBASE_APP_CHECK_ENABLED`: `"true"` mặc định khi đã cấu hình Firebase;
+    đặt `"false"` để tắt.
+  - `FIREBASE_APP_CHECK_DEBUG`: `"true"` để dùng debug provider; để trống khi
+    `FIREBASE_USE_EMULATOR=true` sẽ tự dùng debug provider cho emulator; đặt
+    `"false"` để tắt rõ ràng.
+- **Debug token**: khi dùng debug provider, Android logcat / Xcode console in
+  token debug (hoặc lấy qua `FirebaseAppCheck.instance.getToken()`); đăng ký
+  token đó trong Firebase Console → App Check → Apps → Manage debug tokens cho
+  app Android/iOS tương ứng. **Không commit token**, không dùng token debug cho
+  bản phát hành; bản phát hành dùng Play Integrity/DeviceCheck.
+- Bật Enforcement cho Firestore (và các dịch vụ khác nếu cần) trên Firebase
+  Console sau khi đã kiểm thử với project thật; repo không thể cấu hình thay.
+- Bản emulator với `FirebaseClientConfig.demoForEmulator` tắt App Check
+  (`appCheckEnabled = false`); test unit không gọi kênh native App Check.
+
+## Chạy emulator và Security Rules tests
+
+Yêu cầu: Node 20, Java 21, Firebase CLI (`firebase-tools`) và đã chạy
+`npm install` ở thư mục gốc repo (tạo `node_modules/`, đã gitignore).
+
+```bash
+# Chạy toàn bộ: smoke test Auth + Firestore rồi test Firestore Security Rules
+firebase emulators:exec \
+  --project demo-lichviet \
+  --only auth,firestore \
+  "node tool/firebase_emulator_smoke.mjs && node --test tool/firestore_rules_test.mjs"
+```
+
+Hoặc chạy emulator riêng rồi chạy test:
+
+```bash
+firebase emulators:start --project demo-lichviet --only auth,firestore
+# cửa sổ khác:
+node --test tool/firestore_rules_test.mjs
+```
+
+Workflow `.github/workflows/firebase-emulator.yml` chạy đúng lệnh trên trong
+CI (push/PR lên `main` và `workflow_dispatch`).
+
+`tool/firestore_rules_test.mjs` dùng `@firebase/rules-unit-testing` (4.0.1) với
+`firebase` (^11.0.0), nạp chính `firestore.rules`, tạo context:
+`testEnv.authenticatedContext('alice')`, `'bob'`, `testEnv.unauthenticatedContext()`;
+dùng `withSecurityRulesDisabled` để gieo tài liệu mẫu hợp lệ; `clearFirestore()`
+giữa các test; `assertSucceeds`/`assertFails` kiểm tra các trường hợp:
+
+- Chưa đăng nhập bị từ chối đọc/ghi; chủ UID đọc/ghi được; UID khác không đọc/
+  ghi được dữ liệu của người kia.
+- Vault/device/record/syncMetadata sai kiểu, thiếu trường, thừa trường, sai
+  `cryptoVersion`, sai envelope, sai UUID/prefix, vượt kích thước, `tombstone`
+  lệch `deletedAt`.
+- Không sửa được trường quản trị/quyền sở hữu (vault, device, record); không
+  bỏ thu hồi thiết bị; revision cập nhật phải tăng đúng 1; khóa khôi phục chỉ
+  đổi qua xoay khóa có tăng phiên bản.
+- Bản ghi/metadata cần vault, thiết bị tồn tại và chưa bị thu hồi; device/link
+  cần vault và thiết bị tạo hợp lệ.
+- Vòng đời mã liên kết: TTL tối đa 10 phút, `attemptsLeft` ban đầu 5, không
+  tăng lượt thử, không giảm dưới 0, joiner/approver/signature/envelope/approvedAt/
+  usedAt gắn một lần, xác nhận cần thiết bị xác nhận đang hoạt động, dùng mã cần
+  đã xác nhận và thiết bị mới đã đăng ký.
+- Tài liệu người dùng của chính mình tối đa 10 trường; xóa tài liệu của mình
+  được phép, UID khác thì không.
+
+## Giới hạn còn lại
+
+- Rules không đọc plaintext, không xác minh chữ ký Ed25519 của thiết bị xác nhận
+  và không biết request đến từ thiết bị nào (chỉ tin `request.auth.uid`); thiết
+  bị bị thu hồi vẫn đọc/xóa được tài liệu của chính UID cho tới khi token
+  Firebase Auth bị thu hồi/đăng xuất (không có Admin SDK trong repo).
+- Chưa deploy `firestore.rules` lên project thật và chưa bật Enforcement App
+  Check; chưa kiểm thử App Check token thật trên Android/iOS/thiết bị thật.
+- Bộ test Security Rules chạy với emulator, không thay thế kiểm thử xâm nhập và
+  không kiểm tra giới hạn Firestore thật (quota, kích thước tài liệu tối đa của
+  Firestore, đồng thời nhiều thiết bị).
+- `deletedAt` có thể được đặt lại `null` để hỗ trợ khôi phục lịch sử; create bản
+  ghi cho phép `revision >= 1` để không chặn đồng bộ nếu bản Firestore bị xóa
+  ngoài luồng.
+- Chưa có backend kiểm tra chữ ký/áp quyền server-side; xem
+  `docs/security/THREAT_MODEL.md`.

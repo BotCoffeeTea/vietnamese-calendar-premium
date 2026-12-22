@@ -1,6 +1,8 @@
 name: Security Audit
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
   schedule:
     - cron: '0 3 * * 1'
@@ -13,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  secret-scan:
+  source-audit:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -22,8 +24,25 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Scan for committed secrets
+      - name: Scan secrets, dependency manifests and licenses
         run: python3 tool/security_check.py
+
+  dependency-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Audit Node dependencies
+        run: |
+          npm install --package-lock-only --no-audit --no-fund
+          npm audit --audit-level=high
 
   flutter:
     uses: ./.github/workflows/flutter-test.yml

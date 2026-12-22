@@ -32,6 +32,14 @@
   10 phút, tối đa 5 lượt thử, thiết bị cũ ký challenge Ed25519), thu hồi thiết
   bị và bọc lại envelope, sao lưu/phục hồi, đăng xuất, xóa tài khoản cùng dữ
   liệu Firestore theo UID.
+- Bảo vệ Firestore: `firestore.rules` mặc định từ chối, chỉ chủ UID đã xác thực
+  được đọc/ghi dưới `users/{uid}`, kiểm tra kiểu/kích thước/trường bắt buộc,
+  trường quản trị bất biến, revision bản ghi tăng đúng 1, vòng đời mã liên kết;
+  bộ test Security Rules chạy bằng Firebase Emulator Suite trong CI; Firebase
+  App Check trên client (Play Integrity/DeviceCheck, debug provider cho thử
+  nghiệm, lỗi App Check không làm hỏng chế độ offline); Security Audit kiểm tra
+  secret, phụ thuộc, giấy phép/nguồn dữ liệu và kiểm tra định dạng Dart bắt
+  buộc.
 - Material 3, sáng/tối, bảng màu xanh ngọc – trắng ngà – champagne.
 
 ## Giới hạn
@@ -44,11 +52,14 @@
   cho bản phát hành; đã có chế độ/smoke test Firebase Emulator (Auth +
   Firestore), nhưng chưa deploy Firestore thật, chưa kiểm thử hộp thoại Google
   đăng nhập thật và chưa chạy đồng bộ trên hai thiết bị Android/iOS thật.
-- Chưa có Firestore Security Rules/App Check cưỡng chế phía máy chủ; phục hồi
-  bằng khóa khôi phục, thu hồi thiết bị, mã liên kết và xóa tài khoản mới có
-  test đơn vị với Firestore giả/Firebase Emulator, chưa chạy trên thiết bị thật;
-  chưa xoay khóa vault (thiết bị bị thu hồi vẫn giữ khóa cũ nhưng bị chặn đồng
-  bộ bởi `revokedAt`).
+- Đã có Firestore Security Rules/App Check trên client; chưa deploy Rules, chưa
+  bật Enforcement App Check trên Firebase Console và chưa kiểm thử thật trên
+  thiết bị. Rules không xác minh chữ ký Ed25519 phía máy chủ; thiết bị bị thu
+  hồi vẫn đọc/xóa được tài liệu của chính UID cho tới khi token Firebase Auth
+  bị thu hồi. Phục hồi bằng khóa khôi phục, thu hồi thiết bị, mã liên kết và
+  xóa tài khoản mới có test đơn vị với Firestore giả/Firebase Emulator, chưa
+  chạy trên thiết bị thật; chưa xoay khóa vault (thiết bị bị thu hồi vẫn giữ
+  khóa cũ nhưng bị chặn đồng bộ bởi `revokedAt`).
 - Chữ ký Ed25519 được lưu nhưng Worker hiện xác thực bằng bearer token.
 - iOS build trong CI là bản không mã hóa ký (chưa có certificate/provisioning).
 - Integration test cần thiết bị/emulator; CI chạy unit/widget tests trên Linux.

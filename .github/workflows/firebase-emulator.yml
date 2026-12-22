@@ -32,9 +32,12 @@ jobs:
       - name: Install Firebase CLI
         run: npm install -g firebase-tools
 
-      - name: Run Firebase Emulator smoke test
+      - name: Install Security Rules test dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Run Firebase Emulator smoke test and Security Rules tests
         run: >-
           firebase emulators:exec
           --project demo-lichviet
           --only auth,firestore
-          "node tool/firebase_emulator_smoke.mjs"
+          "node tool/firebase_emulator_smoke.mjs && node --test tool/firestore_rules_test.mjs"

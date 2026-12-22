@@ -146,7 +146,12 @@ hay chưa), khóa khôi phục, mã liên kết, sao lưu/phục hồi (mở `Ba
   theo thời điểm) để tránh phụ thuộc đồng hồ thiết bị; chỉ ghi các bản ghi thay
   đổi. Với vài trăm bản ghi, số lượt đọc mỗi lần đồng bộ tương ứng số bản ghi.
 - `FirebaseSyncAutoSync` chỉ chạy khi đã cấu hình Firebase và đã đăng nhập.
-- Chưa có App Check, chưa có Security Rules chặt (thuộc bước roadmap sau).
+- Security Rules (`firestore.rules`) giới hạn quyền/kiểu/kích thước/trường bất
+  biến và chặn bản ghi từ thiết bị bị thu hồi; App Check giúp giảm client giả
+  mạo nhưng cần bật Enforcement trên Firebase Console. Rules không xác minh chữ
+  ký Ed25519 phía máy chủ và thiết bị bị thu hồi vẫn đọc/xóa được tài liệu của
+  chính UID; xem `docs/security/FIRESTORE_RULES.md` và
+  `docs/security/THREAT_MODEL.md`.
 
 ## Firebase Emulator (chạy được trước khi có cấu hình thật)
 
@@ -158,8 +163,11 @@ hay chưa), khóa khôi phục, mã liên kết, sao lưu/phục hồi (mở `Ba
 - Workflow `firebase-emulator.yml` chạy smoke test Auth + Firestore Emulator:
   tạo tài khoản, đăng nhập lại kiểm tra UID ổn định, ghi/đọc đúng đường dẫn
   `users/{uid}/vaults/{vaultId}/records/{recordId}` với các trường bản mã rồi
-  xóa bản ghi. Đây là phần chạy được với emulator trước khi cần Firebase thật;
-  Google Sign-In thật vẫn cần OAuth client Android/iOS.
+  xóa bản ghi; sau đó chạy bộ test Security Rules
+  (`tool/firestore_rules_test.mjs`) với `@firebase/rules-unit-testing` nạp chính
+  `firestore.rules` (xem `docs/security/FIRESTORE_RULES.md` để biết cách chạy
+  và các trường hợp kiểm thử). Đây là phần chạy được với emulator trước khi cần
+  Firebase thật; Google Sign-In thật vẫn cần OAuth client Android/iOS.
 
 ## Kiểm thử
 
@@ -178,7 +186,8 @@ hay chưa), khóa khôi phục, mã liên kết, sao lưu/phục hồi (mở `Ba
 - xung đột cùng trường: lịch sử, quy tắc cố định, khôi phục phiên bản;
 - gửi lại không lặp, tombstone được giữ;
 - nhập vault Cloudflare cũ;
-- cấu hình Firebase Emulator (project demo, host/port, `useEmulator`);
+- cấu hình Firebase Emulator (project demo, host/port, `useEmulator`) và cấu
+  hình App Check (`appCheckEnabled`, `appCheckDebug`, mặc định/tắt);
 - khóa khôi phục: hiển thị một lần, không plaintext trên Firestore, sai khóa bị
   từ chối, khôi phục thực tế trên thiết bị mới và kéo được dữ liệu;
 - mã liên kết: giới hạn lượt thử, hạn ngắn, thiết bị cũ ký challenge Ed25519,

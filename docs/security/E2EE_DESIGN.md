@@ -86,21 +86,32 @@ Không dẫn xuất khóa từ Gmail, Firebase UID hay access token Google.
   `FIREBASE_USE_EMULATOR=true`; khi thiếu cấu hình thật, dùng project demo
   `demo-lichviet`.
 - Workflow `firebase-emulator.yml` chạy smoke test với Auth + Firestore
-  emulator; chưa thay thế kiểm thử trên thiết bị thật và chưa có Security
-  Rules/App Check.
+  emulator và bộ test Firestore Security Rules (`tool/firestore_rules_test.mjs`);
+  chưa thay thế kiểm thử trên thiết bị thật.
 
-## Firestore Security Rules (dự kiến cho bước roadmap kế tiếp)
+## Firestore Security Rules và App Check
 
-- Mặc định từ chối; chỉ người dùng đã xác thực được đọc/ghi dưới
-  `users/{uid}` của chính mình; kiểm tra kiểu, kích thước và trường bắt buộc.
-- App Check và bộ test Emulator thuộc bước roadmap kế tiếp; hiện repo chưa có
-  `firestore.rules`.
+- `firestore.rules` mặc định từ chối; chỉ người dùng đã xác thực được đọc/ghi
+  dưới `users/{uid}` của chính mình; kiểm tra kiểu, kích thước, trường bắt buộc,
+  trường bất biến, quan hệ vault → thiết bị → bản ghi/metadata/links, revision
+  và vòng đời mã liên kết.
+- Bộ test `tool/firestore_rules_test.mjs` chạy bằng Firebase Emulator Suite
+  trong workflow `firebase-emulator.yml`; chi tiết quy tắc, cách chạy và giới hạn
+  ở `docs/security/FIRESTORE_RULES.md`.
+- Firebase App Check được bật trên client qua `FirebaseBootstrap` +
+  `FirebaseClientConfig` (`FIREBASE_APP_CHECK_ENABLED`, `FIREBASE_APP_CHECK_DEBUG`);
+  Play Integrity/DeviceCheck cho bản phát hành, debug provider cho thử nghiệm
+  (debug token đăng ký trên Console, không commit). Cần bật Enforcement trên
+  Firebase Console để có hiệu lực; chưa có bằng chứng đã bật/chạy thật.
+- Mô hình mối đe dọa và rủi ro còn lại: `docs/security/THREAT_MODEL.md`.
 
 ## Giới hạn đã biết
 
 - **Chưa có kiểm tra chữ ký phía máy chủ**: chữ ký Ed25519 của duyệt thiết bị
   mới được kiểm tra trên thiết bị mới; Firestore vẫn tin Firebase Auth UID;
-  Security Rules/App Check thuộc bước roadmap kế tiếp.
+  Security Rules không xác minh chữ ký và không biết request đến từ thiết bị
+  nào (thiết bị bị thu hồi vẫn đọc/xóa được tài liệu của chính UID). App Check
+  giúp giảm client giả mạo nhưng chưa được cưỡng chế trong repo.
 - **Chưa xoay khóa vault** (chỉ xoay khóa khôi phục và bọc lại envelope); thiết
   bị bị thu hồi vẫn giữ khóa vault đã có trước đó, bị chặn đồng bộ bởi
   `revokedAt` do client kiểm tra; chưa có server code cưỡng chế.

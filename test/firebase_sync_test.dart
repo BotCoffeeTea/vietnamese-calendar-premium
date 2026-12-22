@@ -1497,6 +1497,19 @@ void main() {
     expect(complete.options.appId, isNotEmpty);
     expect(complete.options.projectId, 'lich-viet');
     expect(complete.useEmulator, isFalse);
+    expect(complete.appCheckEnabled, isTrue);
+    expect(complete.appCheckDebug, isFalse);
+
+    const appCheckDisabled = FirebaseClientConfig(
+      projectId: 'lich-viet',
+      apiKey: 'api-key',
+      appId: '1:123:android:abc',
+      messagingSenderId: '123',
+      appCheckEnabled: false,
+      appCheckDebug: true,
+    );
+    expect(appCheckDisabled.appCheckEnabled, isFalse);
+    expect(appCheckDisabled.appCheckDebug, isTrue);
 
     const missingSender = FirebaseClientConfig(
       projectId: 'lich-viet',
@@ -1520,5 +1533,7 @@ void main() {
     expect(emulator.options.apiKey, isNotEmpty);
     expect(emulator.options.appId, isNotEmpty);
     expect(emulator.options.messagingSenderId, isNotEmpty);
+    expect(emulator.appCheckEnabled, isFalse);
+    expect(emulator.appCheckDebug, isFalse);
   });
 }

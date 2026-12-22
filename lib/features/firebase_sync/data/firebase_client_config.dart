@@ -9,6 +9,12 @@ import 'package:flutter/foundation.dart';
 /// `FIREBASE_AUTH_EMULATOR_PORT`, `FIREBASE_FIRESTORE_EMULATOR_PORT`). Khi
 /// thiếu thông tin project, chế độ emulator dùng project demo `demo-lichviet`.
 ///
+/// Firebase App Check được bật mặc định khi đã cấu hình Firebase
+/// (`FIREBASE_APP_CHECK_ENABLED=true`); đặt `false` để tắt. Khi thử nghiệm với
+/// emulator hoặc bản debug cần `FIREBASE_APP_CHECK_DEBUG=true` (hoặc để trống
+/// khi `FIREBASE_USE_EMULATOR=true`) để dùng debug provider; token debug chỉ
+/// dùng cho môi trường thử nghiệm và không được dùng cho bản phát hành.
+///
 /// Đây là cấu hình client (apiKey/appId/projectId…), không phải khóa bí mật
 /// phía máy chủ và không thay thế Firestore Security Rules. Không chứa khóa
 /// Admin SDK hoặc mật khẩu dịch vụ.
@@ -27,6 +33,8 @@ class FirebaseClientConfig {
     this.emulatorHost = '',
     this.authEmulatorPort = 9099,
     this.firestoreEmulatorPort = 8080,
+    this.appCheckEnabled = true,
+    this.appCheckDebug = false,
   });
 
   factory FirebaseClientConfig.fromEnvironment() {
@@ -46,8 +54,17 @@ class FirebaseClientConfig {
     const authPortRaw = String.fromEnvironment('FIREBASE_AUTH_EMULATOR_PORT');
     const firestorePortRaw =
         String.fromEnvironment('FIREBASE_FIRESTORE_EMULATOR_PORT');
+    const appCheckEnabledRaw = String.fromEnvironment(
+      'FIREBASE_APP_CHECK_ENABLED',
+      defaultValue: 'true',
+    );
+    const appCheckDebugRaw = String.fromEnvironment('FIREBASE_APP_CHECK_DEBUG');
 
     final useEmulator = useEmulatorFlag == 'true' || emulatorHost.isNotEmpty;
+    // Debug provider cho môi trường thử nghiệm/emulator; chỉ bật khi
+    // FIREBASE_APP_CHECK_DEBUG=true hoặc khi chạy emulator mà không tắt rõ ràng.
+    final appCheckDebug = appCheckDebugRaw == 'true' ||
+        (useEmulator && appCheckDebugRaw.isEmpty);
     return FirebaseClientConfig(
       projectId: projectIdRaw.isEmpty && useEmulator
           ? 'demo-lichviet'
@@ -70,6 +87,8 @@ class FirebaseClientConfig {
       emulatorHost: emulatorHost,
       authEmulatorPort: int.tryParse(authPortRaw) ?? 9099,
       firestoreEmulatorPort: int.tryParse(firestorePortRaw) ?? 8080,
+      appCheckEnabled: appCheckEnabledRaw != 'false',
+      appCheckDebug: appCheckDebug,
     );
   }
 
@@ -90,6 +109,7 @@ class FirebaseClientConfig {
       emulatorHost: host,
       authEmulatorPort: authPort,
       firestoreEmulatorPort: firestorePort,
+      appCheckEnabled: false,
     );
   }
 
@@ -106,6 +126,13 @@ class FirebaseClientConfig {
   final String emulatorHost;
   final int authEmulatorPort;
   final int firestoreEmulatorPort;
+
+  /// Bật Firebase App Check (Play Integrity trên Android, DeviceCheck trên
+  /// iOS/macOS). Mặc định bật khi đã cấu hình Firebase.
+  final bool appCheckEnabled;
+
+  /// Dùng debug provider của App Check cho môi trường thử nghiệm.
+  final bool appCheckDebug;
 
   bool get isConfigured =>
       projectId.isNotEmpty &&
