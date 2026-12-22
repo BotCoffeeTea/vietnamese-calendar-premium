@@ -1,10 +1,10 @@
 # Trạng thái triển khai
 
-Cập nhật theo trạng thái mã nguồn tại commit `2b01eda` trên nhánh `main`.
-CI `#22` thành công trên commit đó: 47 test Flutter (`flutter-test`,
-`All tests passed!`) và 13 test backend (`backend-test`).
-CI `#17`–`#21` trước đó xác nhận 36 test Flutter, quyền thành viên vault ở
-Worker và chuỗi commit chuyển sang Firebase.
+Cập nhật theo trạng thái mã nguồn tại commit `2109869` trên nhánh `main`.
+CI `#27` thành công trên commit đó: Flutter analyze + 59 test Flutter (47 test cũ
++ 12 test lịch pháp/golden mới) và 13 test backend.
+CI `#22`–`#26` trước đó xác nhận 47 test Flutter, Firebase sync và chuỗi sửa
+lỗi biên dịch của kho lịch pháp.
 Android Build `#5` trên `04f2301` đã thành công; chưa build lại APK/AAB kể từ
 khi thêm plugin Firebase. iOS Build `#1` trên `0f0ac7b` là bản iOS đã xác minh;
 iOS Build `#2` trên `04f2301` thất bại trước khi chạy do runner macOS không
@@ -30,7 +30,8 @@ nhận job (lỗi hạ tầng).
 | Sổ tay ghi chú | DONE (mức lõi) | Repository + màn hình + test lưu/xóa mềm; chưa có interaction test UI. |
 | Sao lưu JSON/mã hóa | DONE (mức lõi) | Test xuất/nhập, kiểm tra toàn vẹn, sai mật khẩu, định dạng mới hơn. |
 | Thư viện văn khấn | DONE (100/100) | 100 bài, ID duy nhất, metadata đầy đủ; test tải/tìm kiếm/danh mục pass; chưa có hiệu đính văn hóa/ngôn ngữ độc lập hoặc đối chiếu ấn phẩm cụ thể. |
-| Lịch vạn niên | PARTIAL | Đã có Trực, 6 giờ hoàng đạo, Hỷ/Tài thần; chưa có sao tốt/xấu chi tiết, 28 Tú, giờ xuất hành và Hạc thần. |
+| Lịch vạn niên | PARTIAL | Trực nay tính theo tháng lệnh **tiết khí** (dị bản tháng âm lịch được lưu và hiển thị khi khác); đã có 12 thần ngày hoàng đạo/hắc đạo, Nguyệt Phá, Tuế Phá, Tam Sát, Thiên Mã, 6 giờ hoàng đạo, Hỷ/Tài thần. Chưa có công thức cho phần lớn sao tốt/xấu, chưa xác minh mốc chu kỳ 28 Tú, chưa có giờ xuất hành và Hạc thần. |
+| Kho lịch pháp (Trực, 28 Tú, sao tốt/xấu) | PARTIAL | `assets/data/lich_phap/` (12 Trực, 28 Tú, 22 cát tinh, 20 hung tinh, 12 thần ngày, nguồn) + `docs/calendar/LICH_PHAP.md`; màn hình chi tiết ngày tách lớp và đánh giá 9 mục đích không cộng điểm; 7 test kho/quy tắc + 5 golden test (Tết 2000–2026, mốc 1967–1968 ghi 3 dị bản, vòng lặp 1800–2199, tiết khí) pass trong CI `#27`. Chưa đối chiếu bản in, mọi bản ghi để `needs_verification`; chỉ 4 sao + 12 thần ngày có công thức; 28 Tú chưa tính theo ngày; golden test ghi lại lỗi tháng nhuận sát tháng 11 của Calendar Engine (ví dụ 2034). |
 | Nhắc lịch | PARTIAL | Notification scheduler + plugin biên dịch thành công trong APK/AAB/iOS; chưa kiểm thử giao thông báo thực tế trên thiết bị. |
 | Thời tiết Open-Meteo | PARTIAL | Service/repository test bằng MockClient và cache SQLite pass trong CI `#22`; chưa gọi API thật trên thiết bị. |
 | TTS tiếng Việt | PARTIAL | Plugin `flutter_tts` biên dịch trong Android/iOS build; chưa kiểm thử phát âm trên thiết bị. |
