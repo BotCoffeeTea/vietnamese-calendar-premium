@@ -353,11 +353,12 @@ class _FirebaseSyncScreenState extends ConsumerState<FirebaseSyncScreen> {
                         Text(
                           'Xoay khóa sẽ sinh khóa vault 256-bit mới, mã hóa lại '
                           'mọi bản ghi trên Firestore và bọc envelope mới cho '
-                          'các thiết bị còn hoạt động; thiết bị đã thu hồi '
-                          'không giải được khóa mới. Bản cũ vẫn trong lịch sử '
-                          'để khôi phục. Nếu đang dùng khóa khôi phục, hãy '
-                          'tạo khóa khôi phục mới sau khi xoay để bọc khóa '
-                          'mới.',
+                          'các thiết bị còn hoạt động; thu hồi thiết bị cũng '
+                          'tự động xoay khóa như vậy nên thiết bị đã thu hồi '
+                          'chỉ còn khóa cũ, không giải mã được dữ liệu mới. '
+                          'Bản cũ vẫn trong lịch sử để khôi phục. Nếu đang '
+                          'dùng khóa khôi phục, hãy tạo khóa khôi phục mới '
+                          'sau khi xoay hoặc thu hồi để bọc khóa mới.',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: scheme.onSurfaceVariant,
                           ),
@@ -981,19 +982,28 @@ class _FirebaseSyncScreenState extends ConsumerState<FirebaseSyncScreen> {
     final confirmed = await _confirm(
       title: 'Thu hồi thiết bị?',
       message: 'Thiết bị “${device.deviceName}” sẽ bị thu hồi khỏi vault và '
-          'không đồng bộ được nữa, kể cả sau khi có mạng lại. Khóa vault sẽ '
-          'được bọc lại cho các thiết bị còn lại. Thiết bị bị thu hồi muốn '
-          'vào lại phải xác minh mới bằng khóa khôi phục hoặc mã liên kết.',
+          'không đồng bộ được nữa, kể cả sau khi có mạng lại. Ứng dụng sẽ tự '
+          'động xoay khóa vault: sinh khóa mới, mã hóa lại toàn bộ bản ghi và '
+          'bọc envelope mới cho các thiết bị còn hoạt động, nên thiết bị bị thu '
+          'hồi chỉ còn khóa cũ và không giải mã được dữ liệu mới. Thiết bị bị '
+          'thu hồi muốn vào lại phải xác minh mới bằng khóa khôi phục hoặc mã '
+          'liên kết. Nếu đang dùng khóa khôi phục, hãy tạo khóa khôi phục mới '
+          'sau khi thu hồi.',
     );
     if (!confirmed) return;
-    await _run('Đang thu hồi thiết bị…', () async {
+    await _run('Đang thu hồi thiết bị và xoay khóa vault…', () async {
       final engine = ref.read(firebaseSyncEngineProvider);
       await engine.revokeDevice(device.deviceId);
       await _load();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Đã thu hồi thiết bị “${device.deviceName}”.'),
+            content: Text(
+              'Đã thu hồi thiết bị “${device.deviceName}” và xoay khóa vault. '
+              'Thiết bị bị thu hồi chỉ còn khóa cũ, không giải mã được dữ '
+              'liệu mới. Nếu đang dùng khóa khôi phục, hãy tạo khóa khôi phục '
+              'mới.',
+            ),
           ),
         );
       }

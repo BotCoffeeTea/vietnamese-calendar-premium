@@ -2014,10 +2014,12 @@ void main() {
       expect(newKeyBase64, isNot(oldKeyBase64));
       final newKey = base64.decode(newKeyBase64);
       expect(newKey.length, 32);
-      expect(await a.storage.read(key: 'sync_vault_key_version'), '2');
+      // Thu hồi thiết bị C ở trên đã tự động xoay khóa lần đầu (phiên bản 2);
+      // lần xoay thủ công này là phiên bản 3.
+      expect(await a.storage.read(key: 'sync_vault_key_version'), '3');
 
       final vaultAfter = await a.engine.vaultInfo();
-      expect(vaultAfter!.keyEnvelopeVersion, 2);
+      expect(vaultAfter!.keyEnvelopeVersion, 3);
       expect(jsonEncode(vaultAfter.keyEnvelope), isNot(oldVaultEnvelope));
       expect(vaultAfter.updatedAt, greaterThanOrEqualTo(vaultBefore.updatedAt));
       expect(vaultAfter.createdAt, vaultBefore.createdAt);
@@ -2032,7 +2034,8 @@ void main() {
       for (final entry in beforeRecords.entries) {
         final before = entry.value;
         final after = bucket[entry.key]!;
-        expect(after.revision, before.revision + 1);
+        // Hai lần xoay khóa: lần tự động khi thu hồi thiết bị C và lần thủ công.
+        expect(after.revision, before.revision + 2);
         expect(after.uuid, before.uuid);
         expect(after.recordType, before.recordType);
         expect(after.deletedAt, before.deletedAt);
@@ -2089,7 +2092,7 @@ void main() {
       final syncedB = await b.engine.sync();
       expect(syncedB.state, FirebaseSyncState.synced);
       expect(await b.storage.read(key: 'sync_vault_key'), newKeyBase64);
-      expect(await b.storage.read(key: 'sync_vault_key_version'), '2');
+      expect(await b.storage.read(key: 'sync_vault_key_version'), '3');
       expect((await b.events.getAll()).first.title, 'Sự kiện trước xoay khóa');
 
       await b.events.save(buildEvent(title: 'Sửa sau xoay khóa'));
@@ -2242,6 +2245,309 @@ void main() {
       }
 
       await a.close();
+    },
+  );
+
+  test(
+    'thu hồi thiết bị tự xoay khóa vault: B không giải mã dữ liệu mới, không ghi đè khóa/envelope, thiết bị mới nhận khóa',
+    () async {
+      final remote = _FakeSyncRemote();
+      final a = await createDevice(remote, uid: _uid);
+      await a.events.save(buildEvent(title: 'Dữ liệu trước thu hồi'));
+      await a.notes.save(buildNote(content: 'Ghi chú trước thu hồi'));
+      await a.prayers.savePersonalArticle(buildPersonalPrayer());
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+
+      final vaultId = (await a.storage.read(key: 'sync_vault_id'))!;
+      final vaultKey = remote.vaultKey(_uid, vaultId);
+      final deviceA = (await a.storage.read(key: 'sync_device_id'))!;
+      final oldKeyBase64 = (await a.storage.read(key: 'sync_vault_key'))!;
+      final oldKey = base64.decode(oldKeyBase64);
+      final oldCrypto = SyncRecordCrypto(vaultKeyBytes: oldKey);
+      final vaultBefore = await a.engine.vaultInfo();
+      expect(vaultBefore!.keyEnvelopeVersion, 1);
+
+      final b = await createDevice(remote);
+      b.gateway.account = const FirebaseSyncAccount(
+        uid: _uid,
+        email: 'nguoi.dung@example.com',
+        displayName: 'Thiết bị B',
+      );
+      await shareVaultIdentity(a, b);
+      expect((await b.engine.sync()).state, FirebaseSyncState.synced);
+      final deviceB = (await b.storage.read(key: 'sync_device_id'))!;
+      final envelopeBBefore = jsonEncode(
+        remote.devices[vaultKey]![deviceB]!.keyEnvelope,
+      );
+      final oldVaultEnvelope = jsonEncode(
+        remote.vaults[vaultKey]!.keyEnvelope,
+      );
+
+      await a.engine.revokeDevice(deviceB);
+
+      final vaultAfterRevoke = await a.engine.vaultInfo();
+      expect(vaultAfterRevoke!.keyEnvelopeVersion, 2);
+      expect(
+        jsonEncode(vaultAfterRevoke.keyEnvelope),
+        isNot(oldVaultEnvelope),
+      );
+      expect(
+        vaultAfterRevoke.updatedAt,
+        greaterThanOrEqualTo(vaultBefore.updatedAt),
+      );
+      expect(remote.vaults[vaultKey]!.keyEnvelopeVersion, 2);
+      expect(
+        remote.vaults[vaultKey]!.recoveryKeyEnvelope,
+        vaultBefore.recoveryKeyEnvelope,
+      );
+      final newKeyBase64 = (await a.storage.read(key: 'sync_vault_key'))!;
+      expect(newKeyBase64, isNot(oldKeyBase64));
+      final newKey = base64.decode(newKeyBase64);
+      expect(newKey.length, 32);
+      expect(await a.storage.read(key: 'sync_vault_key_version'), '2');
+      final newCrypto = SyncRecordCrypto(vaultKeyBytes: newKey);
+
+      final revokedB = remote.devices[vaultKey]![deviceB]!;
+      expect(revokedB.revokedAt, isNotNull);
+      expect(jsonEncode(revokedB.keyEnvelope), envelopeBBefore);
+      expect(remote.devices[vaultKey]![deviceA]!.keyEnvelopeWrappedBy, deviceA);
+      expect(
+        jsonEncode(remote.devices[vaultKey]![deviceA]!.keyEnvelope),
+        isNot(envelopeBBefore),
+      );
+      expect(await b.storage.read(key: 'sync_vault_key'), oldKeyBase64);
+      expect(await b.storage.read(key: 'sync_vault_key_version'), '1');
+
+      final eventRecordId = SyncRecordTypes.recordIdFor(
+        SyncRecordTypes.event,
+        _eventId,
+      );
+      final bucket = remote.records[vaultKey]!;
+      for (final record in bucket.values) {
+        final plain = await newCrypto.decryptRecord(
+          vaultId: vaultId,
+          record: record,
+        );
+        expect(plain.recordId, record.recordId);
+        await expectLater(
+          oldCrypto.decryptRecord(vaultId: vaultId, record: record),
+          throwsA(isA<SyncCryptoException>()),
+        );
+      }
+
+      await a.events.save(buildEvent(title: 'Dữ liệu mới sau thu hồi'));
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      final newRecord = bucket[eventRecordId]!;
+      final newPlain = await newCrypto.decryptRecord(
+        vaultId: vaultId,
+        record: newRecord,
+      );
+      expect(newPlain.fields['title'], 'Dữ liệu mới sau thu hồi');
+      await expectLater(
+        oldCrypto.decryptRecord(vaultId: vaultId, record: newRecord),
+        throwsA(isA<SyncCryptoException>()),
+      );
+
+      // B bị thu hồi: không đồng bộ được và không ghi đè khóa/envelope.
+      final vaultRemoteBefore = jsonEncode(remote.vaults[vaultKey]!.toMap());
+      final deviceBBefore = jsonEncode(
+        remote.devices[vaultKey]![deviceB]!.toMap(),
+      );
+      final devicesAllBefore = jsonEncode(
+        remote.devices[vaultKey]!.values
+            .map((device) => device.toMap())
+            .toList(growable: false),
+      );
+      expect(
+        (await b.engine.sync()).state,
+        FirebaseSyncState.permissionError,
+      );
+      await expectLater(
+        b.engine.rotateVaultKey(),
+        throwsA(isA<FirebaseSyncException>()),
+      );
+      await expectLater(
+        b.engine.createLinkCode(),
+        throwsA(isA<FirebaseSyncException>()),
+      );
+      expect(jsonEncode(remote.vaults[vaultKey]!.toMap()), vaultRemoteBefore);
+      expect(
+        jsonEncode(remote.devices[vaultKey]![deviceB]!.toMap()),
+        deviceBBefore,
+      );
+      expect(
+        jsonEncode(
+          remote.devices[vaultKey]!.values
+              .map((device) => device.toMap())
+              .toList(growable: false),
+        ),
+        devicesAllBefore,
+      );
+      expect(await b.storage.read(key: 'sync_vault_key'), oldKeyBase64);
+      expect((await b.events.getAll()).first.title, 'Dữ liệu trước thu hồi');
+      expect((await b.notes.getAll()).first.content, 'Ghi chú trước thu hồi');
+
+      // Thiết bị mới liên kết bằng mã liên kết nhận khóa mới.
+      final linkCode = await a.engine.createLinkCode();
+      final c = await createDevice(remote);
+      c.gateway.account = const FirebaseSyncAccount(
+        uid: _uid,
+        email: 'nguoi.dung@example.com',
+        displayName: 'Thiết bị C',
+      );
+      final request = await c.engine.requestLinkJoin(
+        linkCode.code,
+        deviceName: 'Thiết bị C',
+      );
+      expect(await a.engine.approvePendingLinkJoins(), 1);
+      expect(await c.engine.completeLinkJoin(request), isTrue);
+      expect((await c.engine.sync()).state, FirebaseSyncState.synced);
+      expect(await c.storage.read(key: 'sync_vault_key'), newKeyBase64);
+      expect(await c.storage.read(key: 'sync_vault_key_version'), '2');
+      expect((await c.events.getAll()).first.title, 'Dữ liệu mới sau thu hồi');
+      await c.events.save(buildEvent(title: 'Dữ liệu từ thiết bị C'));
+      expect((await c.engine.sync()).state, FirebaseSyncState.synced);
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      expect((await a.events.getAll()).first.title, 'Dữ liệu từ thiết bị C');
+
+      // Thiết bị mới khôi phục bằng khóa khôi phục (tạo sau khi xoay) nhận
+      // khóa mới.
+      final recoveryKey = await a.engine.rotateRecoveryKey();
+      final d = await createDevice(remote);
+      d.gateway.account = const FirebaseSyncAccount(
+        uid: _uid,
+        email: 'nguoi.dung@example.com',
+        displayName: 'Thiết bị D',
+      );
+      await d.engine.recoverWithRecoveryKey(
+        recoveryKey,
+        deviceName: 'Thiết bị D',
+      );
+      expect((await d.engine.sync()).state, FirebaseSyncState.synced);
+      expect(await d.storage.read(key: 'sync_vault_key'), newKeyBase64);
+      expect(await d.storage.read(key: 'sync_vault_key_version'), '2');
+      expect((await d.events.getAll()).first.title, 'Dữ liệu từ thiết bị C');
+
+      await a.close();
+      await b.close();
+      await c.close();
+      await d.close();
+    },
+  );
+
+  test(
+    'thu hồi thiết bị mất mạng giữa chừng: giữ dữ liệu local và tự hoàn tất xoay khóa khi đồng bộ lại',
+    () async {
+      final remote = _FakeSyncRemote();
+      final a = await createDevice(remote, uid: _uid);
+      await a.events.save(buildEvent(title: 'Trước thu hồi'));
+      await a.notes.save(buildNote(content: 'Ghi chú trước thu hồi'));
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      final vaultId = (await a.storage.read(key: 'sync_vault_id'))!;
+      final vaultKey = remote.vaultKey(_uid, vaultId);
+      final oldKeyBase64 = (await a.storage.read(key: 'sync_vault_key'))!;
+      final oldKey = base64.decode(oldKeyBase64);
+      final oldCrypto = SyncRecordCrypto(vaultKeyBytes: oldKey);
+
+      final b = await createDevice(remote);
+      b.gateway.account = const FirebaseSyncAccount(
+        uid: _uid,
+        email: 'nguoi.dung@example.com',
+        displayName: 'Thiết bị B',
+      );
+      await shareVaultIdentity(a, b);
+      expect((await b.engine.sync()).state, FirebaseSyncState.synced);
+      final deviceB = (await b.storage.read(key: 'sync_device_id'))!;
+      final bucket = remote.records[vaultKey]!;
+      expect(bucket.length, greaterThanOrEqualTo(2));
+
+      remote.offline = true;
+      await expectLater(
+        a.engine.revokeDevice(deviceB),
+        throwsA(isA<FirebaseSyncException>()),
+      );
+      expect((await a.events.getAll()).first.title, 'Trước thu hồi');
+      expect(await a.storage.read(key: 'sync_vault_key'), oldKeyBase64);
+      expect(remote.devices[vaultKey]![deviceB]!.revokedAt, isNull);
+      remote.offline = false;
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+
+      remote.failOn('putRecord', occurrence: 2);
+      await expectLater(
+        a.engine.revokeDevice(deviceB),
+        throwsA(isA<FirebaseSyncException>()),
+      );
+      expect(remote.devices[vaultKey]![deviceB]!.revokedAt, isNotNull);
+      expect((await a.events.getAll()).first.title, 'Trước thu hồi');
+      expect(
+        (await a.notes.getAll()).first.content,
+        'Ghi chú trước thu hồi',
+      );
+      expect(await a.storage.read(key: 'sync_vault_key'), oldKeyBase64);
+      expect((await a.engine.vaultInfo())!.keyEnvelopeVersion, 1);
+      expect(
+        await a.storage.read(key: 'sync_vault_key_rotation_pending'),
+        isNotNull,
+      );
+
+      remote.offline = true;
+      await a.events.save(buildEvent(title: 'Sửa khi mất mạng'));
+      final waiting = await a.engine.sync();
+      expect(waiting.state, FirebaseSyncState.waitingForNetwork);
+      expect((await a.events.getAll()).first.title, 'Sửa khi mất mạng');
+      expect(await a.storage.read(key: 'sync_vault_key'), oldKeyBase64);
+
+      remote.offline = false;
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      final newKeyBase64 = (await a.storage.read(key: 'sync_vault_key'))!;
+      expect(newKeyBase64, isNot(oldKeyBase64));
+      expect(await a.storage.read(key: 'sync_vault_key_version'), '2');
+      expect((await a.engine.vaultInfo())!.keyEnvelopeVersion, 2);
+      expect(
+        await a.storage.read(key: 'sync_vault_key_rotation_pending'),
+        isNull,
+      );
+      expect((await a.events.getAll()).first.title, 'Sửa khi mất mạng');
+      expect(
+        (await a.notes.getAll()).first.content,
+        'Ghi chú trước thu hồi',
+      );
+      final newCrypto = SyncRecordCrypto(
+        vaultKeyBytes: base64.decode(newKeyBase64),
+      );
+      for (final record in bucket.values) {
+        final plain = await newCrypto.decryptRecord(
+          vaultId: vaultId,
+          record: record,
+        );
+        expect(plain.recordId, record.recordId);
+      }
+      final eventRecordId = SyncRecordTypes.recordIdFor(
+        SyncRecordTypes.event,
+        _eventId,
+      );
+      final eventPlain = await newCrypto.decryptRecord(
+        vaultId: vaultId,
+        record: bucket[eventRecordId]!,
+      );
+      expect(eventPlain.fields['title'], 'Sửa khi mất mạng');
+      await expectLater(
+        oldCrypto.decryptRecord(
+          vaultId: vaultId,
+          record: bucket[eventRecordId]!,
+        ),
+        throwsA(isA<SyncCryptoException>()),
+      );
+
+      expect(remote.devices[vaultKey]![deviceB]!.revokedAt, isNotNull);
+      expect(
+        (await b.engine.sync()).state,
+        FirebaseSyncState.permissionError,
+      );
+      expect(await b.storage.read(key: 'sync_vault_key'), oldKeyBase64);
+
+      await a.close();
+      await b.close();
     },
   );
 

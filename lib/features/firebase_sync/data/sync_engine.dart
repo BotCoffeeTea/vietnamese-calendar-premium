@@ -580,47 +580,16 @@ class FirebaseSyncEngine {
     try {
       final identity = await _ensureIdentity();
       final pending = await _readPendingVaultRotation();
-      if (pending != null) {
-        if (pending.vaultId == identity.vaultId) {
-          await _resumePendingVaultRotation(
-            account: account,
-            identity: identity,
-            pending: pending,
-          );
-          return;
-        }
-        await _storage.delete(key: _pendingVaultRotationKey);
+      if (pending != null && pending.vaultId == identity.vaultId) {
+        await _resumePendingVaultRotation(
+          account: account,
+          identity: identity,
+          pending: pending,
+        );
+        return;
       }
       final access = await _requireActiveVault();
-      final vault = await _remote.readVault(
-        access.account.uid,
-        access.identity.vaultId,
-      );
-      if (vault == null) {
-        throw const FirebaseSyncException(
-          'Chưa có vault trên Firestore để xoay khóa.',
-        );
-      }
-      final oldKey = access.vaultKey;
-      List<int> newKey;
-      do {
-        newKey = _randomBytes(32);
-      } while (_bytesEqual(newKey, oldKey));
-      final rotation = _PendingVaultRotation(
-        vaultId: access.identity.vaultId,
-        oldKey: oldKey,
-        newKey: newKey,
-        oldVersion: vault.keyEnvelopeVersion,
-        newVersion: vault.keyEnvelopeVersion + 1,
-        startedAt: _nowMillis(),
-      );
-      await _writePendingVaultRotation(rotation);
-      await _completeVaultRotation(
-        account: access.account,
-        identity: access.identity,
-        vault: vault,
-        rotation: rotation,
-      );
+      await _startAndCompleteVaultRotation(access);
     } on _SyncFailure catch (failure) {
       throw FirebaseSyncException(failure.message);
     } on SyncCryptoException catch (error) {
@@ -629,6 +598,50 @@ class FirebaseSyncEngine {
       final failure = _translateError(error);
       throw FirebaseSyncException(failure.message);
     }
+  }
+
+  Future<void> _startAndCompleteVaultRotation(_VaultAccess access) async {
+    final pending = await _readPendingVaultRotation();
+    if (pending != null) {
+      if (pending.vaultId == access.identity.vaultId) {
+        await _resumePendingVaultRotation(
+          account: access.account,
+          identity: access.identity,
+          pending: pending,
+        );
+        return;
+      }
+      await _storage.delete(key: _pendingVaultRotationKey);
+    }
+    final vault = await _remote.readVault(
+      access.account.uid,
+      access.identity.vaultId,
+    );
+    if (vault == null) {
+      throw const FirebaseSyncException(
+        'Chưa có vault trên Firestore để xoay khóa.',
+      );
+    }
+    final oldKey = access.vaultKey;
+    List<int> newKey;
+    do {
+      newKey = _randomBytes(32);
+    } while (_bytesEqual(newKey, oldKey));
+    final rotation = _PendingVaultRotation(
+      vaultId: access.identity.vaultId,
+      oldKey: oldKey,
+      newKey: newKey,
+      oldVersion: vault.keyEnvelopeVersion,
+      newVersion: vault.keyEnvelopeVersion + 1,
+      startedAt: _nowMillis(),
+    );
+    await _writePendingVaultRotation(rotation);
+    await _completeVaultRotation(
+      account: access.account,
+      identity: access.identity,
+      vault: vault,
+      rotation: rotation,
+    );
   }
 
   /// Khôi phục vault key trên thiết bị mới bằng khóa khôi phục, sau đó đăng
@@ -1005,44 +1018,79 @@ class FirebaseSyncEngine {
     return true;
   }
 
-  /// Thu hồi một thiết bị khác; bọc lại envelope cho các thiết bị còn lại.
+  /// Thu hồi một thiết bị khác và tự động xoay khóa vault ngay sau đó.
+  ///
+  /// Thiết bị bị thu hồi được đánh dấu `revokedAt` trước nên không nhận
+  /// envelope mới khi xoay khóa: nó chỉ còn khóa cũ và không giải mã được các
+  /// bản ghi mới. Khóa mới được mã hóa lại toàn bộ bản ghi và trạng thái xoay
+  /// khóa tạm được lưu để nếu mất mạng giữa chừng, lần đồng bộ sau tự hoàn tất.
   Future<void> revokeDevice(String deviceId) async {
-    final access = await _requireActiveVault();
-    if (deviceId == access.identity.deviceId) {
-      throw const FirebaseSyncException(
-        'Không thu hồi chính thiết bị đang dùng.',
+    if (!_config.isConfigured) {
+      throw const FirebaseSyncException('Bản dựng này chưa cấu hình Firebase.');
+    }
+    final account = await _auth.currentAccount();
+    if (account == null) {
+      throw const FirebaseSyncException('Chưa đăng nhập bằng Google.');
+    }
+    try {
+      final access = await _requireActiveVault();
+      if (deviceId == access.identity.deviceId) {
+        throw const FirebaseSyncException(
+          'Không thu hồi chính thiết bị đang dùng.',
+        );
+      }
+      final target = await _remote.readDevice(
+        access.account.uid,
+        access.identity.vaultId,
+        deviceId,
       );
+      if (target == null) {
+        throw const FirebaseSyncException(
+          'Không tìm thấy thiết bị trong vault.',
+        );
+      }
+      final pending = await _readPendingVaultRotation();
+      if (target.revokedAt != null) {
+        if (pending != null && pending.vaultId == access.identity.vaultId) {
+          await _startAndCompleteVaultRotation(access);
+        }
+        return;
+      }
+      final now = _nowMillis();
+      await _remote.writeDevice(
+        access.account.uid,
+        access.identity.vaultId,
+        SyncDeviceInfo(
+          deviceId: target.deviceId,
+          deviceName: target.deviceName,
+          identityPublicKey: target.identityPublicKey,
+          exchangePublicKey: target.exchangePublicKey,
+          createdAt: target.createdAt,
+          lastSeenAt: target.lastSeenAt,
+          revokedAt: now,
+          keyEnvelope: target.keyEnvelope,
+          keyEnvelopeWrappedBy: target.keyEnvelopeWrappedBy,
+        ),
+      );
+      try {
+        await _startAndCompleteVaultRotation(access);
+      } catch (_) {
+        throw const FirebaseSyncException(
+          'Đã thu hồi thiết bị nhưng chưa hoàn tất xoay khóa vault (mất mạng '
+          'giữa chừng). Dữ liệu trên máy vẫn giữ nguyên; lần đồng bộ sau sẽ '
+          'tự hoàn tất xoay khóa.',
+        );
+      }
+    } on FirebaseSyncException {
+      rethrow;
+    } on _SyncFailure catch (failure) {
+      throw FirebaseSyncException(failure.message);
+    } on SyncCryptoException catch (error) {
+      throw FirebaseSyncException(error.message);
+    } catch (error) {
+      final failure = _translateError(error);
+      throw FirebaseSyncException(failure.message);
     }
-    final target = await _remote.readDevice(
-      access.account.uid,
-      access.identity.vaultId,
-      deviceId,
-    );
-    if (target == null) {
-      throw const FirebaseSyncException('Không tìm thấy thiết bị trong vault.');
-    }
-    if (target.revokedAt != null) return;
-    final now = _nowMillis();
-    await _remote.writeDevice(
-      access.account.uid,
-      access.identity.vaultId,
-      SyncDeviceInfo(
-        deviceId: target.deviceId,
-        deviceName: target.deviceName,
-        identityPublicKey: target.identityPublicKey,
-        exchangePublicKey: target.exchangePublicKey,
-        createdAt: target.createdAt,
-        lastSeenAt: target.lastSeenAt,
-        revokedAt: now,
-        keyEnvelope: target.keyEnvelope,
-        keyEnvelopeWrappedBy: target.keyEnvelopeWrappedBy,
-      ),
-    );
-    await _rewrapActiveDevices(
-      account: access.account,
-      identity: access.identity,
-      vaultKey: access.vaultKey,
-    );
   }
 
   /// Xóa tài khoản: xóa dữ liệu Firestore theo UID, tài khoản Auth và dữ liệu
