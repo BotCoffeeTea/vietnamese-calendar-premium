@@ -130,3 +130,17 @@ Quy tắc hiển thị và ưu tiên (không cộng điểm):
   khí 2024 cho sai số một ngày.
 - Dữ liệu tín ngưỡng/ngày tốt xấu luôn là tham khảo, không phải tư vấn khoa học
   hay pháp lý.
+
+
+
+## Khác biệt đã ghi lại
+
+- Tên Trực thứ 10: kho dữ liệu và ứng dụng dùng “Thu” (chữ Hán 收) và ghi “Thâu”
+  là tên dị bản.
+- Golden test 1800–2199 phát hiện Calendar Engine có năm tháng nhuận sát tháng
+  11 bị `lunarToSolar` từ chối (ví dụ “năm 2034 không có tháng nhuận”) trong khi
+  `monthsInLunarYear` vẫn liệt kê tháng nhuận đó; test ghi lại các trường hợp
+  này (tối đa 2 tháng nhuận ở tháng 11/12) thay vì bỏ qua. Chưa sửa thuật toán
+  tháng nhuận trong bước này.
+- Tết Mậu Thân 1968: các nguồn ghi 29/1, 30/1 và 31/1/1968; golden test lưu cả
+  ba mốc và chỉ yêu cầu Calendar Engine chọn một trong các mốc đó.

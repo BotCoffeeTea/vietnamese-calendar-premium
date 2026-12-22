@@ -158,7 +158,11 @@ void main() {
       expect(almanac.truc.name, entry.name, reason: '$date');
       expect(almanac.truc.goodFor, entry.goodFor, reason: '$date');
       expect(almanac.truc.avoid, entry.avoid, reason: '$date');
-      expect(almanac.truc.isGood, entry.goodFor.isNotEmpty, reason: '$date');
+      expect(
+        almanac.truc.isGood,
+        const <int>{0, 2, 3, 4, 8, 10}.contains(index),
+        reason: '$date',
+      );
     }
     start = SolarDate(year: 2024, month: 1, day: 1);
     expect(start.year, 2024);

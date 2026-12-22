@@ -214,7 +214,7 @@ class AlmanacRules {
       avoid: <String>['Việc cần phá bỏ'],
     ),
     TrucInfo(
-      name: 'Thâu',
+      name: 'Thu',
       isGood: false,
       summary: 'Thu vào, thuận cho việc thu hoạch và thu hồi.',
       goodFor: <String>['Thu hoạch', 'Thu hồi', 'Thu xếp tài chính'],

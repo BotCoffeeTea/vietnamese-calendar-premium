@@ -2,7 +2,7 @@
 
 ## Thông tin đã triển khai
 
-- 12 Trực ngày: Kiến, Trừ, Mãn, Bình, Định, Chấp, Phá, Nguy, Thành, Thâu, Khai,
+- 12 Trực ngày: Kiến, Trừ, Mãn, Bình, Định, Chấp, Phá, Nguy, Thành, Thu, Khai,
   Bế. Trực được tính từ địa chi ngày so với địa chi tháng âm.
 - Phân loại ngày tốt/xấu theo Trực (tham khảo).
 - 6 giờ hoàng đạo theo bảng 12 giờ phụ thuộc địa chi ngày.
