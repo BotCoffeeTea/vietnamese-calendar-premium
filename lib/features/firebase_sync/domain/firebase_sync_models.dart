@@ -8,12 +8,21 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart' as crypto;
 
 const int firebaseSyncSchemaVersion = 1;
-const String firebaseSyncCryptoVersionAesGcm = 'aes-256-gcm-v1';
-const String firebaseSyncCryptoVersionXChaCha20 = 'xchacha20-poly1305-v1';
+const String firebaseSyncCryptoVersionAesGcmV1 = 'aes-256-gcm-v1';
+const String firebaseSyncCryptoVersionXChaCha20V1 = 'xchacha20-poly1305-v1';
+const String firebaseSyncCryptoVersionAesGcmV2 = 'aes-256-gcm-v2';
+const String firebaseSyncCryptoVersionXChaCha20V2 = 'xchacha20-poly1305-v2';
+
+/// Phiên bản mã hóa mặc định khi mã hóa bản ghi mới (AAD v2 ràng buộc metadata).
+const String firebaseSyncCryptoVersionAesGcm = firebaseSyncCryptoVersionAesGcmV2;
+const String firebaseSyncCryptoVersionXChaCha20 =
+    firebaseSyncCryptoVersionXChaCha20V2;
 const String firebaseSyncCryptoVersion = firebaseSyncCryptoVersionAesGcm;
 const List<String> firebaseSyncSupportedCryptoVersions = <String>[
-  firebaseSyncCryptoVersionAesGcm,
-  firebaseSyncCryptoVersionXChaCha20,
+  firebaseSyncCryptoVersionAesGcmV2,
+  firebaseSyncCryptoVersionXChaCha20V2,
+  firebaseSyncCryptoVersionAesGcmV1,
+  firebaseSyncCryptoVersionXChaCha20V1,
 ];
 const String firebaseVaultKeyAlgorithm = 'x25519-hkdf-sha256-aes-256-gcm-v1';
 

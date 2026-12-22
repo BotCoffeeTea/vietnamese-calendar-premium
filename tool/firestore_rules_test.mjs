@@ -1035,6 +1035,48 @@ test('nhiều vault dưới cùng UID: tạo, đổi tên, bản ghi riêng và 
   await assertSucceeds(getDoc(doc(db, vaultPath(ALICE, VAULT_ID))));
 });
 
+test('vault và record chấp nhận cryptoVersion v2 (AAD ràng buộc metadata)', async () => {
+  const db = dbFor(ALICE);
+  await assertSucceeds(
+    setDoc(
+      doc(db, vaultPath(ALICE, OTHER_VAULT_ID)),
+      validVault({ cryptoVersion: 'aes-256-gcm-v2' }),
+    ),
+  );
+  await assertFails(
+    setDoc(
+      doc(db, vaultPath(ALICE, OTHER_VAULT_ID)),
+      validVault({ cryptoVersion: 'aes-128-cbc-v2' }),
+    ),
+  );
+
+  await seedVaultAndDevice();
+  await assertSucceeds(
+    setDoc(
+      doc(db, recordPath(ALICE)),
+      validRecord({ cryptoVersion: 'aes-256-gcm-v2' }),
+    ),
+  );
+  await assertSucceeds(
+    setDoc(
+      doc(db, recordPath(ALICE, 'event_event-2')),
+      validRecord({
+        uuid: '00000000-0000-5000-8000-000000000002',
+        cryptoVersion: 'xchacha20-poly1305-v2',
+      }),
+    ),
+  );
+  await assertFails(
+    setDoc(
+      doc(db, recordPath(ALICE, 'event_event-3')),
+      validRecord({
+        uuid: '00000000-0000-5000-8000-000000000003',
+        cryptoVersion: 'aes-256-cbc-v2',
+      }),
+    ),
+  );
+});
+
 test('truy vấn tăng dần theo updatedAt đọc được bản ghi của mình, UID khác thì không', async () => {
   await seedVaultAndDevice();
   await seedAll([

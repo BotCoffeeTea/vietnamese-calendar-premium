@@ -1838,8 +1838,8 @@ class FirebaseSyncEngine {
           entityId: entityId,
           revision: revision,
           deviceId: identity.deviceId,
-          schemaVersion: firebaseSyncSchemaVersion,
-          cryptoVersion: firebaseSyncCryptoVersion,
+          schemaVersion: record.schemaVersion,
+          cryptoVersion: record.cryptoVersion,
           deletedAt: record.deletedAt,
           updatedAt: now,
           baseFields: fields,
@@ -2372,9 +2372,10 @@ class FirebaseSyncEngine {
           throw _SyncFailure(FirebaseSyncState.cryptoError, error.message);
         }
       }
-      if (alreadyRotated) {
-        // Đã được mã hóa bằng khóa mới từ lần chạy trước; chỉ bảo đảm lịch sử
-        // và bản ghi đồng bộ local khớp bản trên Firestore.
+      if (alreadyRotated &&
+          !SyncRecordCrypto.isLegacyCryptoVersion(record.cryptoVersion)) {
+        // Đã được mã hóa bằng khóa mới với AAD v2 từ lần chạy trước; chỉ bảo
+        // đảm lịch sử và bản ghi đồng bộ local khớp bản trên Firestore.
         await _rememberRotationHistory(
           vaultId: vaultId,
           recordId: recordId,

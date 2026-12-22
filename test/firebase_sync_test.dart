@@ -564,6 +564,31 @@ SyncPlainRecord eventPlain({String title = 'Giỗ bà'}) {
   );
 }
 
+SyncRemoteRecord _remoteWith(
+  SyncRemoteRecord base, {
+  String? recordId,
+  String? recordType,
+  int? revision,
+  int? schemaVersion,
+  String? cryptoVersion,
+  int? deletedAt,
+  bool overrideDeletedAt = false,
+}) {
+  return SyncRemoteRecord(
+    recordId: recordId ?? base.recordId,
+    recordType: recordType ?? base.recordType,
+    revision: revision ?? base.revision,
+    updatedAt: base.updatedAt,
+    deviceId: base.deviceId,
+    deletedAt: overrideDeletedAt ? deletedAt : base.deletedAt,
+    schemaVersion: schemaVersion ?? base.schemaVersion,
+    cryptoVersion: cryptoVersion ?? base.cryptoVersion,
+    ciphertext: base.ciphertext,
+    nonce: base.nonce,
+    uuid: base.uuid,
+  );
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(sqfliteFfiInit);
@@ -769,6 +794,203 @@ void main() {
       );
     },
   );
+
+  test(
+    'AAD v2 ràng buộc vaultId, recordType, recordId, schemaVersion, cryptoVersion, revision và deletedAt',
+    () async {
+      final key = List<int>.generate(32, (index) => index + 3);
+      final crypto = SyncRecordCrypto(vaultKeyBytes: key, random: Random(41));
+      final plain = eventPlain();
+      final record = await crypto.encryptRecord(
+        vaultId: 'vault-1',
+        record: plain,
+        revision: 2,
+        updatedAt: 1000,
+        deviceId: 'device-a',
+      );
+      expect(record.cryptoVersion, firebaseSyncCryptoVersionAesGcmV2);
+      expect(record.cryptoVersion, firebaseSyncCryptoVersion);
+      expect(
+        SyncRecordCrypto.isCurrentCryptoVersion(record.cryptoVersion),
+        isTrue,
+      );
+      expect(
+        SyncRecordCrypto.isLegacyCryptoVersion(record.cryptoVersion),
+        isFalse,
+      );
+      final decrypted = await crypto.decryptRecord(
+        vaultId: 'vault-1',
+        record: record,
+      );
+      expect(syncFieldsEqual(decrypted.fields, plain.fields), isTrue);
+
+      Future<void> rejected(SyncRemoteRecord tampered) async {
+        await expectLater(
+          crypto.decryptRecord(vaultId: 'vault-1', record: tampered),
+          throwsA(isA<SyncCryptoException>()),
+        );
+      }
+
+      await rejected(_remoteWith(record, revision: 3));
+      await rejected(
+        _remoteWith(record, recordType: SyncRecordTypes.note),
+      );
+      await rejected(
+        _remoteWith(
+          record,
+          recordId: SyncRecordTypes.recordIdFor(
+            SyncRecordTypes.event,
+            'event-2',
+          ),
+        ),
+      );
+      await rejected(_remoteWith(record, schemaVersion: 2));
+      await rejected(
+        _remoteWith(
+          record,
+          cryptoVersion: firebaseSyncCryptoVersionAesGcmV1,
+        ),
+      );
+      await rejected(
+        _remoteWith(record, deletedAt: 12345, overrideDeletedAt: true),
+      );
+      await expectLater(
+        crypto.decryptRecord(vaultId: 'vault-2', record: record),
+        throwsA(isA<SyncCryptoException>()),
+      );
+
+      final tombstonePlain = plain.withFields(<String, Object?>{
+        ...plain.fields,
+        'deleted_at': 12345,
+      });
+      final tombstone = await crypto.encryptRecord(
+        vaultId: 'vault-1',
+        record: tombstonePlain,
+        revision: 3,
+        updatedAt: 1100,
+        deviceId: 'device-a',
+      );
+      expect(tombstone.deletedAt, 12345);
+      expect(
+        syncFieldsEqual(
+          (await crypto.decryptRecord(vaultId: 'vault-1', record: tombstone))
+              .fields,
+          tombstonePlain.fields,
+        ),
+        isTrue,
+      );
+      await rejected(
+        _remoteWith(tombstone, deletedAt: 12346, overrideDeletedAt: true),
+      );
+      await rejected(
+        _remoteWith(tombstone, deletedAt: null, overrideDeletedAt: true),
+      );
+    },
+  );
+
+  test('bản ghi AAD v1 cũ vẫn đọc được, giữ tương thích dữ liệu cũ', () async {
+    final key = List<int>.generate(32, (index) => index + 5);
+    final plain = eventPlain();
+    final legacy = SyncRecordCrypto(
+      vaultKeyBytes: key,
+      random: Random(51),
+      cryptoVersion: firebaseSyncCryptoVersionAesGcmV1,
+    );
+    final record = await legacy.encryptRecord(
+      vaultId: 'vault-1',
+      record: plain,
+      revision: 2,
+      updatedAt: 1000,
+      deviceId: 'device-a',
+    );
+    expect(record.cryptoVersion, 'aes-256-gcm-v1');
+    expect(SyncRecordCrypto.isLegacyCryptoVersion(record.cryptoVersion), isTrue);
+    final current = SyncRecordCrypto(vaultKeyBytes: key, random: Random(52));
+    final decrypted = await current.decryptRecord(
+      vaultId: 'vault-1',
+      record: record,
+    );
+    expect(syncFieldsEqual(decrypted.fields, plain.fields), isTrue);
+    await expectLater(
+      current.decryptRecord(vaultId: 'vault-khac', record: record),
+      throwsA(isA<SyncCryptoException>()),
+    );
+    await expectLater(
+      current.decryptRecord(
+        vaultId: 'vault-1',
+        record: _remoteWith(
+          record,
+          recordId: SyncRecordTypes.recordIdFor(
+            SyncRecordTypes.event,
+            'event-2',
+          ),
+        ),
+      ),
+      throwsA(isA<SyncCryptoException>()),
+    );
+    // Bản ghi AAD v1 chưa ràng buộc revision; lần cập nhật/xoay khóa sau sẽ
+    // mã hóa lại bằng AAD v2 (ràng buộc revision và mọi metadata khác).
+    final bumped = await current.decryptRecord(
+      vaultId: 'vault-1',
+      record: _remoteWith(record, revision: 9),
+    );
+    expect(syncFieldsEqual(bumped.fields, plain.fields), isTrue);
+
+    final legacyX = SyncRecordCrypto(
+      vaultKeyBytes: key,
+      random: Random(53),
+      cryptoVersion: firebaseSyncCryptoVersionXChaCha20V1,
+    );
+    final xRecord = await legacyX.encryptRecord(
+      vaultId: 'vault-1',
+      record: plain,
+      revision: 1,
+      updatedAt: 1000,
+      deviceId: 'device-a',
+    );
+    expect(xRecord.cryptoVersion, 'xchacha20-poly1305-v1');
+    expect(base64.decode(xRecord.nonce).length, 24);
+    expect(
+      syncFieldsEqual(
+        (await current.decryptRecord(vaultId: 'vault-1', record: xRecord))
+            .fields,
+        plain.fields,
+      ),
+      isTrue,
+    );
+
+    final tombstonePlain = plain.withFields(<String, Object?>{
+      ...plain.fields,
+      'deleted_at': 777,
+    });
+    final legacyTombstone = await legacy.encryptRecord(
+      vaultId: 'vault-1',
+      record: tombstonePlain,
+      revision: 2,
+      updatedAt: 1000,
+      deviceId: 'device-a',
+    );
+    expect(legacyTombstone.deletedAt, 777);
+    expect(
+      (await current.decryptRecord(
+        vaultId: 'vault-1',
+        record: legacyTombstone,
+      ))
+          .fields['deleted_at'],
+      777,
+    );
+    await expectLater(
+      current.decryptRecord(
+        vaultId: 'vault-1',
+        record: _remoteWith(
+          legacyTombstone,
+          deletedAt: 778,
+          overrideDeletedAt: true,
+        ),
+      ),
+      throwsA(isA<SyncCryptoException>()),
+    );
+  });
 
   test('bọc khóa vault bằng X25519 + HKDF + AES-GCM', () async {
     final codec = VaultKeyEnvelopeCodec(random: Random(3));
@@ -1168,6 +1390,22 @@ void main() {
         SyncRecordTypes.event,
         _eventId,
       );
+      final vaultId = (await b.storage.read(key: 'sync_vault_id'))!;
+      final mergedBucket = remote.records[remote.vaultKey(_uid, vaultId)]!;
+      final mergedCrypto = SyncRecordCrypto(
+        vaultKeyBytes: base64.decode(
+          (await b.storage.read(key: 'sync_vault_key'))!,
+        ),
+      );
+      expect(mergedBucket[recordId]!.cryptoVersion, firebaseSyncCryptoVersion);
+      expect(
+        (await mergedCrypto.decryptRecord(
+          vaultId: vaultId,
+          record: mergedBucket[recordId]!,
+        ))
+            .fields['title'],
+        winnerTitle,
+      );
       final conflicts = await b.engine.conflicts();
       expect(conflicts, isNotEmpty);
       expect(conflicts.first.recordId, recordId);
@@ -1181,6 +1419,16 @@ void main() {
       );
       await b.engine.restoreHistory(localVersion.id);
       expect((await b.events.getAll()).first.title, 'Sửa trên B');
+      expect((await b.engine.sync()).state, FirebaseSyncState.synced);
+      expect(mergedBucket[recordId]!.cryptoVersion, firebaseSyncCryptoVersion);
+      expect(
+        (await mergedCrypto.decryptRecord(
+          vaultId: vaultId,
+          record: mergedBucket[recordId]!,
+        ))
+            .fields['title'],
+        'Sửa trên B',
+      );
 
       await a.close();
       await b.close();
@@ -1344,6 +1592,25 @@ void main() {
     final bucket = remote.records[remote.vaultKey(_uid, vaultId)]!;
     expect(bucket.length, 5);
     expect(bucket.values.every((record) => record.deletedAt == null), isTrue);
+    // Bản sao lưu/khôi phục rồi đồng bộ lại đều mã hóa bằng AAD v2.
+    expect(
+      bucket.values.every(
+        (record) => record.cryptoVersion == firebaseSyncCryptoVersion,
+      ),
+      isTrue,
+    );
+    final importedCrypto = SyncRecordCrypto(
+      vaultKeyBytes: base64.decode(
+        (await a.storage.read(key: 'sync_vault_key'))!,
+      ),
+    );
+    for (final record in bucket.values) {
+      final plain = await importedCrypto.decryptRecord(
+        vaultId: vaultId,
+        record: record,
+      );
+      expect(plain.recordId, record.recordId);
+    }
 
     final emptySource = _FakeLegacySource();
     final emptyImporter = LegacyCloudflareVaultImporter(
@@ -2041,6 +2308,7 @@ void main() {
         expect(after.deletedAt, before.deletedAt);
         expect(after.tombstone, before.tombstone);
         expect(after.ciphertext, isNot(before.ciphertext));
+        expect(after.cryptoVersion, firebaseSyncCryptoVersion);
         final plain = await newCrypto.decryptRecord(
           vaultId: vaultId,
           record: after,
@@ -2116,6 +2384,7 @@ void main() {
       expect((await a.engine.sync()).state, FirebaseSyncState.synced);
       final restoredRemote = remote.records[vaultKey]![eventRecordId]!;
       expect(restoredRemote.revision, greaterThan(eventBeforeRevision + 1));
+      expect(restoredRemote.cryptoVersion, firebaseSyncCryptoVersion);
       final restoredPlain = await newCrypto.decryptRecord(
         vaultId: vaultId,
         record: restoredRemote,
@@ -2125,6 +2394,73 @@ void main() {
       await a.close();
       await b.close();
       await c.close();
+    },
+  );
+
+  test(
+    'xoay khóa vault mã hóa lại bản ghi AAD v1 cũ sang AAD v2',
+    () async {
+      final remote = _FakeSyncRemote();
+      final a = await createDevice(remote, uid: _uid);
+      await a.events.save(buildEvent(title: 'Bản ghi cũ'));
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      final vaultId = (await a.storage.read(key: 'sync_vault_id'))!;
+      final oldKeyBase64 = (await a.storage.read(key: 'sync_vault_key'))!;
+      final oldKey = base64.decode(oldKeyBase64);
+      final bucket = remote.records[remote.vaultKey(_uid, vaultId)]!;
+      final recordId = SyncRecordTypes.recordIdFor(
+        SyncRecordTypes.event,
+        _eventId,
+      );
+      final current = SyncRecordCrypto(vaultKeyBytes: oldKey);
+      final before = bucket[recordId]!;
+      expect(before.cryptoVersion, firebaseSyncCryptoVersion);
+      final plain = await current.decryptRecord(
+        vaultId: vaultId,
+        record: before,
+      );
+      // Mô phỏng bản ghi cũ trước khi nâng AAD: mã hóa bằng v1, cùng khóa.
+      final legacy = SyncRecordCrypto(
+        vaultKeyBytes: oldKey,
+        random: Random(62),
+        cryptoVersion: firebaseSyncCryptoVersionAesGcmV1,
+      );
+      bucket[recordId] = await legacy.encryptRecord(
+        vaultId: vaultId,
+        record: plain,
+        revision: before.revision,
+        updatedAt: before.updatedAt,
+        deviceId: before.deviceId,
+      );
+      expect(bucket[recordId]!.cryptoVersion, 'aes-256-gcm-v1');
+
+      await a.engine.rotateVaultKey();
+
+      final newKeyBase64 = (await a.storage.read(key: 'sync_vault_key'))!;
+      expect(newKeyBase64, isNot(oldKeyBase64));
+      final newKey = base64.decode(newKeyBase64);
+      final newCrypto = SyncRecordCrypto(vaultKeyBytes: newKey);
+      final oldCrypto = SyncRecordCrypto(vaultKeyBytes: oldKey);
+      final rotated = bucket[recordId]!;
+      expect(rotated.cryptoVersion, firebaseSyncCryptoVersion);
+      expect(rotated.revision, before.revision + 1);
+      final rotatedPlain = await newCrypto.decryptRecord(
+        vaultId: vaultId,
+        record: rotated,
+      );
+      expect(rotatedPlain.fields['title'], 'Bản ghi cũ');
+      await expectLater(
+        oldCrypto.decryptRecord(vaultId: vaultId, record: rotated),
+        throwsA(isA<SyncCryptoException>()),
+      );
+      await expectLater(
+        newCrypto.decryptRecord(
+          vaultId: vaultId,
+          record: _remoteWith(rotated, revision: rotated.revision + 1),
+        ),
+        throwsA(isA<SyncCryptoException>()),
+      );
+      await a.close();
     },
   );
 
