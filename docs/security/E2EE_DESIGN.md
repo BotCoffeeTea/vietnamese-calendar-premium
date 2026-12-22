@@ -21,10 +21,10 @@ thật, chưa có kiểm thử xâm nhập độc lập.
 | --- | --- | --- |
 | Vault key (256-bit) | Secure Storage (`sync_vault_key`) | Dùng chung với SyncService Cloudflare để giữ nguyên vault khi chuyển đổi |
 | Vault ID | Secure Storage (`sync_vault_id`) | 128-bit ngẫu nhiên |
-| Device key (Ed25519 + X25519) | Secure Storage (`sync_identity_seed`, `sync_exchange_seed`) | Cùng khóa với Cloudflare cũ |
+| Device key (Ed25519 + X25519) | Secure Storage (`sync_identity_seed`, `sync_exchange_seed`) | Cùng khóa với Cloudflare cũ; khóa Ed25519 ký challenge duyệt thiết bị mới |
 | Device ID | `sha256(identity public key)` lấy 16 byte đầu | Không được dùng làm bằng chứng xác thực |
-| Key envelope | Firestore `vaults/{vaultId}.encryptedKeyEnvelope` | Bọc vault key cho thiết bị, không chứa plaintext |
-| Recovery key | **Chưa triển khai** (bước roadmap kế tiếp) | Chưa có luồng hiển thị/khôi phục |
+| Key envelope | Firestore `vaults/{vaultId}.encryptedKeyEnvelope` + `devices/{deviceId}.encryptedKeyEnvelope` | Bọc vault key cho từng thiết bị, không chứa plaintext; có thể được thiết bị khác bọc lại (`keyEnvelopeWrappedBy`) |
+| Recovery key | **Không lưu plaintext**; envelope trên `vaults/{vaultId}.recoveryKeyEnvelope` | Khóa 160-bit CSPRNG, hiển thị một lần, có xác nhận đã lưu; bọc vault key bằng HKDF-SHA-256 + AES-256-GCM; đổi khóa thì tạo envelope mới |
 
 Không dẫn xuất khóa từ Gmail, Firebase UID hay access token Google.
 
@@ -49,8 +49,36 @@ Không dẫn xuất khóa từ Gmail, Firebase UID hay access token Google.
 - Khóa bọc = HKDF-SHA-256(shared, info `lichviet-firebase-key-v1|<vaultId>|<deviceId>`).
 - Envelope: `{algorithm, nonce, ciphertext, mac}`; Firestore chỉ thấy envelope.
 - Thiết bị tạo vault tự bọc khóa cho mình (`keyEnvelopeWrappedBy = deviceId`).
-- Khi đồng bộ, nếu envelope tự bọc tồn tại, thiết bị giải bọc và so với khóa
-  local; không khớp → trạng thái “Lỗi mã hóa/giải mã”.
+- Khi đồng bộ, nếu envelope tồn tại, thiết bị giải bọc bằng khóa của thiết bị
+  đã bọc (`keyEnvelopeWrappedBy`) và so với khóa local; không khớp → trạng thái
+  “Lỗi mã hóa/giải mã”.
+- Đổi khóa khôi phục hoặc thu hồi thiết bị: thiết bị đang dùng bọc lại envelope
+  cho mọi thiết bị còn hoạt động (kể cả envelope tự bọc của mình).
+
+## Khóa khôi phục và thêm thiết bị mới
+
+- Khóa khôi phục 160-bit sinh từ CSPRNG (`Random.secure()`), hiển thị một lần
+  dưới dạng nhóm ký tự; người dùng phải xác nhận đã lưu. Plaintext không gửi
+  lên Firestore; Firestore chỉ có `recoveryKeyEnvelope` (HKDF-SHA-256 +
+  AES-256-GCM của vault key).
+- Thêm thiết bị mới bằng khóa khôi phục: thiết bị mới tìm vault theo UID, giải
+  bọc vault key, tự sinh khóa riêng mới và ghi tài liệu thiết bị của mình; không
+  cần thiết bị cũ online.
+- Thêm thiết bị mới bằng mã liên kết: mã 8 ký tự base32 CSPRNG, hạn 10 phút,
+  tối đa 5 lượt thử; Firestore chỉ lưu băm `codeHash` cùng `linkId`. Thiết bị
+  mới gửi public key + challenge; thiết bị cũ ký challenge bằng khóa riêng
+  Ed25519, bọc vault key cho public key của thiết bị mới và ghi `approverDeviceId`,
+  `signature`, `encryptedKeyEnvelope`. Thiết bị mới kiểm tra chữ ký bằng public
+  key của thiết bị cũ (chưa bị thu hồi), giải bọc khóa rồi mới đăng ký; `deviceId`
+  một mình không được dùng làm bằng chứng xác thực.
+- Thiết bị bị thu hồi (`revokedAt`): không đồng bộ được nữa (kể cả offline rồi
+  online lại); nếu thiếu tài liệu thiết bị mà local còn trạng thái đồng bộ thì
+  không tự đăng ký lại, phải xác minh mới bằng khóa khôi phục hoặc mã liên kết.
+- Xóa tài khoản: xóa dữ liệu Firestore theo Firebase UID (vault, thiết bị, bản
+  ghi, metadata, liên kết), xóa tài khoản Firebase Auth (có thể cần đăng nhập
+  gần đây), xóa dữ liệu đồng bộ local; dữ liệu ứng dụng trên máy vẫn còn.
+- Cảnh báo rõ: mất hết thiết bị và khóa khôi phục thì dữ liệu E2EE có thể không
+  phục hồi được.
 
 ## Firebase Emulator
 
@@ -70,21 +98,20 @@ Không dẫn xuất khóa từ Gmail, Firebase UID hay access token Google.
 
 ## Giới hạn đã biết
 
-- **Chưa có chứng minh sở hữu khóa riêng**: Firestore tin `uid` do Firebase
-  Auth cấp; bất kỳ ai đăng nhập được vào cùng tài khoản Google đều đọc/ghi được
-  tài liệu của UID (dữ liệu vẫn là bản mã).
-- **Khóa khôi phục/đăng ký thiết bị mới chưa có**: thiết bị cài lại trên cùng
-  tài khoản nhưng không có Secure Storage cũ sẽ thấy “Vault đã có trên Firestore
-  nhưng thiết bị này chưa có khóa vault” cho tới khi có luồng khóa khôi phục.
-- **Chưa có thu hồi từ UI**: `SyncEngine` tôn trọng `revokedAt` của tài liệu
-  thiết bị, nhưng chưa có nút thu hồi thiết bị khác; thiết bị tự ghi lại
-  `lastSeenAt` và `revokedAt: null` khi đồng bộ nên cơ chế thu hồi hoàn chỉnh
-  thuộc bước tiếp theo.
-- **Chưa xoay khóa vault** và chưa tái bọc envelope khi đổi khóa.
+- **Chưa có kiểm tra chữ ký phía máy chủ**: chữ ký Ed25519 của duyệt thiết bị
+  mới được kiểm tra trên thiết bị mới; Firestore vẫn tin Firebase Auth UID;
+  Security Rules/App Check thuộc bước roadmap kế tiếp.
+- **Chưa xoay khóa vault** (chỉ xoay khóa khôi phục và bọc lại envelope); thiết
+  bị bị thu hồi vẫn giữ khóa vault đã có trước đó, bị chặn đồng bộ bởi
+  `revokedAt` do client kiểm tra; chưa có server code cưỡng chế.
+- **Thiết bị bị thu hồi chưa được xóa khỏi danh sách**; chỉ đánh dấu
+  `revokedAt`, vẫn hiển thị trong danh sách thiết bị.
 - **Chống rollback**: nếu `revision` trên Firestore nhỏ hơn `base` local,
   engine giữ dữ liệu local và đẩy lên revision mới; chưa có minh chứng chống
   sửa máy chủ.
-- Chữ ký Ed25519 chưa được kiểm tra phía máy chủ (Firestore không có server
-  code của ứng dụng trong bước này).
+- **Xóa tài khoản Firebase Auth** có thể yêu cầu đăng nhập lại gần đây; dữ liệu
+  Firestore theo UID và dữ liệu đồng bộ local được xóa trước, dữ liệu ứng dụng
+  trên máy vẫn giữ.
 - Metadata Firestore vẫn lộ: UID, vaultId, deviceId, recordId (chứa UUID thực
-  thể), thời gian, revision, kích thước bản mã.
+  thể), linkId, codeHash, public key thiết bị, thời gian, revision, kích thước
+  bản mã.

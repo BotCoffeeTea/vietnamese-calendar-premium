@@ -34,6 +34,15 @@ Các tình huống đã có bằng chứng trong CI:
 12. Mã hóa XChaCha20-Poly1305; UUID/tombstone của bản ghi.
 13. Nhắc việc được mã hóa, đồng bộ hai chiều và xóa lan tombstone.
 14. Cấu hình Firebase Emulator (project demo, host/port).
+15. Khóa khôi phục hiển thị một lần, không plaintext, khôi phục thực tế trên
+    thiết bị mới rồi đồng bộ được dữ liệu.
+16. Mã liên kết một lần: giới hạn lượt thử, hạn ngắn, thiết bị cũ ký challenge
+    Ed25519, sửa challenge làm chữ ký sai, `deviceId` không đủ xác thực.
+17. Thu hồi thiết bị: chặn đồng bộ sau offline rồi online, bọc lại envelope,
+    thiết bị còn lại vẫn đồng bộ, không tự đăng ký lại khi thiếu tài liệu thiết
+    bị.
+18. Xóa tài khoản: xóa Firestore theo UID và dữ liệu đồng bộ local, giữ dữ liệu
+    ứng dụng trên máy.
 
 Ngoài ra workflow `firebase-emulator.yml` chạy smoke test với Firebase Emulator
 thật (Auth + Firestore): tạo tài khoản, đăng nhập lại kiểm tra UID ổn định,
@@ -48,9 +57,10 @@ Các tình huống bắt buộc theo đặc tả nhưng chưa có bằng chứng
   tài khoản bị vô hiệu hóa; mất mạng khi đang đăng nhập.
 - Hai thiết bị Android/iOS thật dùng cùng Firebase UID, đồng bộ hai chiều.
 - Cả hai thiết bị offline rồi online lại; một thiết bị offline, một online.
-- Cài lại ứng dụng; phục hồi bằng khóa khôi phục/chuyển khóa thiết bị (chưa có
-  luồng khóa khôi phục trong bước này).
-- Thu hồi thiết bị khác từ giao diện (chưa có trong bước này).
+- Cài lại ứng dụng; phục hồi bằng khóa khôi phục/chuyển khóa thiết bị trên
+  thiết bị thật (đã có test đơn vị với Firestore giả; chưa chạy trên thiết bị).
+- Thu hồi thiết bị khác từ giao diện trên thiết bị thật (đã có test đơn vị).
+- Xóa tài khoản Firebase Auth thật và kiểm tra dữ liệu Firestore bị xóa theo UID.
 - Firebase tạm ngừng/vượt hạn mức trên project thật.
 - Kích thước payload lớn, ghi đồng thời từ hai thiết bị.
 

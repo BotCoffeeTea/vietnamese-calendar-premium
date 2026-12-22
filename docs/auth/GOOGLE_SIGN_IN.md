@@ -2,8 +2,9 @@
 
 Trạng thái: mã nguồn + test với cổng đăng nhập giả; đã có chế độ Firebase
 Emulator cho Auth/Firestore (smoke test tạo/đăng nhập lại và kiểm tra UID ổn
-định), nhưng chưa cấu hình OAuth client thật cho Android/iOS và chưa kiểm thử
-hộp thoại Google trên thiết bị.
+định) và màn hình tài khoản quản lý thiết bị/khóa khôi phục/thu hồi/xóa tài
+khoản; chưa cấu hình OAuth client thật cho Android/iOS và chưa kiểm thử hộp
+thoại Google trên thiết bị.
 
 ## Nguyên tắc
 
@@ -47,6 +48,19 @@ bị thật. Hộp thoại Google Sign-In thật vẫn cần OAuth client Androi
 Không commit `google-services.json`, `GoogleService-Info.plist` hay
 `firebase_config.json` (đã có trong `.gitignore`). Cấu hình client Firebase
 không phải khóa bí mật và không thay thế Security Rules.
+
+## Tài khoản, thiết bị và xóa tài khoản
+
+- Màn hình “Cài đặt → Đồng bộ Firebase (Google)” hiển thị tài khoản Google hiện
+  tại, trạng thái/thời điểm đồng bộ, danh sách thiết bị đã liên kết (tên, public
+  key, thời điểm, đã thu hồi hay chưa), khóa khôi phục, thêm thiết bị mới bằng
+  khóa khôi phục hoặc mã liên kết một lần, sao lưu/phục hồi, đăng xuất và xóa
+  tài khoản cùng dữ liệu đồng bộ.
+- Xóa tài khoản: xóa dữ liệu Firestore theo Firebase UID, gọi
+  `FirebaseAuth.currentUser.delete()` rồi xóa dữ liệu đồng bộ cục bộ; dữ liệu ứng
+  dụng trên máy vẫn còn. `User.delete()` có thể yêu cầu đăng nhập lại gần đây;
+  khi đó ứng dụng báo lỗi xác thực và dữ liệu Firestore đã xóa theo UID.
+- Đăng xuất không xóa dữ liệu trên máy.
 
 ## Lưu ý về App Store (iOS)
 

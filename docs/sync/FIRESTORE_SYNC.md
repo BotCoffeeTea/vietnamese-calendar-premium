@@ -1,8 +1,9 @@
 # Đồng bộ Firestore E2EE
 
-Trạng thái: Sync Engine + 13 test với Firestore giả + smoke test Firebase
-Emulator qua workflow `firebase-emulator.yml`; chưa deploy Firestore thật và
-chưa kiểm thử hai thiết bị Android/iOS thật.
+Trạng thái: Sync Engine + 17 test với Firestore giả + smoke test Firebase
+Emulator qua workflow `firebase-emulator.yml` + quản lý thiết bị, khóa khôi phục,
+mã liên kết, thu hồi và xóa tài khoản; chưa deploy Firestore thật và chưa kiểm
+thử hai thiết bị Android/iOS thật.
 
 ## Mô hình Firestore
 
@@ -10,7 +11,8 @@ chưa kiểm thử hai thiết bị Android/iOS thật.
 users/{uid}
 users/{uid}/vaults/{vaultId}
     schemaVersion, cryptoVersion, encryptedKeyEnvelope, keyEnvelopeVersion,
-    createdAt, updatedAt, createdByDeviceId
+    createdAt, updatedAt, createdByDeviceId,
+    recoveryKeyEnvelope, recoveryKeyVersion, recoveryKeyUpdatedAt
 users/{uid}/vaults/{vaultId}/devices/{deviceId}
     deviceId, deviceName, identityPublicKey, exchangePublicKey,
     createdAt, lastSeenAt, revokedAt, encryptedKeyEnvelope, keyEnvelopeWrappedBy
@@ -19,6 +21,11 @@ users/{uid}/vaults/{vaultId}/records/{recordId}
     revision, updatedAt, deletedAt, tombstone, deviceId
 users/{uid}/vaults/{vaultId}/syncMetadata/{deviceId}
     lastRevision, schemaVersion, updatedAt
+users/{uid}/vaults/{vaultId}/links/{linkId}
+    linkId, codeHash, createdByDeviceId, createdAt, expiresAt, attemptsLeft,
+    joinerDeviceId, joinerDeviceName, joinerIdentityPublicKey,
+    joinerExchangePublicKey, challenge, approverDeviceId, signature,
+    encryptedKeyEnvelope, approvedAt, usedAt
 ```
 
 - `uid` là Firebase UID, không phải Gmail.
@@ -79,6 +86,46 @@ văn khấn mặc định).
   trạng thái “Lỗi mã hóa/giải mã” kèm hướng dẫn mở khóa bằng khóa khôi phục
   (luồng khóa khôi phục/liên kết thiết bị thuộc bước roadmap kế tiếp).
 
+## Quản lý thiết bị, khóa khôi phục, thêm thiết bị mới và thu hồi
+
+Màn hình tài khoản (`FirebaseSyncScreen`) hiển thị tài khoản Google hiện tại
+(UID/email), trạng thái và thời điểm đồng bộ gần nhất, danh sách thiết bị đã
+liên kết (tên, public key Ed25519/X25519, thời điểm tạo/hoạt động, đã thu hồi
+hay chưa), khóa khôi phục, mã liên kết, sao lưu/phục hồi (mở `BackupScreen`),
+đăng xuất và xóa tài khoản cùng dữ liệu đồng bộ.
+
+- **Khóa khôi phục**: sinh ngẫu nhiên 160-bit từ CSPRNG, hiển thị một lần trong
+  hộp thoại bắt buộc xác nhận đã lưu, không gửi plaintext lên Firestore. Vault
+  chỉ lưu `recoveryKeyEnvelope` (HKDF-SHA-256 + AES-256-GCM của vault key),
+  `recoveryKeyVersion`, `recoveryKeyUpdatedAt`.
+- **Đổi khóa khôi phục**: tạo khóa mới, ghi envelope mới, tăng
+  `recoveryKeyVersion`, rồi bọc lại encrypted key envelope cho mọi thiết bị còn
+  hoạt động.
+- **Thêm thiết bị mới bằng khóa khôi phục**: thiết bị mới (cùng Firebase UID)
+  tìm vault theo UID, giải bọc vault key bằng khóa khôi phục, tự sinh khóa riêng
+  mới và ghi tài liệu thiết bị của mình; không phụ thuộc deviceId cũ.
+- **Mã liên kết một lần**: thiết bị cũ tạo mã 8 ký tự base32 từ CSPRNG, hạn 10
+  phút, `attemptsLeft = 5`; Firestore chỉ lưu `codeHash` và `linkId`, không lưu
+  plaintext mã. Thiết bị mới nhập mã → ghi public key/challenge vào link; thiết
+  bị cũ ký challenge bằng khóa riêng Ed25519, bọc vault key cho public key trao
+  đổi của thiết bị mới và ghi `approverDeviceId`, `signature`,
+  `encryptedKeyEnvelope`, `approvedAt`. Thiết bị mới kiểm tra chữ ký bằng public
+  key của thiết bị cũ (chưa bị thu hồi), giải bọc khóa, đăng ký thiết bị và đánh
+  dấu `usedAt`; `deviceId` một mình không đủ xác thực.
+- **Thu hồi thiết bị**: đánh dấu `revokedAt` trên thiết bị khác, bọc lại envelope
+  cho các thiết bị còn lại. Thiết bị bị thu hồi nhận `permissionError` khi đồng
+  bộ (kể cả sau khi offline rồi online lại); nếu thiếu tài liệu thiết bị mà local
+  còn trạng thái đồng bộ thì không tự đăng ký lại, phải xác minh mới bằng khóa
+  khôi phục hoặc mã liên kết.
+- **Đổi khóa khôi phục / thu hồi** dùng lại envelope có thể được thiết bị khác
+  bọc (`keyEnvelopeWrappedBy`); khi đồng bộ, thiết bị giải bọc bằng public key
+  của thiết bị đã bọc để kiểm tra khóa vault local.
+- **Xóa tài khoản**: xóa dữ liệu Firestore theo Firebase UID (vault, thiết bị,
+  bản ghi, syncMetadata, links), xóa tài khoản Firebase Auth (có thể cần đăng
+  nhập gần đây), xóa dữ liệu đồng bộ local; dữ liệu ứng dụng trên máy vẫn còn.
+- Cảnh báo rõ trên màn hình: mất hết thiết bị đã liên kết và mất khóa khôi phục
+  thì dữ liệu E2EE có thể không phục hồi được.
+
 ## Trạng thái đồng bộ
 
 `notConfigured`, `notSignedIn`, `signedIn`, `connecting`, `syncing`, `synced`,
@@ -131,4 +178,13 @@ văn khấn mặc định).
 - xung đột cùng trường: lịch sử, quy tắc cố định, khôi phục phiên bản;
 - gửi lại không lặp, tombstone được giữ;
 - nhập vault Cloudflare cũ;
-- cấu hình Firebase Emulator (project demo, host/port, `useEmulator`).
+- cấu hình Firebase Emulator (project demo, host/port, `useEmulator`);
+- khóa khôi phục: hiển thị một lần, không plaintext trên Firestore, sai khóa bị
+  từ chối, khôi phục thực tế trên thiết bị mới và kéo được dữ liệu;
+- mã liên kết: giới hạn lượt thử, hạn ngắn, thiết bị cũ ký challenge Ed25519,
+  sửa challenge làm chữ ký sai, `deviceId` không đủ xác thực;
+- thu hồi thiết bị: chặn đồng bộ sau offline rồi online, bọc lại envelope cho
+  thiết bị còn lại, thiết bị còn lại vẫn đồng bộ, không tự đăng ký lại khi thiếu
+  tài liệu thiết bị mà còn trạng thái local;
+- xóa tài khoản: xóa Firestore theo UID và dữ liệu đồng bộ local, giữ dữ liệu ứng
+  dụng trên máy.

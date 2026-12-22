@@ -25,6 +25,13 @@
   chỉ nằm trong encrypted key envelope, mỗi record có UUID/revision/deviceId/
   tombstone/schemaVersion; có hợp nhất xung đột và lịch sử khôi phục; nhập được
   vault Cloudflare cũ; có smoke test Firebase Emulator (Auth + Firestore).
+- Quản lý thiết bị & khóa khôi phục: màn hình tài khoản hiển thị tài khoản
+  Google, trạng thái/thời điểm đồng bộ, danh sách thiết bị (tên, public key,
+  thời điểm, đã thu hồi), khóa khôi phục hiển thị một lần có xác nhận đã lưu,
+  thêm thiết bị mới bằng khóa khôi phục hoặc mã liên kết một lần (CSPRNG, hạn
+  10 phút, tối đa 5 lượt thử, thiết bị cũ ký challenge Ed25519), thu hồi thiết
+  bị và bọc lại envelope, sao lưu/phục hồi, đăng xuất, xóa tài khoản cùng dữ
+  liệu Firestore theo UID.
 - Material 3, sáng/tối, bảng màu xanh ngọc – trắng ngà – champagne.
 
 ## Giới hạn
@@ -37,8 +44,11 @@
   cho bản phát hành; đã có chế độ/smoke test Firebase Emulator (Auth +
   Firestore), nhưng chưa deploy Firestore thật, chưa kiểm thử hộp thoại Google
   đăng nhập thật và chưa chạy đồng bộ trên hai thiết bị Android/iOS thật.
-- Chưa có khóa khôi phục/liên kết thiết bị mới trong đồng bộ Firebase, chưa có
-  Firestore Security Rules/App Check.
+- Chưa có Firestore Security Rules/App Check cưỡng chế phía máy chủ; phục hồi
+  bằng khóa khôi phục, thu hồi thiết bị, mã liên kết và xóa tài khoản mới có
+  test đơn vị với Firestore giả/Firebase Emulator, chưa chạy trên thiết bị thật;
+  chưa xoay khóa vault (thiết bị bị thu hồi vẫn giữ khóa cũ nhưng bị chặn đồng
+  bộ bởi `revokedAt`).
 - Chữ ký Ed25519 được lưu nhưng Worker hiện xác thực bằng bearer token.
 - iOS build trong CI là bản không mã hóa ký (chưa có certificate/provisioning).
 - Integration test cần thiết bị/emulator; CI chạy unit/widget tests trên Linux.

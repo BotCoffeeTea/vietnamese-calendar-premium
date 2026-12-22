@@ -1,9 +1,10 @@
 # Kiến trúc Firebase
 
 Trạng thái: đã triển khai mã nguồn + test đơn vị với Firestore giả + cấu
-hình/smoke test Firebase Emulator (workflow `firebase-emulator.yml`); chưa
-deploy project Firebase thật, chưa chạy với cấu hình Firebase thật và chưa
-kiểm thử hộp thoại Google Sign-In trên thiết bị Android/iOS.
+hình/smoke test Firebase Emulator (workflow `firebase-emulator.yml`) + quản lý
+thiết bị, khóa khôi phục, mã liên kết, thu hồi và xóa tài khoản; chưa deploy
+project Firebase thật, chưa chạy với cấu hình Firebase thật và chưa kiểm thử
+hộp thoại Google Sign-In trên thiết bị Android/iOS.
 
 ## Sơ đồ
 
@@ -42,7 +43,8 @@ kiểm thử hộp thoại Google Sign-In trên thiết bị Android/iOS.
 | Thành phần | Tệp | Vai trò |
 | --- | --- | --- |
 | Mô hình dữ liệu | `domain/firebase_sync_models.dart` | Bản ghi plaintext/bản mã, vault, thiết bị, trạng thái, lịch sử, xung đột |
-| Mã hóa bản ghi | `domain/record_crypto.dart` | AES-256-GCM hoặc XChaCha20-Poly1305 theo bản ghi; bọc khóa vault bằng X25519 + HKDF-SHA-256 |
+| Mã hóa/khóa khôi phục | `domain/record_crypto.dart`, `domain/recovery_key.dart` | AES-256-GCM hoặc XChaCha20-Poly1305 theo bản ghi; bọc khóa vault bằng X25519 + HKDF-SHA-256; envelope khóa khôi phục HKDF-SHA-256 + AES-256-GCM; mã liên kết CSPRNG |
+| Quản lý thiết bị | `data/sync_engine.dart` | Danh sách thiết bị, khóa khôi phục một lần, mã liên kết một lần + chữ ký Ed25519, thu hồi và bọc lại envelope, xóa tài khoản theo UID |
 | Hợp nhất | `domain/record_merge.dart` | Hợp nhất ba chiều theo trường, quy tắc thắng cố định |
 | Cổng Firestore | `domain/firebase_sync_remote.dart`, `data/firestore_sync_remote.dart` | Đọc/ghi `users/{uid}/vaults/{vaultId}/…` |
 | Đăng nhập Google | `data/firebase_google_account_gateway.dart` | Google Sign-In → Firebase Auth |
@@ -51,7 +53,7 @@ kiểm thử hộp thoại Google Sign-In trên thiết bị Android/iOS.
 | Sync Engine | `data/sync_engine.dart` | Kéo/đẩy hai chiều, trạng thái, khôi phục lịch sử |
 | Kho local | `data/sync_local_store.dart` | Đọc dữ liệu ứng dụng, ghi bảng `firebase_sync_records`/`firebase_sync_history` |
 | Nhập vault cũ | `data/legacy_cloudflare_importer.dart` | Đọc ảnh chụp Cloudflare cũ rồi đẩy lên Firestore |
-| Giao diện | `presentation/firebase_sync_screen.dart`, `firebase_sync_auto_sync.dart` | Đăng nhập, trạng thái, đồng bộ, khôi phục; tự đồng bộ khi mở lại app |
+| Giao diện | `presentation/firebase_sync_screen.dart`, `firebase_sync_auto_sync.dart` | Tài khoản Google, trạng thái/đồng bộ, danh sách thiết bị, khóa khôi phục, mã liên kết, sao lưu/phục hồi, đăng xuất, xóa tài khoản, khôi phục lịch sử; tự đồng bộ khi mở lại app |
 
 ## Cấu hình
 
