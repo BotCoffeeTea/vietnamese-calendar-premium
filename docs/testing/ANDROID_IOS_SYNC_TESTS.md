@@ -52,6 +52,9 @@ Các tình huống đã có bằng chứng trong CI:
     khóa mới, thiết bị bị thu hồi giữ khóa cũ và bị chặn; mất mạng giữa chừng
     giữ dữ liệu local và tự hoàn tất khi đồng bộ lại; sau khi xoay cần tạo/đổi
     khóa khôi phục mới vì `recoveryKeyEnvelope` không được bọc lại.
+21. Nhật ký hoạt động/chẩn đoán: lưu lần đồng bộ thành công và lỗi phân loại,
+    chẩn đoán có thời điểm/trạng thái/bộ đếm/vault/thiết bị/App Check, báo cáo
+    sao chép không chứa khóa hay nội dung, xóa khi xóa tài khoản.
 
 Ngoài ra workflow `firebase-emulator.yml` chạy smoke test với Firebase Emulator
 thật (Auth + Firestore): tạo tài khoản, đăng nhập lại kiểm tra UID ổn định,

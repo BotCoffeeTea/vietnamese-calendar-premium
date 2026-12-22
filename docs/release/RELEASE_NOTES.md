@@ -38,6 +38,11 @@
   tăng `keyEnvelopeVersion`, lưu lịch sử `source: 'rotation'` để khôi phục và
   tự hoàn tất khi mất mạng/đóng app; thiết bị bị thu hồi giữ khóa cũ và bị
   chặn đồng bộ.
+- Nhật ký hoạt động đồng bộ: màn hình trong Cài đặt → Đồng bộ Firebase hiển
+  thị thời điểm đồng bộ gần nhất, trạng thái, số bản ghi chờ/xung đột, số vault,
+  thiết bị hiện tại, App Check bật/debug, lỗi gần đây đã phân loại và lịch sử
+  các lần đồng bộ gần đây; có làm mới, sao chép chẩn đoán không chứa token,
+  khóa hay plaintext, và trạng thái tải/lỗi/rỗng.
 - Bảo vệ Firestore: `firestore.rules` mặc định từ chối, chỉ chủ UID đã xác thực
   được đọc/ghi dưới `users/{uid}`, kiểm tra kiểu/kích thước/trường bắt buộc,
   trường quản trị bất biến, revision bản ghi tăng đúng 1, vòng đời mã liên kết;

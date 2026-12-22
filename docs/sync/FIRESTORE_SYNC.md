@@ -1,10 +1,11 @@
 # Đồng bộ Firestore E2EE
 
-Trạng thái: Sync Engine + 24 test với Firestore giả (gồm bài văn khấn riêng và
-xoay khóa vault) + smoke test Firebase Emulator + 23 test Security Rules qua
-workflow `firebase-emulator.yml` + quản lý thiết bị, khóa khôi phục, mã liên
-kết, thu hồi, xoay khóa vault và xóa tài khoản; chưa deploy Firestore thật và
-chưa kiểm thử hai thiết bị Android/iOS thật.
+Trạng thái: Sync Engine + 25 test với Firestore giả (gồm bài văn khấn riêng,
+xoay khóa vault và nhật ký hoạt động/chẩn đoán) + smoke test Firebase Emulator
++ 23 test Security Rules qua workflow `firebase-emulator.yml` + quản lý thiết
+bị, khóa khôi phục, mã liên kết, thu hồi, xoay khóa vault, nhật ký hoạt động
+và xóa tài khoản; chưa deploy Firestore thật và chưa kiểm thử hai thiết bị
+Android/iOS thật.
 
 ## Mô hình Firestore
 
@@ -156,6 +157,29 @@ hay chưa), khóa khôi phục, mã liên kết, sao lưu/phục hồi (mở `Ba
   thiết bị khác có thể gặp lỗi mã hóa tạm thời tới khi xoay xong; Security
   Rules hiện có đã cho phép (không đổi rules).
 
+## Nhật ký hoạt động và chẩn đoán
+
+- Màn hình `FirebaseSyncDiagnosticsScreen` mở từ mục “Nhật ký hoạt động” trong
+  Cài đặt → Đồng bộ Firebase. Hiển thị: thời điểm đồng bộ gần nhất, trạng thái
+  hiện tại, số bản ghi chờ đẩy, số xung đột đã ghi, số vault, thiết bị hiện
+  tại (và số thiết bị), App Check đang bật/tắt và có dùng debug provider
+  không, lỗi gần đây đã phân loại theo nguyên nhân (mạng, xác thực, quyền truy
+  cập, mã hóa, xung đột, hạn mức, cấu hình, khác) và lịch sử các lần đồng bộ
+  gần đây (tối đa 20, mới nhất trước).
+- Mỗi lần đồng bộ (kể cả tự động) hoặc lỗi đồng bộ được ghi vào
+  `sync_metadata` với khóa `firebase_sync_activity_log` (JSON gồm thời điểm,
+  trạng thái, lỗi đã phân loại và thông báo an toàn đã cắt ngắn); xóa tài khoản
+  và nhập vault Cloudflare cũ xóa nhật ký này. Ghi nhật ký lỗi không làm hỏng
+  đồng bộ.
+- Có trạng thái tải, lỗi (có nút thử lại), rỗng (“Chưa có lần đồng bộ nào.”),
+  nút làm mới và nút sao chép chẩn đoán. Bản chép chẩn đoán chỉ gồm thời điểm,
+  trạng thái, bộ đếm, App Check (bật/debug), thiết bị hiện tại và lịch sử gần
+  đây; không gồm mã App Check, khóa vault/khóa thiết bị, token hay nội dung sự
+  kiện/ghi chú/văn khấn.
+- Giới hạn: nhật ký chỉ lưu trên thiết bị (không đồng bộ lên Firestore); khi
+  offline, số vault/thiết bị dùng giá trị local (1 vault, thiết bị này) và
+  không đọc được danh sách từ máy chủ; không hiển thị token App Check thật.
+
 ## Trạng thái đồng bộ
 
 `notConfigured`, `notSignedIn`, `signedIn`, `connecting`, `syncing`, `synced`,
@@ -233,5 +257,8 @@ hay chưa), khóa khôi phục, mã liên kết, sao lưu/phục hồi (mở `Ba
   động được bọc lại, `keyEnvelopeVersion` tăng, lịch sử `source: 'rotation'` và
   khôi phục được; thiết bị bị thu hồi giữ envelope cũ và bị chặn; mất mạng giữa
   chừng tự hoàn tất khi đồng bộ lại, giữ dữ liệu local;
+- nhật ký hoạt động/chẩn đoán: lưu lần đồng bộ thành công và lỗi phân loại,
+  chẩn đoán có thời điểm/trạng thái/bộ đếm/vault/thiết bị/App Check, báo cáo
+  sao chép không chứa khóa hay nội dung, xóa khi xóa tài khoản;
 - xóa tài khoản: xóa Firestore theo UID và dữ liệu đồng bộ local, giữ dữ liệu ứng
   dụng trên máy.
