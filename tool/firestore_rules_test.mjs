@@ -138,6 +138,7 @@ function validLink(overrides = {}) {
     createdAt: NOW,
     expiresAt: NOW + TEN_MINUTES,
     attemptsLeft: 5,
+    revision: 1,
     usedAt: null,
     joinerDeviceId: null,
     joinerDeviceName: null,
@@ -148,6 +149,7 @@ function validLink(overrides = {}) {
     signature: null,
     encryptedKeyEnvelope: null,
     approvedAt: null,
+    approvalNonce: null,
     ...overrides,
   };
 }
@@ -155,6 +157,7 @@ function validLink(overrides = {}) {
 function joinedLink(overrides = {}) {
   return validLink({
     attemptsLeft: 4,
+    revision: 2,
     joinerDeviceId: JOINER_DEVICE_ID,
     joinerDeviceName: 'Điện thoại mới',
     joinerIdentityPublicKey: 'C'.repeat(44),
@@ -166,10 +169,12 @@ function joinedLink(overrides = {}) {
 
 function approvedLink(overrides = {}) {
   return joinedLink({
+    revision: 3,
     approverDeviceId: DEVICE_ID,
     signature: 'A'.repeat(88),
     encryptedKeyEnvelope: KEY_ENVELOPE,
     approvedAt: NOW + 1000,
+    approvalNonce: 'e'.repeat(32),
     ...overrides,
   });
 }
@@ -899,7 +904,28 @@ test('tạo mã liên kết: TTL, số lượt thử và trạng thái ban đầ
       }),
     ),
   );
+  await assertFails(setDoc(doc(db, path), validLink({ revision: 2 })));
+  await assertFails(setDoc(doc(db, path), validLink({ revision: 0 })));
+  await assertFails(
+    setDoc(doc(db, path), validLink({ approvalNonce: 'e'.repeat(32) })),
+  );
   await assertSucceeds(setDoc(doc(db, path), validLink()));
+});
+
+test('cập nhật mã liên kết: revision phải tăng đúng 1', async () => {
+  await seedVaultAndDevice();
+  await seedAll([[linkPath(ALICE), validLink()]]);
+  const db = dbFor(ALICE);
+  const path = linkPath(ALICE);
+
+  await assertFails(setDoc(doc(db, path), validLink({ attemptsLeft: 4 })));
+  await assertFails(
+    setDoc(doc(db, path), validLink({ attemptsLeft: 4, revision: 3 })),
+  );
+  await assertSucceeds(
+    setDoc(doc(db, path), validLink({ attemptsLeft: 4, revision: 2 })),
+  );
+  await assertSucceeds(setDoc(doc(db, path), joinedLink({ revision: 3 })));
 });
 
 test('nhập mã: gắn thiết bị mới và giảm số lượt thử; không tăng lượt thử', async () => {
@@ -910,12 +936,13 @@ test('nhập mã: gắn thiết bị mới và giảm số lượt thử; không
 
   await assertSucceeds(setDoc(doc(db, path), joinedLink()));
   await assertFails(
-    setDoc(doc(db, path), joinedLink({ attemptsLeft: 5 })),
+    setDoc(doc(db, path), joinedLink({ revision: 3, attemptsLeft: 5 })),
   );
   await assertFails(
     setDoc(
       doc(db, path),
       joinedLink({
+        revision: 3,
         joinerDeviceId: 'device-joiner-2',
         joinerDeviceName: 'Đổi tên',
       }),
@@ -924,7 +951,7 @@ test('nhập mã: gắn thiết bị mới và giảm số lượt thử; không
   await assertFails(
     setDoc(
       doc(db, path),
-      joinedLink({ challenge: null }),
+      joinedLink({ revision: 3, challenge: null }),
     ),
   );
 });
@@ -936,10 +963,10 @@ test('mã sai được giảm lượt thử nhưng không xuống dưới 0', as
   const path = linkPath(ALICE);
 
   await assertSucceeds(
-    setDoc(doc(db, path), validLink({ attemptsLeft: 0 })),
+    setDoc(doc(db, path), validLink({ attemptsLeft: 0, revision: 2 })),
   );
   await assertFails(
-    setDoc(doc(db, path), validLink({ attemptsLeft: -1 })),
+    setDoc(doc(db, path), validLink({ attemptsLeft: -1, revision: 3 })),
   );
 });
 
@@ -973,11 +1000,32 @@ test('xác nhận liên kết cần thiết bị xác nhận đang hoạt độn
   );
   await assertSucceeds(setDoc(doc(db, path), approvedLink()));
   await assertFails(
-    setDoc(doc(db, path), approvedLink({ signature: 'B'.repeat(88) })),
+    setDoc(
+      doc(db, path),
+      approvedLink({ revision: 4, signature: 'B'.repeat(88) }),
+    ),
   );
   await assertFails(
-    setDoc(doc(db, path), approvedLink({ approverDeviceId: OTHER_DEVICE_ID })),
+    setDoc(
+      doc(db, path),
+      approvedLink({ revision: 4, approverDeviceId: OTHER_DEVICE_ID }),
+    ),
   );
+  await assertFails(
+    setDoc(
+      doc(db, path),
+      approvedLink({ revision: 4, approvalNonce: 'f'.repeat(32) }),
+    ),
+  );
+  await assertFails(
+    setDoc(doc(db, path), approvedLink({ revision: 4, approvalNonce: null })),
+  );
+  // Xác nhận lần đầu phải kèm nonce một lần.
+  await seedAll([[linkPath(ALICE), joinedLink()]]);
+  await assertFails(
+    setDoc(doc(db, path), approvedLink({ approvalNonce: null })),
+  );
+  await assertSucceeds(setDoc(doc(db, path), approvedLink()));
 });
 
 test('dùng mã: cần đã xác nhận và thiết bị mới đã đăng ký', async () => {
@@ -985,7 +1033,7 @@ test('dùng mã: cần đã xác nhận và thiết bị mới đã đăng ký',
   await seedAll([[linkPath(ALICE), approvedLink()]]);
   const db = dbFor(ALICE);
   const path = linkPath(ALICE);
-  const used = approvedLink({ usedAt: NOW + 2000 });
+  const used = approvedLink({ revision: 4, usedAt: NOW + 2000 });
 
   await assertFails(setDoc(doc(db, path), used));
 
@@ -997,7 +1045,7 @@ test('dùng mã: cần đã xác nhận và thiết bị mới đã đăng ký',
   ]);
   await assertSucceeds(setDoc(doc(db, path), used));
   await assertFails(
-    setDoc(doc(db, path), approvedLink({ usedAt: NOW + 3000 })),
+    setDoc(doc(db, path), approvedLink({ revision: 5, usedAt: NOW + 3000 })),
   );
 });
 
@@ -1010,7 +1058,7 @@ test('không dùng mã liên kết khi chưa xác nhận', async () => {
   await assertFails(
     setDoc(
       doc(db, path),
-      joinedLink({ usedAt: NOW + 2000 }),
+      joinedLink({ revision: 3, usedAt: NOW + 2000 }),
     ),
   );
 });

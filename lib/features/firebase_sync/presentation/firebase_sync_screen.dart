@@ -492,7 +492,9 @@ class _FirebaseSyncScreenState extends ConsumerState<FirebaseSyncScreen> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'Hết hạn lúc ${_formatDate(DateTime.fromMillisecondsSinceEpoch(_activeLinkCode!.expiresAt))} '
+                            'Mã có hiệu lực 10 phút • hết hạn lúc '
+                            '${_formatDate(DateTime.fromMillisecondsSinceEpoch(_activeLinkCode!.expiresAt))} '
+                            '${_linkRemainingText(_activeLinkCode!.expiresAt)} '
                             '• còn ${_activeLinkCode!.attemptsLeft} lượt thử',
                             style: theme.textTheme.bodySmall,
                           ),
@@ -512,7 +514,7 @@ class _FirebaseSyncScreenState extends ConsumerState<FirebaseSyncScreen> {
                           enabled: !_busy,
                           decoration: const InputDecoration(
                             labelText: 'Mã liên kết',
-                            hintText: 'XXXX-XXXX',
+                            hintText: 'XXXX-XXXX-XXXX',
                             prefixIcon: Icon(Icons.pin_outlined),
                           ),
                         ),
@@ -1255,6 +1257,14 @@ class _FirebaseSyncScreenState extends ConsumerState<FirebaseSyncScreen> {
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  String _linkRemainingText(int expiresAt) {
+    final remainingMs =
+        expiresAt - DateTime.now().millisecondsSinceEpoch;
+    if (remainingMs <= 0) return '(đã hết hạn)';
+    final minutes = (remainingMs + 59999) ~/ 60000;
+    return '(còn khoảng $minutes phút)';
   }
 
   String _formatDate(DateTime value) {

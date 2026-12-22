@@ -344,7 +344,8 @@ service cloud.firestore {
           'linkId', 'codeHash', 'createdByDeviceId', 'createdAt', 'expiresAt',
           'attemptsLeft', 'usedAt', 'joinerDeviceId', 'joinerDeviceName',
           'joinerIdentityPublicKey', 'joinerExchangePublicKey', 'challenge',
-          'approverDeviceId', 'signature', 'encryptedKeyEnvelope', 'approvedAt'
+          'approverDeviceId', 'signature', 'encryptedKeyEnvelope', 'approvedAt',
+          'revision', 'approvalNonce'
         ])
         && data.keys().hasAll([
           'linkId', 'codeHash', 'createdByDeviceId', 'createdAt', 'expiresAt',
@@ -364,6 +365,10 @@ service cloud.firestore {
         && data['attemptsLeft'] is int
         && data['attemptsLeft'] >= 0
         && data['attemptsLeft'] <= 5
+        && (data.get('revision', null) == null
+            || (data['revision'] is int
+                && data['revision'] >= 1
+                && data['revision'] <= 1000))
         && isNullableTimestamp(data['usedAt'])
         && isNullableSafeId(data['joinerDeviceId'])
         && (data['joinerDeviceName'] == null
@@ -378,7 +383,10 @@ service cloud.firestore {
         && (data['signature'] == null || isBase64String(data['signature'], 256))
         && (data['encryptedKeyEnvelope'] == null
             || isVaultKeyEnvelope(data['encryptedKeyEnvelope']))
-        && isNullableTimestamp(data['approvedAt']);
+        && isNullableTimestamp(data['approvedAt'])
+        && (data.get('approvalNonce', null) == null
+            || (data['approvalNonce'] is string
+                && data['approvalNonce'].matches('^[0-9a-f]{32,128}$')));
     }
 
     function hasCompleteJoiner(data) {
@@ -397,7 +405,8 @@ service cloud.firestore {
       return data['approvedAt'] == null
         ? (data['approverDeviceId'] == null
             && data['signature'] == null
-            && data['encryptedKeyEnvelope'] == null)
+            && data['encryptedKeyEnvelope'] == null
+            && data.get('approvalNonce', null) == null)
         : (data['approverDeviceId'] != null
             && data['signature'] != null
             && data['encryptedKeyEnvelope'] != null
@@ -427,7 +436,8 @@ service cloud.firestore {
         : (newData['approvedAt'] == oldData['approvedAt']
             && newData['approverDeviceId'] == oldData['approverDeviceId']
             && newData['signature'] == oldData['signature']
-            && newData['encryptedKeyEnvelope'] == oldData['encryptedKeyEnvelope']);
+            && newData['encryptedKeyEnvelope'] == oldData['encryptedKeyEnvelope']
+            && newData.get('approvalNonce', null) == oldData.get('approvalNonce', null));
     }
 
     function canCreateLink(data, linkId, uid, vaultId) {
@@ -435,6 +445,8 @@ service cloud.firestore {
         && deviceIsActive(uid, vaultId, data['createdByDeviceId'])
         && hasCompleteLink(data, linkId)
         && data['attemptsLeft'] == 5
+        && data.get('revision', 1) == 1
+        && data.get('approvalNonce', null) == null
         && data['usedAt'] == null
         && data['approvedAt'] == null
         && data['joinerDeviceId'] == null
@@ -452,15 +464,19 @@ service cloud.firestore {
         && newData['createdAt'] == oldData['createdAt']
         && newData['expiresAt'] == oldData['expiresAt']
         && newData['attemptsLeft'] <= oldData['attemptsLeft']
+        // Revision phải tăng đúng 1 mỗi lần cập nhật (giao dịch nguyên tử).
+        && newData.get('revision', null) == oldData.get('revision', 0) + 1
         && joinerUnchangedOrSet(oldData, newData)
         && approvalUnchangedOrSet(oldData, newData)
         && (oldData['usedAt'] == null
             ? true
             : newData['usedAt'] == oldData['usedAt'])
-        // Thiết bị xác nhận phải còn hoạt động tại thời điểm xác nhận.
+        // Thiết bị xác nhận phải còn hoạt động tại thời điểm xác nhận; xác
+        // nhận mới phải kèm nonce một lần.
         && (newData['approvedAt'] == null
             || oldData['approvedAt'] != null
-            || deviceIsActive(uid, vaultId, newData['approverDeviceId']))
+            || (deviceIsActive(uid, vaultId, newData['approverDeviceId'])
+                && newData.get('approvalNonce', null) != null))
         // Chỉ dùng mã liên kết sau khi đã xác nhận và thiết bị mới đã đăng ký.
         && (newData['usedAt'] == null
             || oldData['usedAt'] != null

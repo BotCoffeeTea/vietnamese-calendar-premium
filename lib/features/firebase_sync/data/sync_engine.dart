@@ -47,6 +47,8 @@ class FirebaseSyncEngine {
   static const String _pendingVaultRotationKey =
       'sync_vault_key_rotation_pending';
   static const String _vaultRegistryKeyPrefix = 'sync_vault_registry_';
+  static const String _linkUsedNoncesKeyPrefix = 'firebase_link_used_nonces_';
+  static const int _linkUsedNoncesLimit = 20;
   static const int _incrementalFullSyncEvery = 10;
   static const int _incrementalCheckpointMaxAgeMs = 24 * 60 * 60 * 1000;
 
@@ -729,8 +731,9 @@ class FirebaseSyncEngine {
     );
   }
 
-  /// Thiết bị cũ tạo mã liên kết một lần (CSPRNG, hạn 10 phút, tối đa 5 lượt
-  /// thử). Firestore chỉ lưu băm của mã, không lưu plaintext.
+  /// Thiết bị cũ tạo mã liên kết một lần (CSPRNG 12 ký tự = 56 bit, hạn 10
+  /// phút, tối đa 5 lượt thử). Firestore chỉ lưu băm của mã, không lưu
+  /// plaintext.
   Future<FirebaseLinkCode> createLinkCode() async {
     final access = await _requireActiveVault();
     final code = generateFirebaseLinkCode(_random);
@@ -744,6 +747,7 @@ class FirebaseSyncEngine {
       createdAt: now,
       expiresAt: expiresAt,
       attemptsLeft: 5,
+      revision: 1,
     );
     await _remote.writeLink(access.account.uid, access.identity.vaultId, link);
     return FirebaseLinkCode(
@@ -755,7 +759,9 @@ class FirebaseSyncEngine {
   }
 
   /// Thiết bị cũ ký challenge của thiết bị mới bằng khóa riêng Ed25519 và
-  /// bọc khóa vault cho public key của thiết bị mới.
+  /// bọc khóa vault cho public key của thiết bị mới. Chữ ký v2 ràng buộc
+  /// approverDeviceId, envelope, revision và nonce xác nhận một lần; ghi theo
+  /// giao dịch để không xác nhận hai lần.
   Future<int> approvePendingLinkJoins() async {
     final access = await _requireActiveVault();
     final uid = access.account.uid;
@@ -764,60 +770,81 @@ class FirebaseSyncEngine {
     final now = _nowMillis();
     final codec = VaultKeyEnvelopeCodec(random: _random);
     var approved = 0;
-    for (final link in links) {
-      if (link.createdByDeviceId != access.identity.deviceId) continue;
-      if (link.joinerDeviceId == null ||
-          link.joinerIdentityPublicKey == null ||
-          link.joinerExchangePublicKey == null ||
-          link.challenge == null) {
-        continue;
-      }
-      if (link.approvedAt != null || link.usedAt != null) continue;
-      if (link.expiresAt < now) continue;
-      try {
-        final joinerExchange = SimplePublicKey(
-          base64.decode(link.joinerExchangePublicKey!),
-          type: KeyPairType.x25519,
-        );
-        final envelope = await codec.wrap(
-          vaultKeyBytes: access.vaultKey,
-          ownExchangeKeyPair: access.identity.exchangeKeyPair,
-          otherExchangePublicKey: joinerExchange,
-          info: _envelopeInfo(vaultId, link.joinerDeviceId!),
-        );
-        final signature = await Ed25519().sign(
-          utf8.encode(
-            firebaseLinkApprovalMessage(
-              linkId: link.linkId,
-              joinerDeviceId: link.joinerDeviceId!,
-              joinerIdentityPublicKey: link.joinerIdentityPublicKey!,
-              joinerExchangePublicKey: link.joinerExchangePublicKey!,
-              challenge: link.challenge!,
+    for (final initial in links) {
+      if (initial.createdByDeviceId != access.identity.deviceId) continue;
+      var link = initial;
+      for (var attempt = 0; attempt < 2; attempt++) {
+        if (link.joinerDeviceId == null ||
+            link.joinerIdentityPublicKey == null ||
+            link.joinerExchangePublicKey == null ||
+            link.challenge == null) {
+          break;
+        }
+        if (link.approvedAt != null || link.usedAt != null) break;
+        if (link.expiresAt < now) break;
+        try {
+          final joinerExchange = SimplePublicKey(
+            base64.decode(link.joinerExchangePublicKey!),
+            type: KeyPairType.x25519,
+          );
+          final envelope = await codec.wrap(
+            vaultKeyBytes: access.vaultKey,
+            ownExchangeKeyPair: access.identity.exchangeKeyPair,
+            otherExchangePublicKey: joinerExchange,
+            info: _envelopeInfo(vaultId, link.joinerDeviceId!),
+          );
+          final approvalNonce = _randomHex(16);
+          final nextRevision = link.revision + 1;
+          final signature = await Ed25519().sign(
+            utf8.encode(
+              firebaseLinkApprovalMessageV2(
+                linkId: link.linkId,
+                revision: nextRevision,
+                approverDeviceId: access.identity.deviceId,
+                joinerDeviceId: link.joinerDeviceId!,
+                joinerIdentityPublicKey: link.joinerIdentityPublicKey!,
+                joinerExchangePublicKey: link.joinerExchangePublicKey!,
+                challenge: link.challenge!,
+                envelopeHash: hashFirebaseLinkEnvelope(envelope),
+                approvalNonce: approvalNonce,
+              ),
             ),
-          ),
-          keyPair: access.identity.identityKeyPair,
-        );
-        await _remote.writeLink(
-          uid,
-          vaultId,
-          link.copyWith(
-            approverDeviceId: access.identity.deviceId,
-            signature: base64.encode(signature.bytes),
-            encryptedKeyEnvelope: envelope,
-            approvedAt: now,
-          ),
-        );
-        approved += 1;
-      } on FormatException {
-        continue;
-      } on SyncCryptoException {
-        continue;
+            keyPair: access.identity.identityKeyPair,
+          );
+          final outcome = await _remote.updateLink(
+            uid,
+            vaultId,
+            link.copyWith(
+              revision: nextRevision,
+              approverDeviceId: access.identity.deviceId,
+              signature: base64.encode(signature.bytes),
+              encryptedKeyEnvelope: envelope,
+              approvalNonce: approvalNonce,
+              approvedAt: now,
+            ),
+            expectedRevision: link.revision,
+          );
+          if (outcome.written) {
+            approved += 1;
+            break;
+          }
+          final current = outcome.current;
+          if (current == null) break;
+          link = current;
+        } on FormatException {
+          break;
+        } on SyncCryptoException {
+          break;
+        }
       }
     }
     return approved;
   }
 
-  /// Thiết bị mới gửi yêu cầu thêm vào vault bằng mã liên kết một lần.
+  /// Thiết bị mới gửi yêu cầu thêm vào vault bằng mã liên kết một lần. Chấp
+  /// nhận mã mới 12 ký tự và mã cũ 8 ký tự còn hạn; việc kiểm tra mã, hạn, số
+  /// lượt thử và tiêu một lượt thử diễn ra trong giao dịch nguyên tử nên hai
+  /// yêu cầu đồng thời không thể cùng nhận một mã hoặc vượt số lượt thử.
   Future<FirebaseLinkJoinRequest> requestLinkJoin(
     String code, {
     String? deviceName,
@@ -830,7 +857,8 @@ class FirebaseSyncEngine {
       throw const FirebaseSyncException('Chưa đăng nhập bằng Google.');
     }
     final normalized = normalizeFirebaseLinkCode(code);
-    if (normalized.length != firebaseLinkCodeLength) {
+    if (normalized.length != firebaseLinkCodeLength &&
+        normalized.length != firebaseLinkCodeLegacyLength) {
       throw const FirebaseSyncException(
         'Mã liên kết gồm $firebaseLinkCodeLength ký tự.',
       );
@@ -838,7 +866,7 @@ class FirebaseSyncEngine {
     final identity = await _ensureIdentity();
     final now = _nowMillis();
     final vaultIds = await _remote.listVaultIds(account.uid);
-    final active = <_ActiveLink>[];
+    final candidates = <SyncLinkCandidate>[];
     for (final vaultId in vaultIds) {
       final links = await _remote.readLinks(account.uid, vaultId);
       for (final link in links) {
@@ -847,48 +875,41 @@ class FirebaseSyncEngine {
             link.expiresAt >= now &&
             link.attemptsLeft > 0 &&
             link.joinerDeviceId == null) {
-          active.add(_ActiveLink(vaultId: vaultId, link: link));
+          candidates.add(
+            SyncLinkCandidate(vaultId: vaultId, linkId: link.linkId),
+          );
         }
       }
-    }
-    _ActiveLink? match;
-    for (final entry in active) {
-      if (hashFirebaseLinkCode(entry.link.linkId, normalized) ==
-          entry.link.codeHash) {
-        match = entry;
-        break;
-      }
-    }
-    if (match == null) {
-      // Trừ lượt thử của mọi mã đang hiệu lực để giới hạn việc dò mã.
-      for (final entry in active) {
-        await _remote.writeLink(
-          account.uid,
-          entry.vaultId,
-          entry.link.copyWith(attemptsLeft: entry.link.attemptsLeft - 1),
-        );
-      }
-      throw const FirebaseSyncException(
-        'Mã liên kết không đúng, đã hết hạn hoặc đã hết lượt thử.',
-      );
     }
     final joinerName = deviceName != null && deviceName.trim().isNotEmpty
         ? deviceName.trim()
         : 'Thiết bị ${identity.deviceId.substring(0, 6)}';
-    final updated = match.link.copyWith(
-      attemptsLeft: match.link.attemptsLeft - 1,
+    final challenge = _randomHex(32);
+    final outcome = await _remote.claimLinkJoin(
+      account.uid,
+      normalized,
+      candidates,
       joinerDeviceId: identity.deviceId,
       joinerDeviceName: joinerName,
       joinerIdentityPublicKey: base64.encode(identity.identityPublicKey.bytes),
       joinerExchangePublicKey: base64.encode(identity.exchangePublicKey.bytes),
-      challenge: _randomHex(32),
+      challenge: challenge,
+      now: now,
     );
-    await _remote.writeLink(account.uid, match.vaultId, updated);
+    final updated = outcome.link;
+    final vaultId = outcome.vaultId;
+    if (!outcome.matched || updated == null || vaultId == null) {
+      throw const FirebaseSyncException(
+        'Mã liên kết không đúng, đã hết hạn hoặc đã hết lượt thử.',
+      );
+    }
     return FirebaseLinkJoinRequest(
       linkId: updated.linkId,
-      vaultId: match.vaultId,
+      vaultId: vaultId,
       expiresAt: updated.expiresAt,
       attemptsLeft: updated.attemptsLeft,
+      challenge: challenge,
+      revision: updated.revision,
     );
   }
 
@@ -945,16 +966,27 @@ class FirebaseSyncEngine {
       );
     }
     try {
+      final approvalMessage = link.approvalNonce != null
+          ? firebaseLinkApprovalMessageV2(
+              linkId: link.linkId,
+              revision: link.revision,
+              approverDeviceId: approverDeviceId,
+              joinerDeviceId: identity.deviceId,
+              joinerIdentityPublicKey: link.joinerIdentityPublicKey!,
+              joinerExchangePublicKey: link.joinerExchangePublicKey!,
+              challenge: link.challenge!,
+              envelopeHash: hashFirebaseLinkEnvelope(envelope),
+              approvalNonce: link.approvalNonce!,
+            )
+          : firebaseLinkApprovalMessage(
+              linkId: link.linkId,
+              joinerDeviceId: identity.deviceId,
+              joinerIdentityPublicKey: link.joinerIdentityPublicKey!,
+              joinerExchangePublicKey: link.joinerExchangePublicKey!,
+              challenge: link.challenge!,
+            );
       final verified = await Ed25519().verify(
-        utf8.encode(
-          firebaseLinkApprovalMessage(
-            linkId: link.linkId,
-            joinerDeviceId: identity.deviceId,
-            joinerIdentityPublicKey: link.joinerIdentityPublicKey!,
-            joinerExchangePublicKey: link.joinerExchangePublicKey!,
-            challenge: link.challenge!,
-          ),
-        ),
+        utf8.encode(approvalMessage),
         signature: Signature(
           base64.decode(signature),
           publicKey: SimplePublicKey(
@@ -972,6 +1004,21 @@ class FirebaseSyncEngine {
       throw const FirebaseSyncException(
         'Chữ ký xác nhận thiết bị không hợp lệ.',
       );
+    }
+    if (link.challenge != request.challenge ||
+        link.revision < request.revision) {
+      throw const FirebaseSyncException(
+        'Yêu cầu liên kết đã bị thay đổi hoặc phát lại.',
+      );
+    }
+    final approvalNonce = link.approvalNonce;
+    if (approvalNonce != null) {
+      final usedNonces = await _readUsedLinkNonces(request.vaultId);
+      if (usedNonces.contains('${link.linkId}|$approvalNonce')) {
+        throw const FirebaseSyncException(
+          'Xác nhận liên kết đã được dùng một lần (phát lại).',
+        );
+      }
     }
     List<int> vaultKey;
     try {
@@ -1017,11 +1064,30 @@ class FirebaseSyncEngine {
       vaultKey: vaultKey,
       deviceName: link.joinerDeviceName,
     );
-    await _remote.writeLink(
+    final consumption = await _remote.consumeLink(
       account.uid,
       request.vaultId,
-      link.copyWith(usedAt: _nowMillis()),
+      link.linkId,
+      expectedRevision: link.revision,
+      joinerDeviceId: identity.deviceId,
+      usedAt: _nowMillis(),
     );
+    final consumed = consumption.current;
+    if (consumed == null) {
+      throw const FirebaseSyncException('Không tìm thấy yêu cầu liên kết.');
+    }
+    if (consumed.usedAt == null) {
+      throw const FirebaseSyncException(
+        'Yêu cầu liên kết đã bị thay đổi hoặc phát lại.',
+      );
+    }
+    if (approvalNonce != null) {
+      await _rememberLinkNonce(
+        request.vaultId,
+        link.linkId,
+        approvalNonce,
+      );
+    }
     return true;
   }
 
@@ -2977,6 +3043,38 @@ class FirebaseSyncEngine {
   Future<String> _currentVaultScope() async =>
       (await _storage.read(key: _vaultIdKey)) ?? '';
 
+  Future<List<String>> _readUsedLinkNonces(String vaultId) async {
+    final raw = await _storage.read(
+      key: '$_linkUsedNoncesKeyPrefix$vaultId',
+    );
+    if (raw == null || raw.isEmpty) return <String>[];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return <String>[];
+      return decoded.whereType<String>().toList();
+    } on FormatException {
+      return <String>[];
+    }
+  }
+
+  Future<void> _rememberLinkNonce(
+    String vaultId,
+    String linkId,
+    String nonce,
+  ) async {
+    final entry = '$linkId|$nonce';
+    final used = await _readUsedLinkNonces(vaultId);
+    used.remove(entry);
+    used.insert(0, entry);
+    if (used.length > _linkUsedNoncesLimit) {
+      used.removeRange(_linkUsedNoncesLimit, used.length);
+    }
+    await _storage.write(
+      key: '$_linkUsedNoncesKeyPrefix$vaultId',
+      value: jsonEncode(used),
+    );
+  }
+
   String _normalizeVaultName(String name) {
     final trimmed = name.trim();
     if (trimmed.isEmpty) {
@@ -3297,13 +3395,6 @@ class _VaultAccess {
   final FirebaseSyncAccount account;
   final _DeviceIdentity identity;
   final List<int> vaultKey;
-}
-
-class _ActiveLink {
-  const _ActiveLink({required this.vaultId, required this.link});
-
-  final String vaultId;
-  final SyncLinkInfo link;
 }
 
 class _PersistedState {

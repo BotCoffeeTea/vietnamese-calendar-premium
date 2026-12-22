@@ -68,8 +68,69 @@ abstract class FirebaseSyncRemote {
 
   Future<List<SyncLinkInfo>> readLinks(String uid, String vaultId);
 
+  /// Nhận yêu cầu liên kết trong một giao dịch nguyên tử: kiểm tra mã, hạn, số
+  /// lượt thử và trạng thái chưa có thiết bị mới, trừ lượt thử, gắn thông tin
+  /// thiết bị mới/challenge và tăng `revision` thêm 1. Hai yêu cầu đồng thời
+  /// không thể cùng nhận một mã hoặc cùng trừ vượt số lượt thử.
+  Future<SyncLinkClaimOutcome> claimLinkJoin(
+    String uid,
+    String normalizedCode,
+    List<SyncLinkCandidate> candidates, {
+    required String joinerDeviceId,
+    required String joinerDeviceName,
+    required String joinerIdentityPublicKey,
+    required String joinerExchangePublicKey,
+    required String challenge,
+    required int now,
+  });
+
+  /// Ghi link theo giao dịch, chỉ ghi khi `revision` hiện tại bằng
+  /// [expectedRevision]. Không ghi và trả link hiện tại nếu có thay đổi khác.
+  Future<SyncLinkUpdateOutcome> updateLink(
+    String uid,
+    String vaultId,
+    SyncLinkInfo link, {
+    required int expectedRevision,
+  });
+
+  /// Tiêu mã liên kết trong giao dịch (chỉ một lần): chỉ đặt `usedAt` khi link
+  /// chưa dùng, đã xác nhận, thuộc đúng thiết bị mới và `revision` khớp.
+  Future<SyncLinkUpdateOutcome> consumeLink(
+    String uid,
+    String vaultId,
+    String linkId, {
+    required int expectedRevision,
+    required String joinerDeviceId,
+    required int usedAt,
+  });
+
   /// Xóa toàn bộ dữ liệu Firestore của một Firebase UID.
   Future<void> deleteUserData(String uid);
+}
+
+/// Một liên kết ứng viên để đối chiếu mã trong giao dịch nguyên tử.
+class SyncLinkCandidate {
+  const SyncLinkCandidate({required this.vaultId, required this.linkId});
+
+  final String vaultId;
+  final String linkId;
+}
+
+/// Kết quả nhận yêu cầu liên kết trong giao dịch.
+class SyncLinkClaimOutcome {
+  const SyncLinkClaimOutcome({required this.matched, this.vaultId, this.link});
+
+  final bool matched;
+  final String? vaultId;
+  final SyncLinkInfo? link;
+}
+
+/// Kết quả cập nhật hoặc tiêu mã liên kết theo giao dịch.
+class SyncLinkUpdateOutcome {
+  const SyncLinkUpdateOutcome({required this.written, this.current});
+
+  final bool written;
+  final SyncLinkInfo? current;
 }
 
 /// Đăng nhập Google tùy chọn (Firebase Authentication).

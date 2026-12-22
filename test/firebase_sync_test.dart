@@ -316,6 +316,116 @@ class _FakeSyncRemote implements FirebaseSyncRemote {
   }
 
   @override
+  Future<SyncLinkClaimOutcome> claimLinkJoin(
+    String uid,
+    String normalizedCode,
+    List<SyncLinkCandidate> candidates, {
+    required String joinerDeviceId,
+    required String joinerDeviceName,
+    required String joinerIdentityPublicKey,
+    required String joinerExchangePublicKey,
+    required String challenge,
+    required int now,
+  }) async {
+    _check();
+    final active = <_FakeActiveLink>[];
+    for (final candidate in candidates) {
+      final key = vaultKey(uid, candidate.vaultId);
+      final link = links[key]?[candidate.linkId];
+      if (link == null) continue;
+      if (link.usedAt == null &&
+          link.approvedAt == null &&
+          link.expiresAt >= now &&
+          link.attemptsLeft > 0 &&
+          link.joinerDeviceId == null) {
+        active.add(_FakeActiveLink(vaultId: candidate.vaultId, link: link));
+      }
+    }
+    for (final entry in active) {
+      if (hashFirebaseLinkCode(entry.link.linkId, normalizedCode) ==
+          entry.link.codeHash) {
+        final updated = entry.link.copyWith(
+          attemptsLeft: entry.link.attemptsLeft - 1,
+          joinerDeviceId: joinerDeviceId,
+          joinerDeviceName: joinerDeviceName,
+          joinerIdentityPublicKey: joinerIdentityPublicKey,
+          joinerExchangePublicKey: joinerExchangePublicKey,
+          challenge: challenge,
+          revision: entry.link.revision + 1,
+        );
+        links.putIfAbsent(
+          vaultKey(uid, entry.vaultId),
+          () => <String, SyncLinkInfo>{},
+        )[entry.link.linkId] = updated;
+        return SyncLinkClaimOutcome(
+          matched: true,
+          vaultId: entry.vaultId,
+          link: updated,
+        );
+      }
+    }
+    for (final entry in active) {
+      links.putIfAbsent(
+        vaultKey(uid, entry.vaultId),
+        () => <String, SyncLinkInfo>{},
+      )[entry.link.linkId] = entry.link.copyWith(
+        attemptsLeft: entry.link.attemptsLeft - 1,
+        revision: entry.link.revision + 1,
+      );
+    }
+    return const SyncLinkClaimOutcome(matched: false);
+  }
+
+  @override
+  Future<SyncLinkUpdateOutcome> updateLink(
+    String uid,
+    String vaultId,
+    SyncLinkInfo link, {
+    required int expectedRevision,
+  }) async {
+    _check();
+    final key = vaultKey(uid, vaultId);
+    final current = links[key]?[link.linkId];
+    if (current == null) {
+      return const SyncLinkUpdateOutcome(written: false);
+    }
+    if (current.revision != expectedRevision) {
+      return SyncLinkUpdateOutcome(written: false, current: current);
+    }
+    links.putIfAbsent(key, () => <String, SyncLinkInfo>{})[link.linkId] = link;
+    return SyncLinkUpdateOutcome(written: true, current: link);
+  }
+
+  @override
+  Future<SyncLinkUpdateOutcome> consumeLink(
+    String uid,
+    String vaultId,
+    String linkId, {
+    required int expectedRevision,
+    required String joinerDeviceId,
+    required int usedAt,
+  }) async {
+    _check();
+    final key = vaultKey(uid, vaultId);
+    final current = links[key]?[linkId];
+    if (current == null) {
+      return const SyncLinkUpdateOutcome(written: false);
+    }
+    if (current.revision != expectedRevision ||
+        current.usedAt != null ||
+        current.approvedAt == null ||
+        current.joinerDeviceId != joinerDeviceId) {
+      return SyncLinkUpdateOutcome(written: false, current: current);
+    }
+    final updated = current.copyWith(
+      usedAt: usedAt,
+      revision: current.revision + 1,
+    );
+    links.putIfAbsent(key, () => <String, SyncLinkInfo>{})[linkId] = updated;
+    return SyncLinkUpdateOutcome(written: true, current: updated);
+  }
+
+  @override
   Future<void> deleteUserData(String uid) async {
     deleteUserDataCalls += 1;
     _check();
@@ -326,6 +436,13 @@ class _FakeSyncRemote implements FirebaseSyncRemote {
     syncMetadata.removeWhere((key, _) => key.startsWith(prefix));
     links.removeWhere((key, _) => key.startsWith(prefix));
   }
+}
+
+class _FakeActiveLink {
+  const _FakeActiveLink({required this.vaultId, required this.link});
+
+  final String vaultId;
+  final SyncLinkInfo link;
 }
 
 class _FakeSettingsStore implements SyncSettingsStore {
@@ -1799,6 +1916,277 @@ void main() {
       await a.close();
       await b.close();
       await c.close();
+    },
+  );
+
+  test(
+    'mã liên kết mới 12 ký tự, rõ thời hạn và vẫn nhận mã cũ 8 ký tự còn hạn',
+    () async {
+      final remote = _FakeSyncRemote();
+      final a = await createDevice(remote, uid: _uid);
+      await a.events.save(buildEvent(title: 'Liên kết mã dài'));
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      final vaultId = (await a.storage.read(key: 'sync_vault_id'))!;
+      final key = remote.vaultKey(_uid, vaultId);
+      final deviceA = (await a.storage.read(key: 'sync_device_id'))!;
+
+      final code = await a.engine.createLinkCode();
+      expect(firebaseLinkCodeRandomBytes * 8, greaterThanOrEqualTo(56));
+      final normalized = normalizeFirebaseLinkCode(code.code);
+      expect(normalized.length, firebaseLinkCodeLength);
+      expect(firebaseLinkCodeLength, 12);
+      expect(code.code, formatFirebaseLinkCode(normalized));
+      expect(code.code.split('-').length, 3);
+      final stored = remote.links[key]![code.linkId]!;
+      expect(stored.revision, 1);
+      expect(stored.approvalNonce, isNull);
+      expect(jsonEncode(stored.toMap()).contains(normalized), isFalse);
+      final ttl = stored.expiresAt - stored.createdAt;
+      expect(ttl, greaterThan(0));
+      expect(ttl, lessThanOrEqualTo(10 * 60 * 1000));
+      expect(code.expiresAt, stored.expiresAt);
+
+      // Mã cũ 8 ký tự còn hạn vẫn dùng được và được nâng lên chữ ký v2.
+      const legacyCode = 'ABCD2345';
+      const legacyLinkId = 'abcdef0123456789abcdef0123456789';
+      final now = DateTime.now().millisecondsSinceEpoch;
+      remote.links[key]![legacyLinkId] = SyncLinkInfo(
+        linkId: legacyLinkId,
+        codeHash: hashFirebaseLinkCode(legacyLinkId, legacyCode),
+        createdByDeviceId: deviceA,
+        createdAt: now,
+        expiresAt: now + 10 * 60 * 1000,
+        attemptsLeft: 5,
+      );
+      final b = await createDevice(remote);
+      b.gateway.account = const FirebaseSyncAccount(
+        uid: _uid,
+        email: 'nguoi.dung@example.com',
+        displayName: 'Máy B',
+      );
+      final request = await b.engine.requestLinkJoin(
+        formatFirebaseLinkCode(legacyCode),
+        deviceName: 'Máy B',
+      );
+      expect(request.linkId, legacyLinkId);
+      expect(request.challenge, isNotEmpty);
+      expect(request.revision, 1);
+      expect(await b.engine.completeLinkJoin(request), isFalse);
+      expect(await a.engine.approvePendingLinkJoins(), 1);
+      final approved = remote.links[key]![legacyLinkId]!;
+      expect(approved.approvalNonce, isNotNull);
+      expect(approved.revision, 2);
+      expect(approved.approverDeviceId, deviceA);
+      expect(await b.engine.completeLinkJoin(request), isTrue);
+      expect((await b.engine.sync()).state, FirebaseSyncState.synced);
+      expect((await b.events.getAll()).first.title, 'Liên kết mã dài');
+
+      await a.close();
+      await b.close();
+    },
+  );
+
+  test(
+    'mã liên kết hết hạn không dùng lại được',
+    () async {
+      final remote = _FakeSyncRemote();
+      final a = await createDevice(remote, uid: _uid);
+      await a.events.save(buildEvent(title: 'Hết hạn'));
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      final vaultId = (await a.storage.read(key: 'sync_vault_id'))!;
+      final key = remote.vaultKey(_uid, vaultId);
+      final code = await a.engine.createLinkCode();
+      final stored = remote.links[key]![code.linkId]!;
+      final now = DateTime.now().millisecondsSinceEpoch;
+      remote.links[key]![code.linkId] = SyncLinkInfo(
+        linkId: stored.linkId,
+        codeHash: stored.codeHash,
+        createdByDeviceId: stored.createdByDeviceId,
+        createdAt: now - 20 * 60 * 1000,
+        expiresAt: now - 1000,
+        attemptsLeft: stored.attemptsLeft,
+        revision: stored.revision,
+      );
+      final b = await createDevice(remote);
+      b.gateway.account = const FirebaseSyncAccount(
+        uid: _uid,
+        email: 'nguoi.dung@example.com',
+        displayName: 'Máy B',
+      );
+      await expectLater(
+        b.engine.requestLinkJoin(code.code),
+        throwsA(
+          isA<FirebaseSyncException>().having(
+            (error) => error.message,
+            'message',
+            contains('hết hạn'),
+          ),
+        ),
+      );
+      expect(remote.links[key]![code.linkId]!.attemptsLeft, 5);
+
+      await a.close();
+      await b.close();
+    },
+  );
+
+  test(
+    'hai yêu cầu đồng thời: chỉ một thiết bị nhận mã, không vượt số lượt thử',
+    () async {
+      final remote = _FakeSyncRemote();
+      final a = await createDevice(remote, uid: _uid);
+      await a.events.save(buildEvent(title: 'Đồng thời'));
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      final vaultId = (await a.storage.read(key: 'sync_vault_id'))!;
+      final key = remote.vaultKey(_uid, vaultId);
+      final b = await createDevice(remote);
+      b.gateway.account = const FirebaseSyncAccount(
+        uid: _uid,
+        email: 'nguoi.dung@example.com',
+      );
+      final c = await createDevice(remote);
+      c.gateway.account = const FirebaseSyncAccount(
+        uid: _uid,
+        email: 'nguoi.dung@example.com',
+      );
+      final deviceB = (await b.storage.read(key: 'sync_device_id'))!;
+      final deviceC = (await c.storage.read(key: 'sync_device_id'))!;
+
+      Future<Object?> tryJoin(FirebaseSyncEngine engine, String code) async {
+        try {
+          return await engine.requestLinkJoin(code);
+        } on FirebaseSyncException catch (error) {
+          return error;
+        }
+      }
+
+      final code = await a.engine.createLinkCode();
+      final results = await Future.wait<Object?>([
+        tryJoin(b.engine, code.code),
+        tryJoin(c.engine, code.code),
+      ]);
+      final requests = results.whereType<FirebaseLinkJoinRequest>().toList();
+      expect(requests.length, 1);
+      expect(results.whereType<FirebaseSyncException>().length, 1);
+      final stored = remote.links[key]![code.linkId]!;
+      expect(stored.attemptsLeft, 4);
+      expect(stored.revision, 2);
+      expect([deviceB, deviceC], contains(stored.joinerDeviceId));
+      final winnerDevice = stored.joinerDeviceId == deviceB ? b : c;
+      final loser = stored.joinerDeviceId == deviceB ? c : b;
+      // Mã đã có thiết bị mới thì thiết bị khác không nhận tiếp.
+      await expectLater(
+        loser.engine.requestLinkJoin(code.code),
+        throwsA(isA<FirebaseSyncException>()),
+      );
+      final request = requests.single;
+      expect(await winnerDevice.engine.completeLinkJoin(request), isFalse);
+      expect(await a.engine.approvePendingLinkJoins(), 1);
+      expect(await winnerDevice.engine.completeLinkJoin(request), isTrue);
+      // Mã đã dùng không thể dùng lại cho thiết bị khác.
+      await expectLater(
+        loser.engine.requestLinkJoin(code.code),
+        throwsA(isA<FirebaseSyncException>()),
+      );
+      expect((await winnerDevice.engine.sync()).state, FirebaseSyncState.synced);
+      expect((await winnerDevice.events.getAll()).first.title, 'Đồng thời');
+
+      // Hai lần nhập sai đồng thời không làm số lượt thử âm.
+      final wrongCode = await a.engine.createLinkCode();
+      final wrongStored = remote.links[key]![wrongCode.linkId]!;
+      remote.links[key]![wrongCode.linkId] = wrongStored.copyWith(
+        attemptsLeft: 1,
+      );
+      final wrongResults = await Future.wait<Object?>([
+        tryJoin(b.engine, formatFirebaseLinkCode('00000000')),
+        tryJoin(c.engine, formatFirebaseLinkCode('00000000')),
+      ]);
+      expect(wrongResults.whereType<FirebaseSyncException>().length, 2);
+      final afterWrong = remote.links[key]![wrongCode.linkId]!;
+      expect(afterWrong.attemptsLeft, 0);
+      expect(afterWrong.revision, 2);
+
+      await a.close();
+      await b.close();
+      await c.close();
+    },
+  );
+
+  test(
+    'chống phát lại: nonce một lần, chữ ký và revision của xác nhận cũ',
+    () async {
+      final remote = _FakeSyncRemote();
+      final a = await createDevice(remote, uid: _uid);
+      await a.events.save(buildEvent(title: 'Chống phát lại'));
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      final vaultId = (await a.storage.read(key: 'sync_vault_id'))!;
+      final key = remote.vaultKey(_uid, vaultId);
+      final code = await a.engine.createLinkCode();
+      final b = await createDevice(remote);
+      b.gateway.account = const FirebaseSyncAccount(
+        uid: _uid,
+        email: 'nguoi.dung@example.com',
+        displayName: 'Máy B',
+      );
+      final request = await b.engine.requestLinkJoin(code.code);
+      expect(await b.engine.completeLinkJoin(request), isFalse);
+      expect(await a.engine.approvePendingLinkJoins(), 1);
+      final approved = remote.links[key]![code.linkId]!;
+      expect(approved.approvalNonce, isNotNull);
+      expect(approved.revision, 3);
+
+      // Sửa nonce sau khi thiết bị cũ ký làm chữ ký sai.
+      remote.links[key]![code.linkId] = approved.copyWith(
+        approvalNonce: List<String>.filled(32, 'f').join(),
+      );
+      await expectLater(
+        b.engine.completeLinkJoin(request),
+        throwsA(
+          isA<FirebaseSyncException>().having(
+            (error) => error.message,
+            'message',
+            contains('Chữ ký'),
+          ),
+        ),
+      );
+      // Yêu cầu có revision mới hơn link (link bị đưa về bản cũ) bị coi là
+      // phát lại dù chữ ký vẫn đúng.
+      remote.links[key]![code.linkId] = approved;
+      final staleRequest = FirebaseLinkJoinRequest(
+        linkId: request.linkId,
+        vaultId: request.vaultId,
+        expiresAt: request.expiresAt,
+        attemptsLeft: request.attemptsLeft,
+        challenge: request.challenge,
+        revision: request.revision + 5,
+      );
+      await expectLater(
+        b.engine.completeLinkJoin(staleRequest),
+        throwsA(
+          isA<FirebaseSyncException>().having(
+            (error) => error.message,
+            'message',
+            contains('phát lại'),
+          ),
+        ),
+      );
+      // Hoàn tất bình thường rồi phát lại đúng xác nhận cũ (usedAt = null).
+      expect(await b.engine.completeLinkJoin(request), isTrue);
+      expect((await b.engine.sync()).state, FirebaseSyncState.synced);
+      remote.links[key]![code.linkId] = approved;
+      await expectLater(
+        b.engine.completeLinkJoin(request),
+        throwsA(
+          isA<FirebaseSyncException>().having(
+            (error) => error.message,
+            'message',
+            contains('phát lại'),
+          ),
+        ),
+      );
+
+      await a.close();
+      await b.close();
     },
   );
 

@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../domain/firebase_sync_models.dart';
 import '../domain/firebase_sync_remote.dart';
+import '../domain/recovery_key.dart';
 import 'firebase_bootstrap.dart';
 import 'firebase_client_config.dart';
 
@@ -261,6 +262,145 @@ class FirestoreSyncRemote implements FirebaseSyncRemote {
   }
 
   @override
+  Future<SyncLinkClaimOutcome> claimLinkJoin(
+    String uid,
+    String normalizedCode,
+    List<SyncLinkCandidate> candidates, {
+    required String joinerDeviceId,
+    required String joinerDeviceName,
+    required String joinerIdentityPublicKey,
+    required String joinerExchangePublicKey,
+    required String challenge,
+    required int now,
+  }) async {
+    final db = await _db();
+    final refs = <DocumentReference<Map<String, dynamic>>>[];
+    for (final candidate in candidates) {
+      refs.add(
+        _vaultRef(db, uid, candidate.vaultId)
+            .collection('links')
+            .doc(candidate.linkId),
+      );
+    }
+    return db.runTransaction<SyncLinkClaimOutcome>((transaction) async {
+      final snapshots = <DocumentSnapshot<Map<String, dynamic>>>[];
+      for (final ref in refs) {
+        snapshots.add(await transaction.get(ref));
+      }
+      final active = <_FirestoreActiveLink>[];
+      for (var index = 0; index < snapshots.length; index++) {
+        final snapshot = snapshots[index];
+        final data = snapshot.data();
+        if (!snapshot.exists || data == null) continue;
+        final link = SyncLinkInfo.fromMap(snapshot.id, _plain(data));
+        if (link.usedAt == null &&
+            link.approvedAt == null &&
+            link.expiresAt >= now &&
+            link.attemptsLeft > 0 &&
+            link.joinerDeviceId == null) {
+          active.add(
+            _FirestoreActiveLink(
+              vaultId: candidates[index].vaultId,
+              ref: refs[index],
+              link: link,
+            ),
+          );
+        }
+      }
+      for (final entry in active) {
+        if (hashFirebaseLinkCode(entry.link.linkId, normalizedCode) ==
+            entry.link.codeHash) {
+          final updated = entry.link.copyWith(
+            attemptsLeft: entry.link.attemptsLeft - 1,
+            joinerDeviceId: joinerDeviceId,
+            joinerDeviceName: joinerDeviceName,
+            joinerIdentityPublicKey: joinerIdentityPublicKey,
+            joinerExchangePublicKey: joinerExchangePublicKey,
+            challenge: challenge,
+            revision: entry.link.revision + 1,
+          );
+          transaction.set(entry.ref, updated.toMap());
+          return SyncLinkClaimOutcome(
+            matched: true,
+            vaultId: entry.vaultId,
+            link: updated,
+          );
+        }
+      }
+      for (final entry in active) {
+        transaction.set(
+          entry.ref,
+          entry.link
+              .copyWith(
+                attemptsLeft: entry.link.attemptsLeft - 1,
+                revision: entry.link.revision + 1,
+              )
+              .toMap(),
+        );
+      }
+      return const SyncLinkClaimOutcome(matched: false);
+    });
+  }
+
+  @override
+  Future<SyncLinkUpdateOutcome> updateLink(
+    String uid,
+    String vaultId,
+    SyncLinkInfo link, {
+    required int expectedRevision,
+  }) async {
+    final db = await _db();
+    final ref =
+        _vaultRef(db, uid, vaultId).collection('links').doc(link.linkId);
+    return db.runTransaction<SyncLinkUpdateOutcome>((transaction) async {
+      final snapshot = await transaction.get(ref);
+      final data = snapshot.data();
+      if (!snapshot.exists || data == null) {
+        return const SyncLinkUpdateOutcome(written: false);
+      }
+      final current = SyncLinkInfo.fromMap(snapshot.id, _plain(data));
+      if (current.revision != expectedRevision) {
+        return SyncLinkUpdateOutcome(written: false, current: current);
+      }
+      transaction.set(ref, link.toMap());
+      return SyncLinkUpdateOutcome(written: true, current: link);
+    });
+  }
+
+  @override
+  Future<SyncLinkUpdateOutcome> consumeLink(
+    String uid,
+    String vaultId,
+    String linkId, {
+    required int expectedRevision,
+    required String joinerDeviceId,
+    required int usedAt,
+  }) async {
+    final db = await _db();
+    final ref = _vaultRef(db, uid, vaultId).collection('links').doc(linkId);
+    return db.runTransaction<SyncLinkUpdateOutcome>((transaction) async {
+      final snapshot = await transaction.get(ref);
+      final data = snapshot.data();
+      if (!snapshot.exists || data == null) {
+        return const SyncLinkUpdateOutcome(written: false);
+      }
+      final current = SyncLinkInfo.fromMap(snapshot.id, _plain(data));
+      if (current.revision != expectedRevision ||
+          current.usedAt != null ||
+          current.approvedAt == null ||
+          current.joinerDeviceId != joinerDeviceId) {
+        return SyncLinkUpdateOutcome(written: false, current: current);
+      }
+      final updated = current.copyWith(
+        usedAt: usedAt,
+        revision: current.revision + 1,
+      );
+      transaction.set(ref, updated.toMap());
+      return SyncLinkUpdateOutcome(written: true, current: updated);
+    });
+  }
+
+  @override
   Future<void> deleteUserData(String uid) async {
     final db = await _db();
     final vaults =
@@ -283,4 +423,16 @@ class FirestoreSyncRemote implements FirebaseSyncRemote {
     final userSnapshot = await userRef.get();
     if (userSnapshot.exists) await userRef.delete();
   }
+}
+
+class _FirestoreActiveLink {
+  const _FirestoreActiveLink({
+    required this.vaultId,
+    required this.ref,
+    required this.link,
+  });
+
+  final String vaultId;
+  final DocumentReference<Map<String, dynamic>> ref;
+  final SyncLinkInfo link;
 }

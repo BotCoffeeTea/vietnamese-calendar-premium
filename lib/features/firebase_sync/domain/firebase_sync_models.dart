@@ -462,6 +462,7 @@ class SyncLinkInfo {
     required this.createdAt,
     required this.expiresAt,
     required this.attemptsLeft,
+    this.revision = 0,
     this.usedAt,
     this.joinerDeviceId,
     this.joinerDeviceName,
@@ -472,6 +473,7 @@ class SyncLinkInfo {
     this.signature,
     this.encryptedKeyEnvelope,
     this.approvedAt,
+    this.approvalNonce,
   });
 
   final String linkId;
@@ -480,6 +482,10 @@ class SyncLinkInfo {
   final int createdAt;
   final int expiresAt;
   final int attemptsLeft;
+
+  /// Revision của tài liệu liên kết, tăng 1 mỗi lần cập nhật (giao dịch).
+  /// Bản ghi cũ chưa có trường này đọc là 0.
+  final int revision;
   final int? usedAt;
   final String? joinerDeviceId;
   final String? joinerDeviceName;
@@ -491,8 +497,12 @@ class SyncLinkInfo {
   final Map<String, Object?>? encryptedKeyEnvelope;
   final int? approvedAt;
 
+  /// Nonce xác nhận một lần do thiết bị cũ sinh, gắn với chữ ký v2.
+  final String? approvalNonce;
+
   SyncLinkInfo copyWith({
     int? attemptsLeft,
+    int? revision,
     int? usedAt,
     String? joinerDeviceId,
     String? joinerDeviceName,
@@ -503,6 +513,7 @@ class SyncLinkInfo {
     String? signature,
     Map<String, Object?>? encryptedKeyEnvelope,
     int? approvedAt,
+    String? approvalNonce,
   }) {
     return SyncLinkInfo(
       linkId: linkId,
@@ -511,6 +522,7 @@ class SyncLinkInfo {
       createdAt: createdAt,
       expiresAt: expiresAt,
       attemptsLeft: attemptsLeft ?? this.attemptsLeft,
+      revision: revision ?? this.revision,
       usedAt: usedAt ?? this.usedAt,
       joinerDeviceId: joinerDeviceId ?? this.joinerDeviceId,
       joinerDeviceName: joinerDeviceName ?? this.joinerDeviceName,
@@ -523,6 +535,7 @@ class SyncLinkInfo {
       signature: signature ?? this.signature,
       encryptedKeyEnvelope: encryptedKeyEnvelope ?? this.encryptedKeyEnvelope,
       approvedAt: approvedAt ?? this.approvedAt,
+      approvalNonce: approvalNonce ?? this.approvalNonce,
     );
   }
 
@@ -533,6 +546,7 @@ class SyncLinkInfo {
         'createdAt': createdAt,
         'expiresAt': expiresAt,
         'attemptsLeft': attemptsLeft,
+        'revision': revision,
         'usedAt': usedAt,
         'joinerDeviceId': joinerDeviceId,
         'joinerDeviceName': joinerDeviceName,
@@ -543,6 +557,7 @@ class SyncLinkInfo {
         'signature': signature,
         'encryptedKeyEnvelope': encryptedKeyEnvelope,
         'approvedAt': approvedAt,
+        'approvalNonce': approvalNonce,
       };
 
   factory SyncLinkInfo.fromMap(String linkId, Map<String, Object?> map) {
@@ -568,6 +583,7 @@ class SyncLinkInfo {
       createdAt: createdAt.toInt(),
       expiresAt: expiresAt.toInt(),
       attemptsLeft: attemptsLeft.toInt(),
+      revision: (map['revision'] as num?)?.toInt() ?? 0,
       usedAt: (map['usedAt'] as num?)?.toInt(),
       joinerDeviceId: map['joinerDeviceId'] is String
           ? map['joinerDeviceId']! as String
@@ -591,6 +607,9 @@ class SyncLinkInfo {
       encryptedKeyEnvelope:
           envelope is Map<Object?, Object?> ? _stringKeyed(envelope) : null,
       approvedAt: (map['approvedAt'] as num?)?.toInt(),
+      approvalNonce: map['approvalNonce'] is String
+          ? map['approvalNonce']! as String
+          : null,
     );
   }
 }
@@ -617,12 +636,20 @@ class FirebaseLinkJoinRequest {
     required this.vaultId,
     required this.expiresAt,
     required this.attemptsLeft,
+    required this.challenge,
+    required this.revision,
   });
 
   final String linkId;
   final String vaultId;
   final int expiresAt;
   final int attemptsLeft;
+
+  /// Challenge một lần của thiết bị mới, kiểm tra lại khi hoàn tất.
+  final String challenge;
+
+  /// Revision liên kết tại lúc gửi yêu cầu, kiểm tra lại khi hoàn tất.
+  final int revision;
 }
 
 /// Kết quả ghi một bản ghi lên Firestore.

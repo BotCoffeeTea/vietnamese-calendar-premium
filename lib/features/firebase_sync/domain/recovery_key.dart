@@ -11,8 +11,12 @@ const String firebaseRecoveryKeyAlgorithm =
     'hkdf-sha256-aes-256-gcm-recovery-v1';
 const int firebaseRecoveryKeyRandomBytes = 20;
 const int firebaseRecoveryKeyLength = 32;
-const int firebaseLinkCodeRandomBytes = 5;
-const int firebaseLinkCodeLength = 8;
+const int firebaseLinkCodeRandomBytes = 7;
+const int firebaseLinkCodeLength = 12;
+
+/// Mã liên kết cũ (8 ký tự base32 = 40 bit) vẫn được chấp nhận nếu còn hạn.
+const int firebaseLinkCodeLegacyRandomBytes = 5;
+const int firebaseLinkCodeLegacyLength = 8;
 const String _base32Alphabet = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
 String _encodeBase32(List<int> bytes) {
@@ -62,14 +66,19 @@ String normalizeFirebaseRecoveryKey(String code) {
       .replaceAll('L', '1');
 }
 
-/// Sinh mã liên kết một lần ngắn (8 ký tự base32 = 40 bit) từ CSPRNG.
+/// Sinh mã liên kết một lần 12 ký tự base32 (56 bit) từ CSPRNG.
 String generateFirebaseLinkCode(Random random) {
   return _encodeBase32(_randomBytes(random, firebaseLinkCodeRandomBytes));
 }
 
 String formatFirebaseLinkCode(String code) {
-  if (code.length <= 4) return code;
-  return '${code.substring(0, 4)}-${code.substring(4)}';
+  final groups = <String>[];
+  for (var index = 0; index < code.length; index += 4) {
+    groups.add(
+      code.substring(index, index + 4 > code.length ? code.length : index + 4),
+    );
+  }
+  return groups.join('-');
 }
 
 String normalizeFirebaseLinkCode(String code) {
@@ -88,7 +97,30 @@ String hashFirebaseLinkCode(String linkId, String normalizedCode) {
       .toString();
 }
 
-/// Nội dung challenge mà thiết bị cũ ký bằng khóa riêng Ed25519.
+Object? _canonicalJsonValue(Object? value) {
+  if (value is Map) {
+    final entries = value.entries.toList()
+      ..sort(
+        (a, b) => a.key.toString().compareTo(b.key.toString()),
+      );
+    return <String, Object?>{
+      for (final entry in entries)
+        entry.key.toString(): _canonicalJsonValue(entry.value),
+    };
+  }
+  if (value is List) return value.map(_canonicalJsonValue).toList();
+  return value;
+}
+
+/// Băm envelope đã mã hóa để chữ ký xác nhận gắn với đúng envelope.
+String hashFirebaseLinkEnvelope(Map<String, Object?> envelope) {
+  final canonical = jsonEncode(_canonicalJsonValue(envelope));
+  return crypto.sha256
+      .convert(utf8.encode('lichviet-firebase-link-envelope-v1|$canonical'))
+      .toString();
+}
+
+/// Nội dung challenge phiên bản cũ mà thiết bị cũ ký bằng khóa riêng Ed25519.
 String firebaseLinkApprovalMessage({
   required String linkId,
   required String joinerDeviceId,
@@ -98,6 +130,24 @@ String firebaseLinkApprovalMessage({
 }) {
   return 'lichviet-firebase-link-approve-v1|$linkId|$joinerDeviceId|'
       '$joinerIdentityPublicKey|$joinerExchangePublicKey|$challenge';
+}
+
+/// Nội dung challenge phiên bản v2: ràng buộc deviceId của hai thiết bị,
+/// envelope, revision của liên kết và nonce xác nhận một lần để chống phát lại.
+String firebaseLinkApprovalMessageV2({
+  required String linkId,
+  required int revision,
+  required String approverDeviceId,
+  required String joinerDeviceId,
+  required String joinerIdentityPublicKey,
+  required String joinerExchangePublicKey,
+  required String challenge,
+  required String envelopeHash,
+  required String approvalNonce,
+}) {
+  return 'lichviet-firebase-link-approve-v2|$linkId|$revision|'
+      '$approverDeviceId|$joinerDeviceId|$joinerIdentityPublicKey|'
+      '$joinerExchangePublicKey|$challenge|$envelopeHash|$approvalNonce';
 }
 
 /// Bọc/giải bọc khóa vault bằng khóa khôi phục (HKDF-SHA-256 + AES-256-GCM).
