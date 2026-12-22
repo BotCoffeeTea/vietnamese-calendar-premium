@@ -3420,7 +3420,10 @@ void main() {
       expect((await a.engine.sync()).state, FirebaseSyncState.synced);
       final afterA = bucket[recordId]!;
       await b.events.save(
-        buildEvent(title: 'Sửa B').copyWith(updatedAt: DateTime(2024, 5, 14)),
+        buildEvent(title: 'Sửa B').copyWith(
+          updatedAt: DateTime(2024, 5, 14),
+          description: 'Mô tả thêm từ B',
+        ),
       );
       expect((await b.engine.sync()).state, FirebaseSyncState.synced);
       expect(bucket[recordId]!.revision, afterA.revision + 1);
