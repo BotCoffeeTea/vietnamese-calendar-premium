@@ -2,7 +2,7 @@ const project = 'demo-lichviet';
 const host = '127.0.0.1';
 const firestoreBase =
   `http://${host}:8080/v1/projects/${project}/databases/(default)/documents`;
-const authBase = `http://${host}:9099/emulator/v1/projects/${project}`;
+const authRestBase = `http://${host}:9099/identitytoolkit.googleapis.com/v1`;
 const headers = {
   'content-type': 'application/json',
   authorization: 'Bearer owner',
@@ -16,12 +16,47 @@ function assert(condition, message) {
 }
 
 async function main() {
-  const authResp = await fetch(`${authBase}/accounts`);
-  assert(authResp.ok, `Auth emulator không phản hồi: ${authResp.status}`);
-  const authJson = await authResp.json();
-  assert(Array.isArray(authJson.accounts), 'Auth emulator không trả accounts');
+  const email = 'emulator@example.com';
+  const password = 'password123';
+  const signUpResp = await fetch(
+    `${authRestBase}/accounts:signUp?key=demo-api-key`,
+    {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        email,
+        password,
+        returnSecureToken: true,
+      }),
+    },
+  );
+  assert(
+    signUpResp.ok,
+    `Auth emulator không tạo được tài khoản: ${signUpResp.status} ${await signUpResp.text()}`,
+  );
+  const signUpJson = await signUpResp.json();
+  assert(
+    typeof signUpJson.localId === 'string' &&
+      signUpJson.localId.length > 0,
+    'Auth emulator không trả localId (Firebase UID)',
+  );
+  const uid = signUpJson.localId;
 
-  const uid = 'emulator-uid-1';
+  const signInResp = await fetch(
+    `${authRestBase}/accounts:signInWithPassword?key=demo-api-key`,
+    {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        email,
+        password,
+        returnSecureToken: true,
+      }),
+    },
+  );
+  assert(signInResp.ok, `Auth emulator không đăng nhập lại được: ${signInResp.status}`);
+  const signInJson = await signInResp.json();
+  assert(signInJson.localId === uid, 'Firebase UID không ổn định giữa hai lần đăng nhập');
   const vaultId = 'vault-emulator-1';
   const recordId = 'event_00000000-0000-4000-8000-000000000001';
   const vaultPath = `users/${uid}/vaults/${vaultId}`;
