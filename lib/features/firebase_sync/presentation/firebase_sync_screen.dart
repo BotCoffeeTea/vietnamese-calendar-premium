@@ -1260,8 +1260,7 @@ class _FirebaseSyncScreenState extends ConsumerState<FirebaseSyncScreen> {
   }
 
   String _linkRemainingText(int expiresAt) {
-    final remainingMs =
-        expiresAt - DateTime.now().millisecondsSinceEpoch;
+    final remainingMs = expiresAt - DateTime.now().millisecondsSinceEpoch;
     if (remainingMs <= 0) return '(đã hết hạn)';
     final minutes = (remainingMs + 59999) ~/ 60000;
     return '(còn khoảng $minutes phút)';

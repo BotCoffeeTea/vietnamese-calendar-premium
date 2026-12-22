@@ -2087,7 +2087,8 @@ void main() {
         loser.engine.requestLinkJoin(code.code),
         throwsA(isA<FirebaseSyncException>()),
       );
-      expect((await winnerDevice.engine.sync()).state, FirebaseSyncState.synced);
+      expect(
+          (await winnerDevice.engine.sync()).state, FirebaseSyncState.synced);
       expect((await winnerDevice.events.getAll()).first.title, 'Đồng thời');
 
       // Hai lần nhập sai đồng thời không làm số lượt thử âm.
