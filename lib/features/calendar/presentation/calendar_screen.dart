@@ -15,6 +15,7 @@ import '../domain/vietnam_calendar_engine.dart';
 import 'day_detail_content.dart';
 import 'day_detail_screen.dart';
 import 'month_view.dart';
+import 'today_overview_screen.dart';
 import 'week_view.dart';
 import 'year_view.dart';
 
@@ -31,6 +32,17 @@ class CalendarScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Lịch Việt Nam'),
         actions: [
+          IconButton(
+            tooltip: 'Tổng quan hôm nay',
+            onPressed: () {
+              Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (_) => const TodayOverviewScreen(),
+                ),
+              );
+            },
+            icon: const Icon(Icons.wb_sunny_outlined),
+          ),
           IconButton(
             tooltip: 'Về hôm nay',
             onPressed: () {
