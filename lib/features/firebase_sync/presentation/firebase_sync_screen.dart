@@ -276,6 +276,46 @@ class _FirebaseSyncScreenState extends ConsumerState<FirebaseSyncScreen> {
                   ),
                   const SizedBox(height: 18),
                   const SectionTitle(
+                    title: 'Khóa vault',
+                    subtitle:
+                        'Xoay khóa và mã hóa lại toàn bộ bản ghi bằng khóa mới',
+                  ),
+                  const SizedBox(height: 10),
+                  SurfaceCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Phiên bản khóa vault: '
+                          '${_vaultInfo?.keyEnvelopeVersion ?? 1}',
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Xoay khóa sẽ sinh khóa vault 256-bit mới, mã hóa lại '
+                          'mọi bản ghi trên Firestore và bọc envelope mới cho '
+                          'các thiết bị còn hoạt động; thiết bị đã thu hồi '
+                          'không giải được khóa mới. Bản cũ vẫn trong lịch sử '
+                          'để khôi phục. Nếu đang dùng khóa khôi phục, hãy '
+                          'tạo khóa khôi phục mới sau khi xoay để bọc khóa '
+                          'mới.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        FilledButton.tonalIcon(
+                          onPressed: _busy || status.uid == null
+                              ? null
+                              : _rotateVaultKey,
+                          icon: const Icon(Icons.sync_lock_rounded),
+                          label: const Text('Xoay khóa vault'),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  const SectionTitle(
                     title: 'Khóa khôi phục',
                     subtitle:
                         'Ngẫu nhiên, hiển thị một lần, không gửi plaintext lên máy chủ',
@@ -645,6 +685,33 @@ class _FirebaseSyncScreenState extends ConsumerState<FirebaseSyncScreen> {
               ),
       ),
     );
+  }
+
+  Future<void> _rotateVaultKey() async {
+    final confirmed = await _confirm(
+      title: 'Xoay khóa vault?',
+      message: 'Toàn bộ bản ghi trên Firestore sẽ được mã hóa lại bằng khóa '
+          'vault mới; mọi thiết bị còn hoạt động nhận envelope mới, thiết bị '
+          'đã thu hồi không giải được khóa mới. Bản cũ vẫn trong lịch sử để '
+          'khôi phục. Nếu mất mạng giữa chừng, dữ liệu trên máy vẫn giữ '
+          'nguyên và lần đồng bộ sau sẽ hoàn tất xoay khóa.',
+    );
+    if (!confirmed) return;
+    await _run('Đang xoay khóa vault và mã hóa lại bản ghi…', () async {
+      final engine = ref.read(firebaseSyncEngineProvider);
+      await engine.rotateVaultKey();
+      await _load();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Đã xoay khóa vault; các thiết bị khác sẽ nhận khóa mới khi đồng '
+              'bộ. Nếu đang dùng khóa khôi phục, hãy tạo khóa khôi phục mới.',
+            ),
+          ),
+        );
+      }
+    });
   }
 
   Future<void> _rotateRecoveryKey() async {
@@ -1060,6 +1127,8 @@ class _FirebaseSyncScreenState extends ConsumerState<FirebaseSyncScreen> {
         return 'từ máy chủ';
       case 'merge':
         return 'hợp nhất';
+      case 'rotation':
+        return 'trước khi xoay khóa';
       default:
         return 'trên máy này';
     }
