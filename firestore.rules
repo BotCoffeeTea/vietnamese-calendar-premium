@@ -165,11 +165,19 @@ service cloud.firestore {
     // ---------------------------------------------------------------------
     // Thiết bị: `users/{uid}/vaults/{vaultId}/devices/{deviceId}`
     // ---------------------------------------------------------------------
+    function hasRestoreShape(data) {
+      return data.get('restoredAt', null) == null
+        ? data.get('restoredByDeviceId', null) == null
+        : (isValidTimestamp(data.get('restoredAt', null))
+            && data.get('restoredAt', null) >= data['createdAt']
+            && isSafeId(data.get('restoredByDeviceId', null)));
+    }
+
     function hasDeviceShape(data) {
       return data.keys().hasOnly([
           'deviceId', 'deviceName', 'identityPublicKey', 'exchangePublicKey',
           'createdAt', 'lastSeenAt', 'revokedAt', 'encryptedKeyEnvelope',
-          'keyEnvelopeWrappedBy'
+          'keyEnvelopeWrappedBy', 'restoredAt', 'restoredByDeviceId'
         ])
         && data.keys().hasAll([
           'deviceId', 'deviceName', 'identityPublicKey', 'exchangePublicKey',
@@ -188,7 +196,8 @@ service cloud.firestore {
         && (data.get('encryptedKeyEnvelope', null) == null
             ? data.get('keyEnvelopeWrappedBy', null) == null
             : (isVaultKeyEnvelope(data.get('encryptedKeyEnvelope', null))
-                && isSafeId(data.get('keyEnvelopeWrappedBy', null))));
+                && isSafeId(data.get('keyEnvelopeWrappedBy', null))))
+        && hasRestoreShape(data);
     }
 
     function canCreateDevice(data, deviceId) {
@@ -196,7 +205,42 @@ service cloud.firestore {
         && data['deviceId'] == deviceId;
     }
 
-    function canUpdateDevice(oldData, newData, deviceId) {
+    function deviceEnvelopeUnchanged(oldData, newData) {
+      return oldData.get('encryptedKeyEnvelope', null) == newData.get('encryptedKeyEnvelope', null)
+        && oldData.get('keyEnvelopeWrappedBy', null) == newData.get('keyEnvelopeWrappedBy', null);
+    }
+
+    function deviceRestoreMarkersUnchanged(oldData, newData) {
+      return oldData.get('restoredAt', null) == newData.get('restoredAt', null)
+        && oldData.get('restoredByDeviceId', null) == newData.get('restoredByDeviceId', null);
+    }
+
+    function envelopeWrappedByActiveDevice(uid, vaultId, data) {
+      return data.get('encryptedKeyEnvelope', null) == null
+        || (isSafeId(data.get('keyEnvelopeWrappedBy', null))
+            && deviceIsActive(uid, vaultId, data.get('keyEnvelopeWrappedBy', null)));
+    }
+
+    function restoredByActiveDevice(uid, vaultId, data, deviceId) {
+      return isSafeId(data.get('restoredByDeviceId', null))
+        && data.get('restoredByDeviceId', null) != deviceId
+        && deviceIsActive(uid, vaultId, data.get('restoredByDeviceId', null));
+    }
+
+    // Chỉ bỏ thu hồi khi có envelope mới và thiết bị đang hoạt động khác ghi
+    // trường đánh dấu; chính thiết bị bị thu hồi không tự bỏ thu hồi được.
+    function canUnrevokeDevice(oldData, newData, deviceId, uid, vaultId) {
+      return oldData['revokedAt'] != null
+        && newData['revokedAt'] == null
+        && newData.get('encryptedKeyEnvelope', null) != null
+        && newData.get('encryptedKeyEnvelope', null) != oldData.get('encryptedKeyEnvelope', null)
+        && newData.get('restoredAt', null) == newData['lastSeenAt']
+        && newData.get('restoredAt', null) >= oldData['revokedAt']
+        && restoredByActiveDevice(uid, vaultId, newData, deviceId)
+        && newData.get('keyEnvelopeWrappedBy', null) == newData.get('restoredByDeviceId', null);
+    }
+
+    function canUpdateDevice(oldData, newData, deviceId, uid, vaultId) {
       return hasDeviceShape(newData)
         && newData['deviceId'] == deviceId
         && newData['deviceId'] == oldData['deviceId']
@@ -205,10 +249,16 @@ service cloud.firestore {
         && newData['exchangePublicKey'] == oldData['exchangePublicKey']
         && newData['lastSeenAt'] >= oldData['lastSeenAt']
         && (oldData['revokedAt'] == null
-            || newData['revokedAt'] == oldData['revokedAt']
-            || (newData['revokedAt'] == null
-                && newData['lastSeenAt'] >= oldData['lastSeenAt']
-                && newData.get('encryptedKeyEnvelope', null) != null));
+            ? (newData['revokedAt'] == null
+                ? deviceRestoreMarkersUnchanged(oldData, newData)
+                    && (oldData.get('encryptedKeyEnvelope', null) == newData.get('encryptedKeyEnvelope', null)
+                        || envelopeWrappedByActiveDevice(uid, vaultId, newData))
+                : deviceEnvelopeUnchanged(oldData, newData)))
+            : (newData['revokedAt'] != null
+                ? deviceRestoreMarkersUnchanged(oldData, newData)
+                    && deviceEnvelopeUnchanged(oldData, newData)
+                    && newData['revokedAt'] == oldData['revokedAt']
+                : canUnrevokeDevice(oldData, newData, deviceId, uid, vaultId)));
     }
 
     // ---------------------------------------------------------------------
@@ -434,7 +484,7 @@ service cloud.firestore {
             && canCreateDevice(request.resource.data, deviceId);
           allow update: if isOwner(uid)
             && vaultExists(uid, vaultId)
-            && canUpdateDevice(resource.data, request.resource.data, deviceId);
+            && canUpdateDevice(resource.data, request.resource.data, deviceId, uid, vaultId);
         }
 
         match /records/{recordId} {

@@ -50,6 +50,12 @@ const RECOVERY_ENVELOPE = {
   ciphertext: 'A'.repeat(44),
   mac: 'A'.repeat(24),
 };
+const ROTATED_KEY_ENVELOPE = {
+  algorithm: 'x25519-hkdf-sha256-aes-256-gcm-v1',
+  nonce: 'B'.repeat(16),
+  ciphertext: 'A'.repeat(44),
+  mac: 'A'.repeat(24),
+};
 const ROTATED_RECOVERY_ENVELOPE = {
   algorithm: 'hkdf-sha256-aes-256-gcm-recovery-v1',
   nonce: 'B'.repeat(16),
@@ -521,7 +527,7 @@ test('khóa khôi phục chỉ được bỏ/đổi qua xoay khóa có tăng phi
   );
 });
 
-test('không sửa được danh tính thiết bị; chỉ bỏ thu hồi khi xác minh lại có envelope', async () => {
+test('không sửa được danh tính thiết bị; bỏ thu hồi cần envelope mới và thiết bị đang hoạt động', async () => {
   await seedVaultAndDevice();
   const db = dbFor(ALICE);
   const path = devicePath(ALICE, DEVICE_ID);
@@ -565,10 +571,145 @@ test('không sửa được danh tính thiết bị; chỉ bỏ thu hồi khi x�
       validDevice({ revokedAt: NOW + 1, lastSeenAt: NOW + 2 }),
     ),
   );
+  // Thiết bị bị thu hồi không sửa được envelope/khóa của chính mình.
+  await assertFails(
+    setDoc(
+      doc(db, path),
+      validDevice({
+        revokedAt: NOW + 1,
+        lastSeenAt: NOW + 3,
+        encryptedKeyEnvelope: ROTATED_KEY_ENVELOPE,
+        keyEnvelopeWrappedBy: DEVICE_ID,
+      }),
+    ),
+  );
+  // Thiết bị bị thu hồi tự đặt lại revokedAt: null khi chưa có thiết bị đang
+  // hoạt động khác xác minh lại thì bị từ chối.
+  await assertFails(
+    setDoc(
+      doc(db, path),
+      validDevice({
+        revokedAt: null,
+        lastSeenAt: NOW + 3,
+        encryptedKeyEnvelope: ROTATED_KEY_ENVELOPE,
+        keyEnvelopeWrappedBy: DEVICE_ID,
+      }),
+    ),
+  );
+  // Có thiết bị đang hoạt động khác nhưng thiếu envelope mới cũng bị từ chối.
+  await seedAll([
+    [
+      devicePath(ALICE, OTHER_DEVICE_ID),
+      validDevice({ deviceId: OTHER_DEVICE_ID }),
+    ],
+  ]);
+  await assertFails(
+    setDoc(
+      doc(db, path),
+      validDevice({
+        revokedAt: null,
+        lastSeenAt: NOW + 3,
+        keyEnvelopeWrappedBy: OTHER_DEVICE_ID,
+        restoredAt: NOW + 3,
+        restoredByDeviceId: OTHER_DEVICE_ID,
+      }),
+    ),
+  );
+  // Chính thiết bị bị thu hồi không tự nhận là thiết bị xác minh lại.
+  await assertFails(
+    setDoc(
+      doc(db, path),
+      validDevice({
+        revokedAt: null,
+        lastSeenAt: NOW + 3,
+        encryptedKeyEnvelope: ROTATED_KEY_ENVELOPE,
+        keyEnvelopeWrappedBy: DEVICE_ID,
+        restoredAt: NOW + 3,
+        restoredByDeviceId: DEVICE_ID,
+      }),
+    ),
+  );
+  // Thiết bị đang hoạt động khác bọc envelope mới và ghi trường đánh dấu.
   await assertSucceeds(
     setDoc(
       doc(db, path),
-      validDevice({ revokedAt: null, lastSeenAt: NOW + 3 }),
+      validDevice({
+        revokedAt: null,
+        lastSeenAt: NOW + 3,
+        encryptedKeyEnvelope: ROTATED_KEY_ENVELOPE,
+        keyEnvelopeWrappedBy: OTHER_DEVICE_ID,
+        restoredAt: NOW + 3,
+        restoredByDeviceId: OTHER_DEVICE_ID,
+      }),
+    ),
+  );
+  await assertSucceeds(
+    setDoc(
+      doc(db, path),
+      validDevice({
+        revokedAt: null,
+        lastSeenAt: NOW + 4,
+        encryptedKeyEnvelope: ROTATED_KEY_ENVELOPE,
+        keyEnvelopeWrappedBy: OTHER_DEVICE_ID,
+        restoredAt: NOW + 3,
+        restoredByDeviceId: OTHER_DEVICE_ID,
+      }),
+    ),
+  );
+});
+
+test('thiết bị bị thu hồi không sửa được envelope của thiết bị khác', async () => {
+  await seedAll([
+    [vaultPath(ALICE), validVault()],
+    [
+      devicePath(ALICE, DEVICE_ID),
+      validDevice({ revokedAt: NOW + 1, lastSeenAt: NOW + 1 }),
+    ],
+    [
+      devicePath(ALICE, OTHER_DEVICE_ID),
+      validDevice({ deviceId: OTHER_DEVICE_ID, lastSeenAt: NOW + 1 }),
+    ],
+  ]);
+  const db = dbFor(ALICE);
+  const otherPath = devicePath(ALICE, OTHER_DEVICE_ID);
+
+  await assertFails(
+    setDoc(
+      doc(db, otherPath),
+      validDevice({
+        deviceId: OTHER_DEVICE_ID,
+        lastSeenAt: NOW + 2,
+        encryptedKeyEnvelope: ROTATED_KEY_ENVELOPE,
+        keyEnvelopeWrappedBy: DEVICE_ID,
+      }),
+    ),
+  );
+  await assertFails(
+    setDoc(
+      doc(db, otherPath),
+      validDevice({
+        deviceId: OTHER_DEVICE_ID,
+        lastSeenAt: NOW + 2,
+        encryptedKeyEnvelope: ROTATED_KEY_ENVELOPE,
+        keyEnvelopeWrappedBy: 'device-missing',
+      }),
+    ),
+  );
+  await seedAll([
+    [
+      devicePath(ALICE, JOINER_DEVICE_ID),
+      validDevice({ deviceId: JOINER_DEVICE_ID }),
+    ],
+  ]);
+  await assertSucceeds(
+    setDoc(
+      doc(db, otherPath),
+      validDevice({
+        deviceId: OTHER_DEVICE_ID,
+        lastSeenAt: NOW + 2,
+        encryptedKeyEnvelope: ROTATED_KEY_ENVELOPE,
+        keyEnvelopeWrappedBy: JOINER_DEVICE_ID,
+      }),
     ),
   );
 });
