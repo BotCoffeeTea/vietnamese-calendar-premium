@@ -381,8 +381,14 @@ void main() {
 
     test('lọc danh sách lần xuất hiện theo bộ lọc', () {
       final items = <EventOccurrence>[
-        EventOccurrence(event: birthday, date: SolarDate(2024, 2, 10)),
-        EventOccurrence(event: anniversary, date: SolarDate(2024, 2, 15)),
+        EventOccurrence(
+          event: birthday,
+          date: SolarDate(year: 2024, month: 2, day: 10),
+        ),
+        EventOccurrence(
+          event: anniversary,
+          date: SolarDate(year: 2024, month: 2, day: 15),
+        ),
       ];
       const filter = CalendarEventFilter(
         sources: <CalendarEventSourceFilter>{
