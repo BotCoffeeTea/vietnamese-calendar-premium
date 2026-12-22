@@ -121,6 +121,9 @@ final reminderSchedulerProvider = Provider<ReminderScheduler>((ref) {
 
 final selectedDateProvider = StateProvider<SolarDate>((ref) => _today());
 
+/// Tab đang chọn trong thanh điều hướng chính (0 = Lịch, 3 = Tiện ích).
+final appTabIndexProvider = StateProvider<int>((ref) => 0);
+
 final lichPhapCatalogProvider = FutureProvider<LichPhapCatalog>((ref) {
   return LichPhapCatalog.load();
 });

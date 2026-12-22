@@ -265,6 +265,44 @@ class VietnamHolidays {
     ).where((holiday) => holiday.date == date).toList(growable: false);
   }
 
+  /// Các ngày lễ âm lịch của năm âm [lunarYear], gồm Giao thừa cuối năm.
+  ///
+  /// Không đổi quy tắc tính ngày lễ hiện có; chỉ liệt kê theo năm âm để màn
+  /// hình lịch âm năm dùng lại đúng danh sách ngày lễ của ứng dụng.
+  static List<HolidayOccurrence> lunarHolidaysForLunarYear(int lunarYear) {
+    final results = <HolidayOccurrence>[];
+    for (final rule in _lunarRules) {
+      final solar = _safeLunarToSolar(
+        LunarDate(day: rule.day, month: rule.month, year: lunarYear),
+      );
+      if (solar == null) continue;
+      results.add(
+        HolidayOccurrence(
+          name: rule.name,
+          date: solar,
+          kind: rule.kind,
+          description: rule.description,
+          isOfficialDayOff: rule.isOfficialDayOff,
+        ),
+      );
+    }
+    final nextTet = _safeLunarToSolar(
+      LunarDate(day: 1, month: 1, year: lunarYear + 1),
+    );
+    if (nextTet != null) {
+      results.add(
+        HolidayOccurrence(
+          name: 'Giao thừa',
+          date: nextTet.addDays(-1),
+          kind: HolidayKind.traditional,
+          description: 'Đêm giao thừa, chuyển tiếp sang năm mới âm lịch.',
+        ),
+      );
+    }
+    results.sort((a, b) => a.date.compareTo(b.date));
+    return results;
+  }
+
   static SolarDate? _safeLunarToSolar(LunarDate lunar) {
     try {
       return VietnamCalendarEngine.lunarToSolar(lunar);

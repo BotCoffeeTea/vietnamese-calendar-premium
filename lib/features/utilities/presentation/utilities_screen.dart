@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/widgets/surface_card.dart';
+import '../../calendar/presentation/lunar_year_screen.dart';
 import '../../notes/presentation/notes_screen.dart';
 import 'date_converter_screen.dart';
 import 'good_days_screen.dart';
@@ -18,6 +19,12 @@ class UtilitiesScreen extends StatelessWidget {
         title: 'Đổi âm dương',
         subtitle: 'Dương ↔ âm lịch',
         builder: (_) => const DateConverterScreen(),
+      ),
+      _ToolItem(
+        icon: Icons.bedtime_outlined,
+        title: 'Lịch âm năm',
+        subtitle: '12 tháng âm, ngày đặc biệt',
+        builder: (_) => const LunarYearScreen(),
       ),
       _ToolItem(
         icon: Icons.auto_awesome_outlined,

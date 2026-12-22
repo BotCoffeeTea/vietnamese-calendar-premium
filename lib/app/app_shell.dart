@@ -1,20 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/providers.dart';
 import '../features/calendar/presentation/calendar_screen.dart';
 import '../features/events/presentation/events_screen.dart';
 import '../features/prayer_library/presentation/prayer_list_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/utilities/presentation/utilities_screen.dart';
 
-class AppShell extends StatefulWidget {
+class AppShell extends ConsumerWidget {
   const AppShell({super.key});
-
-  @override
-  State<AppShell> createState() => _AppShellState();
-}
-
-class _AppShellState extends State<AppShell> {
-  int _index = 0;
 
   static const List<Widget> _pages = <Widget>[
     CalendarScreen(),
@@ -25,13 +20,14 @@ class _AppShellState extends State<AppShell> {
   ];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final index = ref.watch(appTabIndexProvider);
     return Scaffold(
-      body: IndexedStack(index: _index, children: _pages),
+      body: IndexedStack(index: index, children: _pages),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (index) {
-          setState(() => _index = index);
+        selectedIndex: index,
+        onDestinationSelected: (value) {
+          ref.read(appTabIndexProvider.notifier).state = value;
         },
         destinations: const <NavigationDestination>[
           NavigationDestination(

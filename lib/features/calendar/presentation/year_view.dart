@@ -8,6 +8,7 @@ import '../domain/can_chi.dart';
 import '../domain/lunar_date.dart';
 import '../domain/solar_date.dart';
 import '../domain/vietnam_calendar_engine.dart';
+import 'lunar_year_screen.dart';
 
 class YearView extends ConsumerWidget {
   const YearView({super.key});
@@ -95,6 +96,18 @@ class YearView extends ConsumerWidget {
               ),
             ],
           ),
+        ),
+        const SizedBox(height: 12),
+        FilledButton.tonalIcon(
+          onPressed: () {
+            Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(
+                builder: (_) => LunarYearScreen(initialLunarYear: lunarYear),
+              ),
+            );
+          },
+          icon: const Icon(Icons.bedtime_outlined),
+          label: const Text('Xem lịch âm năm'),
         ),
         const SizedBox(height: 12),
         for (var month = 1; month <= 12; month++) ...[
