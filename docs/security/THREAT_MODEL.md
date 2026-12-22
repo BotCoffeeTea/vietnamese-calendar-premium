@@ -104,6 +104,13 @@ Google ID token -> Xác định UID; Firestore Security Rules tin UID này
   tài khoản; bản sao chép chẩn đoán chỉ gồm thời điểm, trạng thái, bộ đếm, App
   Check bật/debug, thiết bị hiện tại và lịch sử gần đây, không gồm mã App
   Check, khóa hay nội dung cá nhân.
+- **Nhiều vault cho một UID**: mỗi vault dưới `users/{uid}/vaults/{vaultId}` có
+  khóa/envelope/thiết bị/bản ghi riêng; tên vault tùy chọn 1..80 ký tự; tạo
+  vault mới sinh khóa riêng và bọc envelope cho thiết bị; đổi tên giữ nguyên
+  khóa; xóa vault (sau xác nhận đã có khóa khôi phục/mã liên kết) xóa toàn bộ
+  subcollection và dữ liệu sync local của vault đó; bản ghi sync/lịch sử/xung
+  đột local tách theo `vault_id` (schema v4), dữ liệu ứng dụng trên máy vẫn
+  dùng chung.
 - **`firebase.json`**: trỏ `firestore.rules` cho Firestore Emulator và deploy.
 - **`tool/firestore_rules_test.mjs`**: bộ test Security Rules với
   `@firebase/rules-unit-testing` chạy trong Firebase Emulator Suite, kiểm tra
@@ -125,20 +132,20 @@ Google ID token -> Xác định UID; Firestore Security Rules tin UID này
 
 ## Bằng chứng kiểm thử đã có
 
-Trên commit `29e61e1`:
+Trên commit `b140d4a`:
 
-- Firebase Emulator `#22`:
-  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51027192841>
-  — smoke test Auth + Firestore và 23/23 test Firestore Security Rules pass
-  (0 fail, gồm `recordType = prayer` cho bài văn khấn riêng) với `firebase`
+- Firebase Emulator `#25`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51031439231>
+  — smoke test Auth + Firestore và 25/25 test Firestore Security Rules pass
+  (0 fail, gồm `recordType = prayer`, tên vault và nhiều vault) với `firebase`
   ^13.5.1, `@firebase/rules-unit-testing` 6.0.0, Node 24, Java 25.
-- CI `#54`:
-  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51027192896>
+- CI `#57`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51031438585>
   — `flutter analyze` (82 info/warning không chặn), bước `Format check` bắt buộc,
-  82 test Flutter (gồm 25 test đồng bộ Firebase, trong đó 2 test xoay khóa vault
-  và 1 test nhật ký/chẩn đoán) và 13 test backend pass.
-- Security Audit `#14`:
-  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51027192962>
+  84 test Flutter (gồm 26 test đồng bộ Firebase, trong đó 1 test nhiều vault và
+  1 test migration schema v4) và 13 test backend pass.
+- Security Audit `#17`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51031438655>
   — `tool/security_check.py` (secret, phụ thuộc, giấy phép/nguồn dữ liệu) pass,
   `npm audit` pass, Flutter và backend tests pass.
 
@@ -203,3 +210,8 @@ Google Sign-In thật hay đồng bộ trên hai thiết bị thật.
     tĩnh theo chính sách (khóa phiên bản, nguồn pub.dev, trường license/nguồn
     tài liệu), không thay thế tư vấn pháp lý hay quét CVE đầy đủ; `npm audit`
     chỉ quét phụ thuộc Node của bộ test Security Rules.
+14. **Nhiều vault**: mỗi vault có khóa/envelope/thiết bị/bản ghi riêng, nhưng
+    thiết bị chưa có khóa của vault do thiết bị khác tạo phải nhận khóa bằng
+    khóa khôi phục/mã liên kết trước khi giải mã; tạo/đổi tên/xóa vault cần
+    mạng; dữ liệu ứng dụng trên máy dùng chung giữa các vault; journal xoay
+    khóa vault hiện chỉ một vault đang chờ; chưa kiểm thử trên thiết bị thật.

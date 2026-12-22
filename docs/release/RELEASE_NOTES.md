@@ -80,7 +80,11 @@
   `recoveryKeyEnvelope` (không có plaintext khóa khôi phục) nên cần tạo/đổi khóa
   khôi phục mới sau khi xoay; thiết bị bị thu hồi vẫn giữ khóa cũ nhưng bị chặn
   đồng bộ bởi `revokedAt`; chưa có khóa phân tán nên hai thiết bị xoay khóa
-  cùng lúc có thể gặp lỗi mã hóa tạm thời.
+  cùng lúc có thể gặp lỗi mã hóa tạm thời. Nhiều vault mới có test đơn vị/
+  migration và test Security Rules trên emulator, chưa có widget test UI hay
+  kiểm thử trên thiết bị thật; tạo/đổi tên/xóa vault cần mạng; dữ liệu ứng dụng
+  trên máy dùng chung giữa các vault; vault chưa có khóa trên thiết bị cần khóa
+  khôi phục/mã liên kết để mở; danh sách offline chỉ gồm vault đã biết.
 - Chữ ký Ed25519 được lưu nhưng Worker hiện xác thực bằng bearer token.
 - iOS build trong CI là bản không mã hóa ký (chưa có certificate/provisioning).
 - Integration test cần thiết bị/emulator; CI chạy unit/widget tests trên Linux.

@@ -3,8 +3,10 @@
 ## SQLite trên thiết bị
 
 - Tệp: `lich_viet_premium.db`.
-- Phiên bản schema: 3 (v2 thêm bảng đồng bộ Firestore; v3 thêm bảng bài văn
-  khấn riêng của người dùng).
+- Phiên bản schema: 4 (v2 thêm bảng đồng bộ Firestore; v3 thêm bảng bài văn
+  khấn riêng của người dùng; v4 thêm `vault_id` vào bảng đồng bộ Firestore để
+  mỗi vault có bản ghi sync/lịch sử/xung đột riêng, dữ liệu cũ giữ với
+  `vault_id = ''` và được gán vào vault hiện tại).
 - Bảng `schema_migrations` ghi phiên bản đã áp dụng.
 - Migration tương lai đi qua `AppDatabase.migrateTo`; không xóa dữ liệu người
   dùng khi nâng cấp.
@@ -26,7 +28,9 @@
 - `weather_cache`: cache Open-Meteo theo vị trí, có thời hạn.
 - `sync_devices`: thiết bị đồng bộ (local metadata).
 - `sync_metadata`: metadata đồng bộ (mở rộng).
-- `conflict_records`: xung đột đồng bộ.
+- `conflict_records`: xung đột đồng bộ (có `vault_id` từ schema v4).
+- `firebase_sync_records`: bản chụp gốc đồng bộ Firebase theo `(vault_id,
+  record_id)` (schema v4); `firebase_sync_history` cũng có `vault_id`.
 - `app_settings`: cài đặt dạng key/value (mở rộng; hiện tại SharedPreferences
   là nguồn chính cho cài đặt UI).
 
