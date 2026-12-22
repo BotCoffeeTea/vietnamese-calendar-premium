@@ -8,7 +8,10 @@
 - Lịch vạn niên: 12 Trực, giờ hoàng đạo, hướng Hỷ thần/Tài thần (tham khảo).
 - Sự kiện: sinh nhật, ngày giỗ, kỷ niệm, lặp âm/dương, xử lý năm nhuận.
 - Nhắc lịch cục bộ, thời tiết Open-Meteo miễn phí, cache offline.
-- Thư viện văn khấn 100 bài đã biên tập, có metadata nguồn/quyền sử dụng.
+- Thư viện văn khấn 100 bài đã biên tập, có metadata nguồn/quyền sử dụng;
+  cấu trúc dữ liệu mới (giới thiệu, hướng dẫn lễ vật, nội dung, giải thích,
+  nguồn tham khảo, trạng thái biên tập/quyền), 20 nhóm tra cứu, bài văn khấn
+  riêng lưu trên thiết bị (có trong sao lưu).
 - Sổ tay ghi chú, tiện ích đổi âm dương, Can Chi, tiết khí, tuổi.
 - Sao lưu JSON, sao lưu mã hóa, kiểm tra toàn vẹn.
 - Đồng bộ E2EE tùy chọn qua Cloudflare Worker + D1 (cần tự triển khai).
@@ -30,4 +33,6 @@
 - Chữ ký Ed25519 được lưu nhưng Worker hiện xác thực bằng bearer token.
 - iOS build trong CI là bản không mã hóa ký (chưa có certificate/provisioning).
 - Integration test cần thiết bị/emulator; CI chạy unit/widget tests trên Linux.
-- Chưa có người hiệu đính văn hóa/ngôn ngữ cho toàn bộ văn khấn.
+- Chưa có người hiệu đính văn hóa/ngôn ngữ và đối chiếu nguồn in cho toàn bộ
+  văn khấn; nguồn lichngaytot.com do người dùng cung cấp chưa được đối chiếu;
+  nhóm Thanh Minh/Đoan Ngọ chưa có bài; bài riêng chưa đồng bộ Firestore.
