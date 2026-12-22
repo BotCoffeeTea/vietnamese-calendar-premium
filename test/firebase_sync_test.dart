@@ -591,11 +591,12 @@ SyncRemoteRecord _remoteWith(
 }
 
 Future<FirebaseSyncStatus> _syncUntilRejection(
-  FirebaseSyncEngine engine,
-) async {
+  FirebaseSyncEngine engine, {
+  required int previousCount,
+}) async {
   var result = await engine.sync();
   for (var index = 0;
-      index < 12 && (await engine.recentRejections()).isEmpty;
+      index < 12 && (await engine.recentRejections()).length <= previousCount;
       index++) {
     result = await engine.sync();
   }
@@ -3240,7 +3241,7 @@ void main() {
 
       // Phát lại bản cũ trên máy chủ.
       bucket[recordId] = oldRecord;
-      final result = await _syncUntilRejection(a.engine);
+      final result = await _syncUntilRejection(a.engine, previousCount: 0);
       expect(result.state, FirebaseSyncState.synced);
       expect((await a.events.getAll()).first.title, 'Phiên bản 2');
       final rejections = await a.engine.recentRejections();
@@ -3301,7 +3302,7 @@ void main() {
         original,
         updatedAt: original.updatedAt - 1000,
       );
-      await _syncUntilRejection(a.engine);
+      await _syncUntilRejection(a.engine, previousCount: 0);
       var rejections = await a.engine.recentRejections();
       expect(
         rejections.first.reason,
@@ -3309,15 +3310,17 @@ void main() {
       );
       bucket[recordId] = original;
 
+      var knownCount = rejections.length;
       bucket[recordId] = _remoteWith(
         original,
         revision: original.revision + 2,
       );
-      await _syncUntilRejection(a.engine);
+      await _syncUntilRejection(a.engine, previousCount: knownCount);
       rejections = await a.engine.recentRejections();
       expect(rejections.first.reason, SyncRejectionReasons.revisionJump);
       bucket[recordId] = original;
 
+      knownCount = rejections.length;
       bucket[recordId] = _remoteWith(
         original,
         revision: original.revision + 1,
@@ -3325,7 +3328,7 @@ void main() {
         deletedAt: original.updatedAt - 1000,
         overrideDeletedAt: true,
       );
-      await _syncUntilRejection(a.engine);
+      await _syncUntilRejection(a.engine, previousCount: knownCount);
       rejections = await a.engine.recentRejections();
       expect(rejections.first.reason, SyncRejectionReasons.deletedAtInvalid);
       expect((await a.events.getAll()).first.title, 'Đang hoạt động');
@@ -3337,8 +3340,9 @@ void main() {
       expect(bucket[recordId]!.deletedAt, isNotNull);
 
       // Xóa rồi phát lại bản chưa xóa cũ → tombstone bị hồi sinh.
+      knownCount = rejections.length;
       bucket[recordId] = original;
-      await _syncUntilRejection(a.engine);
+      await _syncUntilRejection(a.engine, previousCount: knownCount);
       rejections = await a.engine.recentRejections();
       expect(
         rejections.first.reason,
@@ -3374,7 +3378,7 @@ void main() {
         revision: original.revision + 1,
         updatedAt: original.updatedAt + 1,
       );
-      final result = await _syncUntilRejection(a.engine);
+      final result = await _syncUntilRejection(a.engine, previousCount: 0);
       expect(result.state, FirebaseSyncState.cryptoError);
       expect((await a.events.getAll()).first.title, 'Gốc');
       final rejections = await a.engine.recentRejections();
