@@ -348,6 +348,54 @@ test('record sai kiểu, thiếu trường, thừa trường hoặc quá kích t
   await assertFails(
     setDoc(doc(db, recordPath(ALICE, 'reminder_event-1')), validRecord()),
   );
+  await assertFails(
+    setDoc(
+      doc(db, recordPath(ALICE, 'prayer_personal-1234')),
+      validRecord({ recordType: 'event' }),
+    ),
+  );
+});
+
+test('bài văn khấn riêng dùng recordType prayer và tiền tố prayer_', async () => {
+  await seedVaultAndDevice();
+  const db = dbFor(ALICE);
+  const path = recordPath(ALICE, 'prayer_personal-1234');
+  const prayer = validRecord({
+    recordType: 'prayer',
+    uuid: '00000000-0000-5000-8000-000000000005',
+  });
+
+  await assertFails(
+    setDoc(
+      doc(db, recordPath(ALICE, 'event_prayer-1234')),
+      prayer,
+    ),
+  );
+  await assertFails(
+    setDoc(
+      doc(db, path),
+      { ...prayer, recordType: 'prayer', extraField: 1 },
+    ),
+  );
+  await assertSucceeds(setDoc(doc(db, path), prayer));
+  await assertFails(
+    setDoc(
+      doc(db, path),
+      { ...prayer, recordType: 'event', uuid: '00000000-0000-5000-8000-000000000006' },
+    ),
+  );
+  await assertSucceeds(
+    setDoc(
+      doc(db, path),
+      {
+        ...prayer,
+        revision: 2,
+        updatedAt: NOW + 1,
+        deletedAt: NOW + 1,
+        tombstone: 1,
+      },
+    ),
+  );
 });
 
 test('record tombstone và deletedAt phải nhất quán', async () => {

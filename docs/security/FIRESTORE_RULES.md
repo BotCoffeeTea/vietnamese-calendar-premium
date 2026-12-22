@@ -72,13 +72,13 @@ chung chung. Không đọc được dữ liệu của UID khác vì mọi `match
 - Bắt buộc và chỉ có các trường: `uuid` (UUID v5 regex
   `^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`),
   `schemaVersion` (`1`), `recordType` (`event`, `reminder`, `note`, `favorite`,
-  `history`, `settings`), `revision` (`int` 1..1.000.000.000), `updatedAt`,
-  `deviceId`, `deletedAt` (null hoặc ms), `tombstone` (`0` hoặc `1`),
-  `cryptoVersion`, `ciphertext` (base64 ≤ 200.000 ký tự), `nonce` (base64 ≤ 64
-  ký tự).
+  `history`, `prayer`, `settings`), `revision` (`int` 1..1.000.000.000),
+  `updatedAt`, `deviceId`, `deletedAt` (null hoặc ms), `tombstone` (`0` hoặc
+  `1`), `cryptoVersion`, `ciphertext` (base64 ≤ 200.000 ký tự), `nonce` (base64
+  ≤ 64 ký tự).
 - `recordId` phải khớp prefix theo `recordType`: `event_...`, `reminder_...`,
-  `note_...`, `favorite_...`, `history_...`, `settings_...` (phần sau 1..120
-  ký tự `[A-Za-z0-9_.-]`).
+  `note_...`, `favorite_...`, `history_...`, `prayer_...`, `settings_...` (phần
+  sau 1..120 ký tự `[A-Za-z0-9_.-]`).
 - `tombstone` phải khớp `deletedAt`: `deletedAt == null` → `0`, ngược lại `1`.
 - Vault cha tồn tại; `deviceId` phải trỏ tới tài liệu thiết bị tồn tại và có
   `revokedAt == null` tại thời điểm ghi.

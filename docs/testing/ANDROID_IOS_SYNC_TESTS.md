@@ -43,6 +43,10 @@ Các tình huống đã có bằng chứng trong CI:
     bị.
 18. Xóa tài khoản: xóa Firestore theo UID và dữ liệu đồng bộ local, giữ dữ liệu
     ứng dụng trên máy.
+19. Bài văn khấn riêng: mã hóa và đồng bộ hai chiều giữa hai thiết bị (Firestore
+    chỉ có bản mã), xóa mềm lan tombstone, hợp nhất ba chiều theo trường, xung
+    đột cùng trường có lịch sử/khôi phục và giữ nguyên khi offline/chưa cấu
+    hình/đăng xuất.
 
 Ngoài ra workflow `firebase-emulator.yml` chạy smoke test với Firebase Emulator
 thật (Auth + Firestore): tạo tài khoản, đăng nhập lại kiểm tra UID ổn định,
@@ -66,6 +70,8 @@ Các tình huống bắt buộc theo đặc tả nhưng chưa có bằng chứng
 - Cài lại ứng dụng; phục hồi bằng khóa khôi phục/chuyển khóa thiết bị trên
   thiết bị thật (đã có test đơn vị với Firestore giả; chưa chạy trên thiết bị).
 - Thu hồi thiết bị khác từ giao diện trên thiết bị thật (đã có test đơn vị).
+- Đồng bộ bài văn khấn riêng giữa hai thiết bị thật (đã có test đơn vị với
+  Firestore giả và kiểm tra `recordType = prayer` trong test Security Rules).
 - Xóa tài khoản Firebase Auth thật và kiểm tra dữ liệu Firestore bị xóa theo UID.
 - Firebase tạm ngừng/vượt hạn mức trên project thật.
 - Kích thước payload lớn, ghi đồng thời từ hai thiết bị.

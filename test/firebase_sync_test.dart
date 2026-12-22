@@ -20,6 +20,8 @@ import 'package:vietnamese_calendar_premium/features/firebase_sync/domain/record
 import 'package:vietnamese_calendar_premium/features/firebase_sync/domain/recovery_key.dart';
 import 'package:vietnamese_calendar_premium/features/notes/data/notes_repository.dart';
 import 'package:vietnamese_calendar_premium/features/notes/domain/note_item.dart';
+import 'package:vietnamese_calendar_premium/features/prayer_library/data/prayer_repository.dart';
+import 'package:vietnamese_calendar_premium/features/prayer_library/domain/prayer_article.dart';
 import 'package:vietnamese_calendar_premium/features/settings/data/backup_service.dart';
 import 'package:vietnamese_calendar_premium/features/sync/data/sync_service.dart';
 
@@ -301,6 +303,7 @@ class _TestDevice {
     required this.db,
     required this.events,
     required this.notes,
+    required this.prayers,
     required this.backup,
     required this.storage,
     required this.settings,
@@ -312,6 +315,7 @@ class _TestDevice {
   final AppDatabase db;
   final EventRepository events;
   final NotesRepository notes;
+  final PrayerRepository prayers;
   final BackupService backup;
   final InMemoryKeyValueStore storage;
   final _FakeSettingsStore settings;
@@ -354,6 +358,7 @@ Future<_TestDevice> createDevice(
   );
   final events = EventRepository(db);
   final notes = NotesRepository(db);
+  final prayers = PrayerRepository(db);
   final backup = BackupService(db, events, notes);
   final store = storage ?? InMemoryKeyValueStore();
   final settingsStore = settings ?? _FakeSettingsStore();
@@ -380,6 +385,7 @@ Future<_TestDevice> createDevice(
     db: db,
     events: events,
     notes: notes,
+    prayers: prayers,
     backup: backup,
     storage: store,
     settings: settingsStore,
@@ -424,6 +430,36 @@ NoteItem buildNote({String content = 'Chuẩn bị lễ cúng rằm'}) {
     content: content,
     createdAt: now,
     updatedAt: now,
+  );
+}
+
+const String _prayerId = 'personal_1';
+
+PrayerArticle buildPersonalPrayer({
+  String id = _prayerId,
+  String title = 'Văn khấn riêng cho gia đình',
+  String prayerText = 'Nam mô A Di Đà Phật. Cúi xin gia tiên chứng giám.',
+}) {
+  return PrayerArticle(
+    id: id,
+    title: title,
+    category: 'Gia tiên',
+    occasion: 'Ngày thường',
+    tradition: 'Việt Nam',
+    intro: 'Bài riêng của người dùng.',
+    offeringGuide: 'Hương, hoa, trà quả tùy tâm.',
+    prayerText: prayerText,
+    explanation: 'Nội dung tham khảo, không bắt buộc.',
+    sourceReferences: const <PrayerSourceReference>[
+      PrayerSourceReference(
+        title: 'Người dùng tự soạn',
+        note: 'Bài riêng lưu trên thiết bị, chưa có nguồn tham khảo đối chiếu.',
+      ),
+    ],
+    editorialStatus: PrayerEditorialStatus.own,
+    licenseStatus: PrayerLicenseStatus.ownContent,
+    version: '1.0',
+    isPersonal: true,
   );
 }
 
@@ -1507,6 +1543,325 @@ void main() {
       expect((await a.engine.status()).state, FirebaseSyncState.notSignedIn);
 
       await a.close();
+    },
+  );
+
+  test(
+    'bài văn khấn riêng được mã hóa và đồng bộ hai chiều giữa hai thiết bị',
+    () async {
+      final remote = _FakeSyncRemote();
+      final a = await createDevice(remote, uid: _uid);
+      final b = await createDevice(remote);
+      b.gateway.account = const FirebaseSyncAccount(
+        uid: _uid,
+        email: 'nguoi.dung@example.com',
+        displayName: 'Thiết bị B',
+      );
+
+      final initial = buildPersonalPrayer();
+      await a.prayers.savePersonalArticle(initial);
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      final vaultId = (await a.storage.read(key: 'sync_vault_id'))!;
+      final vaultKey = remote.vaultKey(_uid, vaultId);
+      final recordId = SyncRecordTypes.recordIdFor(
+        SyncRecordTypes.prayer,
+        _prayerId,
+      );
+      final remoteRecord = remote.records[vaultKey]![recordId];
+      expect(remoteRecord, isNotNull);
+      expect(remoteRecord!.recordType, SyncRecordTypes.prayer);
+      expect(remoteRecord.uuid, syncRecordUuid(recordId));
+      expect(remoteRecord.revision, 1);
+      expect(remoteRecord.deletedAt, isNull);
+
+      final rawRecords = jsonEncode(
+        remote.records[vaultKey]!.values
+            .map((record) => record.toMap())
+            .toList(growable: false),
+      );
+      expect(rawRecords.contains(initial.title), isFalse);
+      expect(rawRecords.contains('A Di Đà'), isFalse);
+      expect(rawRecords.contains('Hương, hoa'), isFalse);
+
+      await shareVaultIdentity(a, b);
+      expect((await b.engine.sync()).state, FirebaseSyncState.synced);
+      final onB = await b.prayers.personalArticles();
+      expect(onB.length, 1);
+      expect(onB.single.id, _prayerId);
+      expect(onB.single.title, initial.title);
+      expect(onB.single.prayerText, initial.prayerText);
+      expect(onB.single.basedOnId, isNull);
+      expect(onB.single.editorialStatus, PrayerEditorialStatus.own);
+      expect(onB.single.licenseStatus, PrayerLicenseStatus.ownContent);
+      expect(onB.single.sourceReferences.length, 1);
+
+      await b.prayers.savePersonalArticle(
+        buildPersonalPrayer(
+          title: 'Đã sửa trên iOS',
+          prayerText: 'Nội dung đã sửa trên iOS.',
+        ),
+      );
+      expect((await b.engine.sync()).state, FirebaseSyncState.synced);
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      final onA = await a.prayers.personalArticles();
+      expect(onA.single.title, 'Đã sửa trên iOS');
+      expect(onA.single.prayerText, 'Nội dung đã sửa trên iOS.');
+      expect(remote.records[vaultKey]![recordId]!.revision, greaterThan(1));
+      expect(remote.records[vaultKey]![recordId]!.deletedAt, isNull);
+
+      await a.close();
+      await b.close();
+    },
+  );
+
+  test(
+    'xóa mềm bài văn khấn riêng lan tombstone sang thiết bị khác',
+    () async {
+      final remote = _FakeSyncRemote();
+      final a = await createDevice(remote, uid: _uid);
+      final b = await createDevice(remote);
+      b.gateway.account = const FirebaseSyncAccount(
+        uid: _uid,
+        email: 'nguoi.dung@example.com',
+        displayName: 'Thiết bị B',
+      );
+
+      await a.prayers.savePersonalArticle(buildPersonalPrayer());
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      await shareVaultIdentity(a, b);
+      expect((await b.engine.sync()).state, FirebaseSyncState.synced);
+      expect((await b.prayers.personalArticles()).length, 1);
+
+      await a.prayers.deletePersonalArticle(_prayerId);
+      expect(await a.prayers.personalArticles(), isEmpty);
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      final vaultId = (await a.storage.read(key: 'sync_vault_id'))!;
+      final recordId = SyncRecordTypes.recordIdFor(
+        SyncRecordTypes.prayer,
+        _prayerId,
+      );
+      final remoteRecord =
+          remote.records[remote.vaultKey(_uid, vaultId)]![recordId]!;
+      expect(remoteRecord.deletedAt, isNotNull);
+      expect(remoteRecord.tombstone, 1);
+
+      expect((await b.engine.sync()).state, FirebaseSyncState.synced);
+      expect(await b.prayers.personalArticles(), isEmpty);
+      final dbB = await b.db.database;
+      final rows = await dbB.query('prayer_personal_articles');
+      expect(rows.length, 1);
+      expect(rows.single['deleted_at'], isNotNull);
+      final syncRow = await dbB.query(
+        'firebase_sync_records',
+        where: 'record_id = ?',
+        whereArgs: <Object?>[recordId],
+      );
+      expect(syncRow.single['deleted_at'], isNotNull);
+
+      await a.close();
+      await b.close();
+    },
+  );
+
+  test('bài văn khấn riêng hợp nhất ba chiều theo trường', () async {
+    final remote = _FakeSyncRemote();
+    final a = await createDevice(remote, uid: _uid);
+    final b = await createDevice(remote);
+    b.gateway.account = const FirebaseSyncAccount(
+      uid: _uid,
+      email: 'nguoi.dung@example.com',
+      displayName: 'Thiết bị B',
+    );
+
+    await a.prayers.savePersonalArticle(buildPersonalPrayer());
+    expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+    await shareVaultIdentity(a, b);
+    expect((await b.engine.sync()).state, FirebaseSyncState.synced);
+
+    final sameUpdatedAt = DateTime(2024, 5, 14).millisecondsSinceEpoch;
+    final dbA = await a.db.database;
+    final dbB = await b.db.database;
+    await a.prayers.savePersonalArticle(
+      buildPersonalPrayer(title: 'Sửa tiêu đề trên A'),
+    );
+    await dbA.update(
+      'prayer_personal_articles',
+      <String, Object?>{'updated_at': sameUpdatedAt},
+      where: 'id = ?',
+      whereArgs: <Object?>[_prayerId],
+    );
+    await b.prayers.savePersonalArticle(
+      buildPersonalPrayer(prayerText: 'Sửa nội dung trên B'),
+    );
+    await dbB.update(
+      'prayer_personal_articles',
+      <String, Object?>{'updated_at': sameUpdatedAt},
+      where: 'id = ?',
+      whereArgs: <Object?>[_prayerId],
+    );
+
+    expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+    final mergedByB = await b.engine.sync();
+    expect(mergedByB.state, FirebaseSyncState.synced);
+    expect(mergedByB.conflictCount, 0);
+    expect(await b.engine.conflicts(), isEmpty);
+    final onB = await b.prayers.personalArticles();
+    expect(onB.single.title, 'Sửa tiêu đề trên A');
+    expect(onB.single.prayerText, 'Sửa nội dung trên B');
+
+    expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+    final onA = await a.prayers.personalArticles();
+    expect(onA.single.title, 'Sửa tiêu đề trên A');
+    expect(onA.single.prayerText, 'Sửa nội dung trên B');
+
+    await a.close();
+    await b.close();
+  });
+
+  test(
+    'bài văn khấn riêng xung đột cùng trường: lưu lịch sử, chọn theo (revision, deviceId), khôi phục',
+    () async {
+      final remote = _FakeSyncRemote();
+      final a = await createDevice(remote, uid: _uid);
+      final b = await createDevice(remote);
+      b.gateway.account = const FirebaseSyncAccount(
+        uid: _uid,
+        email: 'nguoi.dung@example.com',
+        displayName: 'Thiết bị B',
+      );
+
+      await a.prayers.savePersonalArticle(buildPersonalPrayer());
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      await shareVaultIdentity(a, b);
+      expect((await b.engine.sync()).state, FirebaseSyncState.synced);
+
+      final sameUpdatedAt = DateTime(2024, 5, 14).millisecondsSinceEpoch;
+      final dbA = await a.db.database;
+      final dbB = await b.db.database;
+      await a.prayers.savePersonalArticle(
+        buildPersonalPrayer(title: 'Sửa trên A'),
+      );
+      await dbA.update(
+        'prayer_personal_articles',
+        <String, Object?>{'updated_at': sameUpdatedAt},
+        where: 'id = ?',
+        whereArgs: <Object?>[_prayerId],
+      );
+      await b.prayers.savePersonalArticle(
+        buildPersonalPrayer(title: 'Sửa trên B'),
+      );
+      await dbB.update(
+        'prayer_personal_articles',
+        <String, Object?>{'updated_at': sameUpdatedAt},
+        where: 'id = ?',
+        whereArgs: <Object?>[_prayerId],
+      );
+
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      final mergedByB = await b.engine.sync();
+      expect(mergedByB.state, FirebaseSyncState.synced);
+      final deviceA = (await a.storage.read(key: 'sync_device_id'))!;
+      final deviceB = (await b.storage.read(key: 'sync_device_id'))!;
+      expect(deviceA, isNot(deviceB));
+      final winnerTitle =
+          deviceA.compareTo(deviceB) > 0 ? 'Sửa trên A' : 'Sửa trên B';
+      expect(
+        (await b.prayers.personalArticles()).single.title,
+        winnerTitle,
+      );
+      expect(mergedByB.conflictCount, greaterThan(0));
+
+      final recordId = SyncRecordTypes.recordIdFor(
+        SyncRecordTypes.prayer,
+        _prayerId,
+      );
+      final conflicts = await b.engine.conflicts();
+      expect(conflicts, isNotEmpty);
+      expect(conflicts.first.recordId, recordId);
+      expect(conflicts.first.conflictingFields, contains('title'));
+      expect(conflicts.first.resolution, contains('merged_'));
+
+      final history = await b.engine.historyFor(recordId);
+      expect(history.length, greaterThanOrEqualTo(2));
+      final localVersion = history.firstWhere(
+        (entry) => entry.source == 'local',
+      );
+      await b.engine.restoreHistory(localVersion.id);
+      expect(
+        (await b.prayers.personalArticles()).single.title,
+        'Sửa trên B',
+      );
+
+      await a.close();
+      await b.close();
+    },
+  );
+
+  test(
+    'bài văn khấn riêng giữ nguyên khi offline, chưa cấu hình hoặc đăng xuất',
+    () async {
+      final remote = _FakeSyncRemote();
+      final a = await createDevice(remote, uid: _uid);
+      await a.prayers.savePersonalArticle(buildPersonalPrayer());
+
+      remote.offline = true;
+      final offline = await a.engine.sync();
+      expect(offline.state, FirebaseSyncState.waitingForNetwork);
+      expect(offline.pendingRecords, greaterThan(0));
+      expect((await a.prayers.personalArticles()).length, 1);
+
+      remote.offline = false;
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      final vaultId = (await a.storage.read(key: 'sync_vault_id'))!;
+      final vaultKey = remote.vaultKey(_uid, vaultId);
+      final recordId = SyncRecordTypes.recordIdFor(
+        SyncRecordTypes.prayer,
+        _prayerId,
+      );
+      final revision = remote.records[vaultKey]![recordId]!.revision;
+
+      final signedOut = await a.engine.signOut();
+      expect(signedOut.state, FirebaseSyncState.notSignedIn);
+      await a.prayers.savePersonalArticle(
+        buildPersonalPrayer(title: 'Sửa khi đăng xuất'),
+      );
+      expect(
+        (await a.prayers.personalArticles()).single.title,
+        'Sửa khi đăng xuất',
+      );
+      final signedIn = await a.engine.signInWithGoogle();
+      expect(signedIn.state, FirebaseSyncState.synced);
+      expect(
+        remote.records[vaultKey]![recordId]!.revision,
+        greaterThan(revision),
+      );
+      expect(
+        (await a.prayers.personalArticles()).single.title,
+        'Sửa khi đăng xuất',
+      );
+
+      final notConfigured = await createDevice(
+        remote,
+        config: const FirebaseClientConfig(
+          projectId: '',
+          apiKey: '',
+          appId: '',
+          messagingSenderId: '',
+        ),
+      );
+      await notConfigured.prayers.savePersonalArticle(
+        buildPersonalPrayer(id: 'personal_offline'),
+      );
+      expect(
+        (await notConfigured.engine.sync()).state,
+        FirebaseSyncState.notConfigured,
+      );
+      final kept = await notConfigured.prayers.personalArticles();
+      expect(kept.length, 1);
+      expect(kept.single.id, 'personal_offline');
+
+      await a.close();
+      await notConfigured.close();
     },
   );
 

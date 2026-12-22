@@ -108,6 +108,21 @@ class FirebaseSyncLocalStore {
       );
     }
 
+    final personalPrayers = await db.query('prayer_personal_articles');
+    for (final row in personalPrayers) {
+      final id = row['id']! as String;
+      final recordId = SyncRecordTypes.recordIdFor(
+        SyncRecordTypes.prayer,
+        id,
+      );
+      records[recordId] = SyncPlainRecord(
+        recordId: recordId,
+        recordType: SyncRecordTypes.prayer,
+        entityId: id,
+        fields: Map<String, Object?>.from(row),
+      );
+    }
+
     records[SyncRecordTypes.settingsRecordId] = SyncPlainRecord(
       recordId: SyncRecordTypes.settingsRecordId,
       recordType: SyncRecordTypes.settings,
@@ -212,6 +227,13 @@ class FirebaseSyncLocalStore {
               conflictAlgorithm: ConflictAlgorithm.replace);
         }
         break;
+      case SyncRecordTypes.prayer:
+        await db.insert(
+          'prayer_personal_articles',
+          _prayerPersonalRow(record.entityId, fields),
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+        break;
       case SyncRecordTypes.settings:
         await _settings.writeSettings(fields);
         break;
@@ -219,6 +241,47 @@ class FirebaseSyncLocalStore {
         break;
     }
   }
+
+  /// Chuyển bản ghi đã hợp nhất thành dòng `prayer_personal_articles`.
+  ///
+  /// Giữ `deleted_at` để xóa mềm vẫn lan tombstone; thiếu trường bắt buộc thì
+  /// dùng giá trị an toàn để không làm hỏng bảng local.
+  Map<String, Object?> _prayerPersonalRow(
+    String articleId,
+    Map<String, Object?> fields,
+  ) {
+    final updatedAtRaw = fields['updated_at'];
+    final updatedAt = updatedAtRaw is num ? updatedAtRaw.toInt() : 0;
+    final createdAtRaw = fields['created_at'];
+    final createdAt = createdAtRaw is num ? createdAtRaw.toInt() : updatedAt;
+    final deletedAtRaw = fields['deleted_at'];
+    return <String, Object?>{
+      'id': articleId,
+      'based_on_id': _optionalString(fields['based_on_id']),
+      'title': _stringField(fields['title']),
+      'category': _stringField(fields['category']),
+      'occasion': _stringField(fields['occasion']),
+      'tradition': _stringField(fields['tradition']),
+      'intro': _stringField(fields['intro']),
+      'offering_guide': _stringField(fields['offering_guide']),
+      'prayer_text': _stringField(fields['prayer_text']),
+      'explanation': _stringField(fields['explanation']),
+      'source_refs_json': fields['source_refs_json'] is String
+          ? fields['source_refs_json']
+          : '[]',
+      'editorial_status': _stringField(fields['editorial_status']),
+      'license_status': _stringField(fields['license_status']),
+      'version': _stringField(fields['version'], fallback: '1.0'),
+      'created_at': createdAt,
+      'updated_at': updatedAt,
+      'deleted_at': deletedAtRaw is num ? deletedAtRaw.toInt() : null,
+    };
+  }
+
+  String _stringField(Object? value, {String fallback = ''}) =>
+      value is String ? value : fallback;
+
+  String? _optionalString(Object? value) => value is String ? value : null;
 
   Future<Map<String, FirebaseSyncRow>> readSyncRows() async {
     final db = await _database.database;

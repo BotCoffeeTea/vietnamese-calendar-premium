@@ -32,7 +32,7 @@ Không dẫn xuất khóa từ Gmail, Firebase UID hay access token Google.
 
 - Plaintext: JSON `{uuid, recordId, recordType, entityId, fields}`; `uuid` là
   UUID ổn định suy ra từ `recordId` (không dùng UID/Gmail), `recordType` gồm
-  `event`, `reminder`, `note`, `favorite`, `history`, `settings`.
+  `event`, `reminder`, `note`, `favorite`, `history`, `prayer`, `settings`.
 - AAD: `lichviet-firebase-record-v1|<vaultId>|<recordId>|<recordType>|<schemaVersion>`
   → không thể chuyển bản mã sang record khác, đổi loại hay đổi schema.
 - `nonce`: 12 byte ngẫu nhiên cho AES-256-GCM hoặc 24 byte cho

@@ -43,6 +43,7 @@ class SyncRecordTypes {
   static const String note = 'note';
   static const String favorite = 'favorite';
   static const String history = 'history';
+  static const String prayer = 'prayer';
   static const String settings = 'settings';
 
   static const String settingsEntityId = 'app';
@@ -54,6 +55,7 @@ class SyncRecordTypes {
     note,
     favorite,
     history,
+    prayer,
     settings,
   ];
 

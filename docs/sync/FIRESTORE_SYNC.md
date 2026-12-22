@@ -1,9 +1,10 @@
 # Đồng bộ Firestore E2EE
 
-Trạng thái: Sync Engine + 17 test với Firestore giả + smoke test Firebase
-Emulator qua workflow `firebase-emulator.yml` + quản lý thiết bị, khóa khôi phục,
-mã liên kết, thu hồi và xóa tài khoản; chưa deploy Firestore thật và chưa kiểm
-thử hai thiết bị Android/iOS thật.
+Trạng thái: Sync Engine + 22 test với Firestore giả (gồm bài văn khấn riêng)
++ smoke test Firebase Emulator + 23 test Security Rules qua workflow
+`firebase-emulator.yml` + quản lý thiết bị, khóa khôi phục, mã liên kết, thu
+hồi và xóa tài khoản; chưa deploy Firestore thật và chưa kiểm thử hai thiết bị
+Android/iOS thật.
 
 ## Mô hình Firestore
 
@@ -30,9 +31,10 @@ users/{uid}/vaults/{vaultId}/links/{linkId}
 
 - `uid` là Firebase UID, không phải Gmail.
 - Firestore chỉ nhận bản mã và metadata; không có plaintext sự kiện, ghi chú,
-  thiết lập hay khóa vault.
+  bài văn khấn riêng, thiết lập hay khóa vault.
 - Record ID có dạng `<loại>_<id thực thể>`: `event_<uuid>`, `reminder_<eventId>`,
-  `note_<uuid>`, `favorite_<articleId>`, `history_<articleId>`, `settings_app`.
+  `note_<uuid>`, `favorite_<articleId>`, `history_<articleId>`,
+  `prayer_<articleId>`, `settings_app`.
 - Mỗi record có thêm `uuid` (UUID ổn định suy ra từ record ID, không dùng
   UID/Gmail), `revision`, `deviceId`, `tombstone` (0/1) và `schemaVersion`.
 - Mã hóa bản ghi hỗ trợ AES-256-GCM (`aes-256-gcm-v1`) hoặc XChaCha20-Poly1305
@@ -49,10 +51,11 @@ users/{uid}/vaults/{vaultId}/links/{linkId}
 | `note` | `notes` | Tombstone bằng `deleted_at` |
 | `favorite` | `prayer_favorites` | Xóa hàng → tombstone của bản ghi |
 | `history` | `prayer_history` | Xóa hàng → tombstone của bản ghi |
+| `prayer` | `prayer_personal_articles` | Bài văn khấn riêng (schema v3); mã hóa cả tiêu đề/nội dung/trạng thái biên tập/quyền; xóa mềm bằng `deleted_at` lan tombstone; hợp nhất ba chiều như ghi chú |
 | `settings` | SharedPreferences qua `AppSettings` | Một bản ghi `settings_app` |
 
 Không đồng bộ dữ liệu tĩnh đóng gói trong ứng dụng (lịch âm, Can Chi, tiết khí,
-văn khấn mặc định).
+100 bài văn khấn mặc định); chỉ đồng bộ bài văn khấn riêng của người dùng.
 
 ## Quy tắc revision, xung đột và khôi phục
 
@@ -178,8 +181,11 @@ hay chưa), khóa khôi phục, mã liên kết, sao lưu/phục hồi (mở `Ba
 - UUID/tombstone và metadata bản ghi trên Firestore;
 - bọc/giải bọc khóa vault X25519 + HKDF + AES-GCM;
 - hợp nhất theo trường và quy tắc thắng `(revision, deviceId)`;
-- đồng bộ hai chiều sự kiện/lịch/ghi chú/nhắc việc/yêu thích/thiết lập, kiểm
-  tra Firestore không chứa plaintext;
+- đồng bộ hai chiều sự kiện/lịch/ghi chú/nhắc việc/yêu thích/bài văn khấn
+  riêng/thiết lập, kiểm tra Firestore không chứa plaintext;
+- bài văn khấn riêng: mã hóa tiêu đề/nội dung/nguồn theo bản ghi, giữ nguyên
+  khi offline/chưa cấu hình/đăng xuất, xóa mềm lan tombstone, hợp nhất ba chiều
+  và xung đột cùng trường có lịch sử/khôi phục như sự kiện/ghi chú;
 - mất mạng (giữ dữ liệu local, tự đồng bộ lại);
 - chưa đăng nhập/hủy đăng nhập/đăng xuất/chưa cấu hình;
 - phân loại lỗi xác thực/quyền/hạn mức/mã hóa/thiết bị bị thu hồi;

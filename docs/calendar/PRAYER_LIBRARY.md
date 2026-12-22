@@ -93,6 +93,13 @@ lấp đầy nhóm.
 - Bài riêng có thể tìm kiếm, lọc theo nhóm, danh mục và đánh dấu yêu thích.
 - Bài riêng nằm trong bản sao lưu cá nhân (`prayerPersonalArticles`); khôi
   phục bản sao lưu cũ không có khóa này sẽ giữ nguyên bài riêng hiện có.
+- Khi người dùng chọn đồng bộ Firebase (tùy chọn, không bắt buộc đăng nhập),
+  bài riêng được mã hóa E2EE theo từng bản ghi (`recordType = prayer`,
+  `recordId = prayer_<id>`) với khóa vault và đồng bộ giữa Android/iOS; Firestore
+  chỉ nhận bản mã. Xóa mềm (`deleted_at`) lan tombstone sang thiết bị khác; hợp
+  nhất ba chiều và xung đột có lịch sử/khôi phục như ghi chú. Khi offline, chưa
+  cấu hình Firebase hoặc đăng xuất, bài riêng vẫn nằm nguyên trên thiết bị; xem
+  `docs/sync/FIRESTORE_SYNC.md`.
 
 ## Màn hình chi tiết
 

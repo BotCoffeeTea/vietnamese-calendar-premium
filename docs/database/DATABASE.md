@@ -21,7 +21,8 @@
 - `prayer_history`: lịch sử đọc.
 - `prayer_personal_articles`: bài văn khấn riêng của người dùng (v3), gồm cả
   `based_on_id`, trạng thái biên tập/quyền, `source_refs_json` và `deleted_at`
-  (xóa mềm).
+  (xóa mềm); ánh xạ sang Firestore E2EE `recordType = prayer`,
+  `recordId = prayer_<id>` khi người dùng bật đồng bộ Firebase.
 - `weather_cache`: cache Open-Meteo theo vị trí, có thời hạn.
 - `sync_devices`: thiết bị đồng bộ (local metadata).
 - `sync_metadata`: metadata đồng bộ (mở rộng).
@@ -41,7 +42,8 @@
 
 ## Tombstone
 
-- `calendar_events`, `personal_events`, `notes` có `deleted_at`.
+- `calendar_events`, `personal_events`, `notes`, `prayer_personal_articles` có
+  `deleted_at`.
 - Xóa mềm thay vì xóa cứng để đồng bộ và khôi phục không làm mất dấu.
 - `BackupService.buildPayload()` đọc cả bản ghi đã xóa để giữ tombstone.
 

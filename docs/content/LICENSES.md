@@ -32,8 +32,9 @@
   chịu trách nhiệm về nội dung.
 - Bản chỉnh sửa riêng từ bài có sẵn giữ nguyên `licenseStatus` và
   `sourceReferences` của bài gốc, kèm `basedOnId` để chỉ rõ nguồn gốc.
-- Bài riêng chỉ lưu trên thiết bị, có thể nằm trong bản sao lưu cá nhân; không
-  tự động công bố lên Internet.
+- Bài riêng lưu trên thiết bị, có thể nằm trong bản sao lưu cá nhân; khi người
+  dùng chọn đồng bộ Firebase, bài riêng được mã hóa E2EE trước khi gửi lên
+  Firestore, chỉ người dùng giải mã được và không được công bố công khai.
 
 ## Lưu ý pháp lý
 

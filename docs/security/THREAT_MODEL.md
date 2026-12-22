@@ -19,7 +19,7 @@ Xem thêm:
 
 | Tài sản | Nơi lưu | Mức độ nhạy cảm |
 | --- | --- | --- |
-| Sự kiện, ghi chú, nhắc việc, yêu thích, lịch sử đọc, cài đặt | Firestore (bản mã) + SQLite local (plaintext) | Cao – dữ liệu cá nhân |
+| Sự kiện, ghi chú, nhắc việc, yêu thích, lịch sử đọc, bài văn khấn riêng, cài đặt | Firestore (bản mã) + SQLite local (plaintext) | Cao – dữ liệu cá nhân |
 | Khóa vault 256-bit | Secure Storage trên thiết bị; bọc trong envelope trên Firestore | Rất cao |
 | Khóa riêng thiết bị (Ed25519/X25519) | Secure Storage trên thiết bị | Rất cao |
 | Khóa khôi phục 160-bit | Người dùng giữ (hiển thị một lần); Firestore chỉ có envelope | Rất cao |

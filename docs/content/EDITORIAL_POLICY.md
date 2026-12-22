@@ -50,7 +50,9 @@ Hiện tại cả 100 bài của thư viện đều ở `needsVerification`.
 - Người dùng có thể viết bài mới hoặc chỉnh sửa bản sao bài có sẵn và lưu
   riêng trên thiết bị; bài gốc trong thư viện không bị thay đổi.
 - Bài riêng được lưu trong SQLite (`prayer_personal_articles`), xóa là xóa
-  mềm; có thể nằm trong bản sao lưu cá nhân.
+  mềm; có thể nằm trong bản sao lưu cá nhân. Khi người dùng chọn đồng bộ
+  Firebase (tùy chọn), bài riêng được mã hóa E2EE trước khi gửi lên Firestore
+  và đồng bộ giữa các thiết bị; không công bố công khai.
 - Bài riêng từ bài gốc giữ nguồn và trạng thái quyền của bài gốc, kèm
   `basedOnId`; bài tự soạn có trạng thái `editorialStatus = own` và
   `licenseStatus = ownContent`.

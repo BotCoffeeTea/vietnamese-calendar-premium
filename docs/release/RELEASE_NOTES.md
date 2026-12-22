@@ -20,11 +20,12 @@
 - Đồng bộ E2EE tùy chọn qua Cloudflare Worker + D1 (cần tự triển khai).
 - Đăng nhập bằng Google tùy chọn + đồng bộ Firestore E2EE theo từng bản ghi
   (không cần đăng nhập vẫn dùng đủ offline): sự kiện/lịch, ghi chú, nhắc việc,
-  yêu thích, lịch sử đọc và cài đặt được mã hóa AES-256-GCM hoặc
-  XChaCha20-Poly1305 bằng khóa vault (X25519/Ed25519/HKDF-SHA-256), khóa vault
-  chỉ nằm trong encrypted key envelope, mỗi record có UUID/revision/deviceId/
-  tombstone/schemaVersion; có hợp nhất xung đột và lịch sử khôi phục; nhập được
-  vault Cloudflare cũ; có smoke test Firebase Emulator (Auth + Firestore).
+  yêu thích, lịch sử đọc, bài văn khấn riêng và cài đặt được mã hóa AES-256-GCM
+  hoặc XChaCha20-Poly1305 bằng khóa vault (X25519/Ed25519/HKDF-SHA-256), khóa
+  vault chỉ nằm trong encrypted key envelope, mỗi record có
+  UUID/revision/deviceId/tombstone/schemaVersion; có hợp nhất xung đột và lịch
+  sử khôi phục; nhập được vault Cloudflare cũ; có smoke test Firebase Emulator
+  (Auth + Firestore).
 - Quản lý thiết bị & khóa khôi phục: màn hình tài khoản hiển thị tài khoản
   Google, trạng thái/thời điểm đồng bộ, danh sách thiết bị (tên, public key,
   thời điểm, đã thu hồi), khóa khôi phục hiển thị một lần có xác nhận đã lưu,
@@ -65,4 +66,6 @@
 - Integration test cần thiết bị/emulator; CI chạy unit/widget tests trên Linux.
 - Chưa có người hiệu đính văn hóa/ngôn ngữ và đối chiếu nguồn in cho toàn bộ
   văn khấn; nguồn lichngaytot.com do người dùng cung cấp chưa được đối chiếu;
-  nhóm Thanh Minh/Đoan Ngọ chưa có bài; bài riêng chưa đồng bộ Firestore.
+  nhóm Thanh Minh/Đoan Ngọ chưa có bài; chưa kiểm thử đồng bộ bài văn khấn
+  riêng trên thiết bị thật (mới có test đơn vị và test Security Rules trên
+  emulator).
