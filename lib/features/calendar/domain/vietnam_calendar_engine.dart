@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'almanac.dart';
+import 'can_chi.dart';
 import 'lunar_date.dart';
 import 'solar_date.dart';
 import 'solar_terms.dart';

@@ -26,6 +26,7 @@ class LichPhapEntry {
     required this.aliases,
     required this.meaning,
     required this.classification,
+    required this.polarity,
     required this.goodFor,
     required this.avoid,
     required this.formula,
@@ -46,6 +47,9 @@ class LichPhapEntry {
   final List<String> aliases;
   final String meaning;
   final String classification;
+
+  /// `cat`, `hung`, `hoang_dao` hoặc `hac_dao` (rỗng với Trực và Tú).
+  final String polarity;
   final List<String> goodFor;
   final List<String> avoid;
 
@@ -227,6 +231,7 @@ class LichPhapCatalog {
       aliases: _strings(map['aliases']),
       meaning: _str(map['meaning']),
       classification: _str(map['classification']),
+      polarity: _str(map['polarity']),
       goodFor: _strings(map['goodFor']),
       avoid: _strings(map['avoid']),
       formula: map['formula'] is String ? map['formula']! as String : null,
