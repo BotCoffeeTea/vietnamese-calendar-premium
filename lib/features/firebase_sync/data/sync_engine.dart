@@ -1388,7 +1388,7 @@ class FirebaseSyncEngine {
         'đồng bộ.',
       );
     }
-    var vaultKey = base64.decode(stored);
+    List<int> vaultKey = base64.decode(stored);
     if (vaultKey.length != 32) {
       throw const _SyncFailure(
         FirebaseSyncState.cryptoError,
