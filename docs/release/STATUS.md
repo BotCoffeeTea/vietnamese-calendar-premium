@@ -15,15 +15,15 @@ thành công: smoke test Auth + Firestore và 26 test Firestore Security Rules
 (26 pass, 0 fail, gồm tên vault, nhiều vault và truy vấn `updatedAt`). Trước
 đó CI `#62`, Security Audit `#22` và Firebase Emulator `#30` xác nhận 85 test
 Flutter trên `4b3f149`; CI `#57`, Security Audit `#17` và Firebase Emulator
-`#25` xác nhận 84 test
-Flutter và nhiều vault trên `b140d4a`; CI `#54`, Security Audit `#14` và
-Firebase Emulator `#22` xác nhận 82 test Flutter và nhật ký đồng bộ/chẩn đoán
-trên `29e61e1`; CI `#51`, Security Audit `#11` và Firebase Emulator `#19` xác
-nhận 81 test Flutter và xoay khóa vault trên `32d47b6`; CI `#46`, Security
-Audit `#6` và Firebase Emulator `#14` xác nhận 79 test Flutter và đồng bộ bài
-văn khấn riêng trên `d6c4117`; CI `#44`, Security Audit `#4` và Firebase
-Emulator `#12` xác nhận bản Security Rules/App Check trên `77459ce`; CI `#39`
-và Firebase Emulator `#7` xác nhận 74 test Flutter trên `9051abf`.
+`#25` xác nhận 84 test Flutter và nhiều vault trên `b140d4a`; CI `#54`,
+Security Audit `#14` và Firebase Emulator `#22` xác nhận 82 test Flutter và
+nhật ký đồng bộ/chẩn đoán trên `29e61e1`; CI `#51`, Security Audit `#11` và
+Firebase Emulator `#19` xác nhận 81 test Flutter và xoay khóa vault trên
+`32d47b6`; CI `#46`, Security Audit `#6` và Firebase Emulator `#14` xác nhận
+79 test Flutter và đồng bộ bài văn khấn riêng trên `d6c4117`; CI `#44`,
+Security Audit `#4` và Firebase Emulator `#12` xác nhận bản Security
+Rules/App Check trên `77459ce`; CI `#39` và Firebase Emulator `#7` xác nhận 74
+test Flutter trên `9051abf`.
 Android Build `#5` trên `04f2301` đã thành công; chưa build lại APK/AAB kể từ
 khi thêm plugin Firebase. iOS Build `#1` trên `0f0ac7b` là bản iOS đã xác minh;
 iOS Build `#2` trên `04f2301` thất bại trước khi chạy do runner macOS không
