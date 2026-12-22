@@ -308,7 +308,7 @@ class _FirebaseSyncScreenState extends ConsumerState<FirebaseSyncScreen> {
                           onPressed: _busy || status.uid == null
                               ? null
                               : _rotateVaultKey,
-                          icon: const Icon(Icons.sync_lock_rounded),
+                          icon: const Icon(Icons.sync_rounded),
                           label: const Text('Xoay khóa vault'),
                         ),
                       ],

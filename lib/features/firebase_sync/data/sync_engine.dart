@@ -1909,7 +1909,7 @@ class FirebaseSyncEngine {
     for (final device in devices) {
       if (device.revokedAt != null) continue;
       if (device.deviceId == identity.deviceId) hasSelf = true;
-      SimplePublicKey otherKey;
+      late SimplePublicKey otherKey;
       try {
         otherKey = device.deviceId == identity.deviceId
             ? identity.exchangePublicKey
@@ -1923,7 +1923,7 @@ class FirebaseSyncEngine {
           'Khóa công khai của thiết bị trong vault không hợp lệ.',
         );
       }
-      Map<String, Object?> envelope;
+      late Map<String, Object?> envelope;
       try {
         envelope = await codec.wrap(
           vaultKeyBytes: vaultKey,
