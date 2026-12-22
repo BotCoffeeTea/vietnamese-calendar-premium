@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/widgets/surface_card.dart';
 import '../../notes/presentation/notes_screen.dart';
 import 'date_converter_screen.dart';
+import 'good_days_screen.dart';
 import 'lookup_screens.dart';
 
 class UtilitiesScreen extends StatelessWidget {
@@ -35,6 +36,12 @@ class UtilitiesScreen extends StatelessWidget {
         title: 'Ngày tốt/xấu',
         subtitle: 'Trực, giờ, hướng',
         builder: (_) => const AlmanacLookupScreen(),
+      ),
+      _ToolItem(
+        icon: Icons.event_available_rounded,
+        title: 'Tìm ngày tốt theo việc',
+        subtitle: 'Cưới hỏi, khai trương…',
+        builder: (_) => const GoodDaysScreen(),
       ),
       _ToolItem(
         icon: Icons.cake_outlined,
