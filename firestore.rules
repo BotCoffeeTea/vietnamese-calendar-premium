@@ -200,8 +200,10 @@ service cloud.firestore {
         && newData['exchangePublicKey'] == oldData['exchangePublicKey']
         && newData['lastSeenAt'] >= oldData['lastSeenAt']
         && (oldData['revokedAt'] == null
-            ? true
-            : newData['revokedAt'] == oldData['revokedAt']);
+            || newData['revokedAt'] == oldData['revokedAt']
+            || (newData['revokedAt'] == null
+                && newData['lastSeenAt'] >= oldData['lastSeenAt']
+                && newData.get('encryptedKeyEnvelope', null) != null));
     }
 
     // ---------------------------------------------------------------------

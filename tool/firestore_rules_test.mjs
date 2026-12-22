@@ -463,7 +463,7 @@ test('khóa khôi phục chỉ được bỏ/đổi qua xoay khóa có tăng phi
   );
 });
 
-test('không sửa được danh tính thiết bị và không bỏ được trạng thái thu hồi', async () => {
+test('không sửa được danh tính thiết bị; chỉ bỏ thu hồi khi xác minh lại có envelope', async () => {
   await seedVaultAndDevice();
   const db = dbFor(ALICE);
   const path = devicePath(ALICE, DEVICE_ID);
@@ -492,13 +492,25 @@ test('không sửa được danh tính thiết bị và không bỏ được tr�
   await assertFails(
     setDoc(
       doc(db, path),
-      validDevice({ revokedAt: null, lastSeenAt: NOW + 2 }),
+      withoutField(
+        withoutField(
+          validDevice({ revokedAt: null, lastSeenAt: NOW + 2 }),
+          'encryptedKeyEnvelope',
+        ),
+        'keyEnvelopeWrappedBy',
+      ),
     ),
   );
   await assertSucceeds(
     setDoc(
       doc(db, path),
       validDevice({ revokedAt: NOW + 1, lastSeenAt: NOW + 2 }),
+    ),
+  );
+  await assertSucceeds(
+    setDoc(
+      doc(db, path),
+      validDevice({ revokedAt: null, lastSeenAt: NOW + 3 }),
     ),
   );
 });

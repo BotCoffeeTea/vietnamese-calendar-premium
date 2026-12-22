@@ -74,7 +74,7 @@ Google ID token -> Xác định UID; Firestore Security Rules tin UID này
 | T1 | Client chưa đăng nhập đọc/ghi Firestore | Lộ metadata, ghi rác, sửa dữ liệu | Rules mặc định từ chối; chỉ chủ UID đã xác thực (`request.auth.uid == uid`) được đọc/ghi dưới `users/{uid}` |
 | T2 | Người dùng đã đăng nhập (UID khác) đọc/ghi dữ liệu của UID khác | Lộ bản mã/metadata của người khác, sửa dữ liệu người khác | Mọi `match` nằm dưới `users/{uid}` và kiểm tra `isOwner(uid)`; không có `allow read, write: if request.auth != null` chung |
 | T3 | Client bị sửa ghi lên Firestore trường giả mạo/rác | Dữ liệu sai kiểu làm hỏng đồng bộ, ghi đè quyền sở hữu, phình dữ liệu | Rules kiểm tra `hasOnly`/`hasAll`, kiểu, giới hạn kích thước, UUID v5, `recordType` khớp prefix `recordId`; bắt buộc trường bất biến |
-| T4 | Client tự sửa trường quản trị/quyền sở hữu | Mạo nhận thiết bị tạo vault, sửa `createdAt`/`uuid`/`recordType`, làm sai lịch sử/khóa | Rules bắt buộc bất biến: vault `createdAt`, `createdByDeviceId`, `schemaVersion`, `cryptoVersion`; device `deviceId`, `createdAt`, `identityPublicKey`, `exchangePublicKey`; record `uuid`, `recordType`, `schemaVersion`; link `linkId`, `codeHash`, `createdByDeviceId`, `createdAt`, `expiresAt`; link không tăng `attemptsLeft`, không gỡ `usedAt`/xác nhận/thiết bị mới đã gắn |
+| T4 | Client tự sửa trường quản trị/quyền sở hữu | Mạo nhận thiết bị tạo vault, sửa `createdAt`/`uuid`/`recordType`, làm sai lịch sử/khóa | Rules bắt buộc bất biến: vault `createdAt`, `createdByDeviceId`, `schemaVersion`, `cryptoVersion`; device `deviceId`, `createdAt`, `identityPublicKey`, `exchangePublicKey`; record `uuid`, `recordType`, `schemaVersion`; link `linkId`, `codeHash`, `createdByDeviceId`, `createdAt`, `expiresAt`; link không tăng `attemptsLeft`, không gỡ `usedAt`/xác nhận/thiết bị mới đã gắn; device chỉ được đặt lại `revokedAt: null` khi `lastSeenAt` mới hơn và có `encryptedKeyEnvelope` |
 | T5 | Replay / hạ revision / tạo bản ghi không theo chuỗi | Ghi đè bản mới bằng bản cũ, xung đột khó phát hiện | Update record bắt buộc `revision == revision cũ + 1`; create có `revision >= 1`; update vault bắt buộc `updatedAt` không giảm |
 | T6 | Client ghi bản ghi khi thiết bị chưa đăng ký hoặc đã bị thu hồi | Thiết bị bị thu hồi vẫn ghi đè dữ liệu; bản ghi không gắn thiết bị hợp lệ | Rules yêu cầu vault tồn tại, tài liệu thiết bị tồn tại và `revokedAt == null` cho `records`, `syncMetadata`, tạo link; yêu cầu thiết bị xác nhận còn hoạt động khi xác nhận link và thiết bị mới đã đăng ký khi dùng link |
 | T7 | Mã liên kết bị dò/ghi đè/quay vòng | Mạo nhận thiết bị mới, mở khóa vault cho thiết bị lạ | Rules: `codeHash` SHA-256 64 hex; TTL tối đa 10 phút; tối đa 5 lượt thử, không tăng; `joiner*`/`approver*`/`signature`/`envelope`/`approvedAt`/`usedAt` gắn một lần; phải có envelope + chữ ký + được duyệt trước khi dùng |
@@ -128,8 +128,10 @@ Google ID token -> Xác định UID; Firestore Security Rules tin UID này
 4. **Thiết bị bị thu hồi vẫn còn token Firebase Auth**: rules chặn ghi bản
    ghi/metadata/link mới khi tài liệu thiết bị có `revokedAt != null`, nhưng
    không xác thực được request đến từ thiết bị nào; client cùng UID vẫn đọc/xóa
-   được tài liệu (quy tắc `allow delete` cho chủ UID). Muốn chặn hoàn toàn cần
-   backend xác thực hoặc thu hồi token Firebase Auth (cần quản trị/Admin SDK).
+   được tài liệu (quy tắc `allow delete` cho chủ UID), và có thể tự ghi
+   `revokedAt: null` kèm `lastSeenAt` mới + envelope để xác minh lại (đúng luồng
+   khôi phục bằng khóa khôi phục/mã liên kết). Muốn chặn hoàn toàn cần backend
+   xác thực hoặc thu hồi token Firebase Auth (cần quản trị/Admin SDK).
 5. **`deviceId` không đủ xác thực**: `deviceId = SHA-256(public key)[0..16]` và
    nằm trên Firestore; bảo vệ dựa vào Firebase Auth UID, App Check và các khóa
    riêng trong Secure Storage. Thiết bị mới có thể yêu cầu tham gia vault bằng

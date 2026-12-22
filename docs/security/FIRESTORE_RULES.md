@@ -12,7 +12,7 @@ còn lại trong `docs/security/THREAT_MODEL.md`.
 | --- | --- | --- |
 | `users/{uid}` | Tài liệu người dùng tùy chọn (không bắt buộc) | Chỉ `uid` đã xác thực; tối đa 10 trường; xóa được bởi chủ UID |
 | `users/{uid}/vaults/{vaultId}` | Metadata vault + `encryptedKeyEnvelope` + envelope khóa khôi phục (nếu có) | Chỉ chủ UID; tạo/cập nhật kiểm tra kiểu, kích thước, trường bất biến |
-| `users/{uid}/vaults/{vaultId}/devices/{deviceId}` | Thiết bị đã đăng ký, public key, envelope khóa vault, `revokedAt` | Chỉ chủ UID; thiết bị phải khớp `deviceId`, không sửa danh tính, không bỏ thu hồi |
+| `users/{uid}/vaults/{vaultId}/devices/{deviceId}` | Thiết bị đã đăng ký, public key, envelope khóa vault, `revokedAt` | Chỉ chủ UID; thiết bị phải khớp `deviceId`, không sửa danh tính, chỉ bỏ thu hồi khi xác minh lại có envelope |
 | `users/{uid}/vaults/{vaultId}/records/{recordId}` | Bản ghi mã hóa (sự kiện, nhắc việc, ghi chú, yêu thích, lịch sử, cài đặt) | Chỉ chủ UID; vault và thiết bị ghi phải tồn tại, thiết bị chưa bị thu hồi |
 | `users/{uid}/vaults/{vaultId}/syncMetadata/{deviceId}` | Revision lớn nhất đã đồng bộ của thiết bị | Chỉ chủ UID; thiết bị phải tồn tại và chưa bị thu hồi |
 | `users/{uid}/vaults/{vaultId}/links/{linkId}` | Mã liên kết một lần (chỉ lưu `codeHash`), thiết bị mới/xác nhận/chữ ký/envelope | Chỉ chủ UID; thiết bị tạo và thiết bị xác nhận phải hợp lệ |
@@ -59,8 +59,10 @@ chung chung. Không đọc được dữ liệu của UID khác vì mọi `match
   thì không được có `keyEnvelopeWrappedBy`.
 - Không có trường lạ.
 - Khi cập nhật: `deviceId`, `createdAt`, `identityPublicKey`,
-  `exchangePublicKey` bất biến; `lastSeenAt` không giảm; một khi `revokedAt` đã
-  đặt thì phải giữ nguyên (không tự bỏ thu hồi).
+  `exchangePublicKey` bất biến; `lastSeenAt` không giảm; `revokedAt` giữ nguyên
+  khi đã đặt, hoặc được đặt lại `null` khi xác minh lại thiết bị (đúng luồng
+  `recoverWithRecoveryKey`/`completeLinkJoin`: `lastSeenAt` mới hơn và có
+  `encryptedKeyEnvelope`).
 - Tạo thiết bị yêu cầu vault cha tồn tại. Luồng thêm thiết bị mới bằng khóa
   khôi phục/mã liên kết tạo tài liệu thiết bị mới dưới cùng UID; rules không
   xác thực được chữ ký Ed25519 phía máy chủ.
@@ -154,9 +156,9 @@ chung chung. Không đọc được dữ liệu của UID khác vì mọi `match
 
 Yêu cầu: Node 24 (>= 24.12 do `firebase` 13/@firebase/firestore yêu cầu; bộ
 test dùng `@firebase/rules-unit-testing` 6.0.0 + `firebase` ^13.5.1 vì bản 11
-kéo `@grpc/grpc-js` cũ có khuyến nghị an ninh), Java 21, Firebase CLI
-(`firebase-tools`) và đã chạy `npm install` ở thư mục gốc repo (tạo
-`node_modules/`, đã gitignore).
+kéo `@grpc/grpc-js` cũ có khuyến nghị an ninh), Java 25 (firebase-tools hiện
+yêu cầu JDK >= 25), Firebase CLI (`firebase-tools`) và đã chạy `npm install` ở
+thư mục gốc repo (tạo `node_modules/`, đã gitignore).
 
 ```bash
 # Chạy toàn bộ: smoke test Auth + Firestore rồi test Firestore Security Rules
@@ -188,9 +190,10 @@ giữa các test; `assertSucceeds`/`assertFails` kiểm tra các trường hợp
 - Vault/device/record/syncMetadata sai kiểu, thiếu trường, thừa trường, sai
   `cryptoVersion`, sai envelope, sai UUID/prefix, vượt kích thước, `tombstone`
   lệch `deletedAt`.
-- Không sửa được trường quản trị/quyền sở hữu (vault, device, record); không
-  bỏ thu hồi thiết bị; revision cập nhật phải tăng đúng 1; khóa khôi phục chỉ
-  đổi qua xoay khóa có tăng phiên bản.
+- Không sửa được trường quản trị/quyền sở hữu (vault, device, record); thiết bị
+  chỉ bỏ được thu hồi khi xác minh lại (lastSeenAt mới + envelope); revision
+  cập nhật phải tăng đúng 1; khóa khôi phục chỉ đổi qua xoay khóa có tăng phiên
+  bản.
 - Bản ghi/metadata cần vault, thiết bị tồn tại và chưa bị thu hồi; device/link
   cần vault và thiết bị tạo hợp lệ.
 - Vòng đời mã liên kết: TTL tối đa 10 phút, `attemptsLeft` ban đầu 5, không
@@ -205,7 +208,10 @@ giữa các test; `assertSucceeds`/`assertFails` kiểm tra các trường hợp
 - Rules không đọc plaintext, không xác minh chữ ký Ed25519 của thiết bị xác nhận
   và không biết request đến từ thiết bị nào (chỉ tin `request.auth.uid`); thiết
   bị bị thu hồi vẫn đọc/xóa được tài liệu của chính UID cho tới khi token
-  Firebase Auth bị thu hồi/đăng xuất (không có Admin SDK trong repo).
+  Firebase Auth bị thu hồi/đăng xuất (không có Admin SDK trong repo). Rules
+  cũng không phân biệt được xác minh lại hợp lệ với việc client cùng UID tự ghi
+  `revokedAt: null` kèm `lastSeenAt` mới và envelope trên tài liệu thiết bị của
+  mình.
 - Chưa deploy `firestore.rules` lên project thật và chưa bật Enforcement App
   Check; chưa kiểm thử App Check token thật trên Android/iOS/thiết bị thật.
 - Bộ test Security Rules chạy với emulator, không thay thế kiểm thử xâm nhập và
