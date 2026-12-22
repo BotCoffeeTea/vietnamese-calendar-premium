@@ -137,26 +137,27 @@ Google ID token -> Xác định UID; Firestore Security Rules tin UID này
 
 ## Bằng chứng kiểm thử đã có
 
-Trên commit `36eded4`:
+Trên commit `b7cd2cf`:
 
-- Firebase Emulator `#34`:
-  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51039579921>
+- Firebase Emulator `#38`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51045233611>
   — smoke test Auth + Firestore và 26/26 test Firestore Security Rules pass
   (0 fail, gồm `recordType = prayer`, tên vault, nhiều vault và truy vấn
   `updatedAt`) với `firebase` ^13.5.1, `@firebase/rules-unit-testing` 6.0.0,
   Node 24, Java 25.
-- CI `#66`:
-  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51039579496>
-  — `flutter analyze` (88 info/warning không chặn), bước `Format check` bắt buộc,
-  89 test Flutter (gồm 27 test đồng bộ Firebase, 4 test Tổng quan hôm nay) và
-  13 test backend pass.
-- Security Audit `#26`:
-  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51039579546>
+- CI `#70`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51045234107>
+  — `flutter analyze` (99 info/warning không chặn), bước `Format check` bắt buộc,
+  102 test Flutter (gồm 27 test đồng bộ Firebase, 4 test Tổng quan hôm nay,
+  13 test bộ lọc sự kiện trong tab Lịch) và 13 test backend pass.
+- Security Audit `#30`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51045234114>
   — `tool/security_check.py` (secret, phụ thuộc, giấy phép/nguồn dữ liệu) pass,
   `npm audit` pass, Flutter và backend tests pass.
 
-Trước đó trên commit `4b3f149`: CI `#62` (85 test Flutter), Security Audit `#22`
-và Firebase Emulator `#30` (26/26 rules test) đã pass.
+Trước đó trên commit `36eded4`: CI `#66` (89 test Flutter), Security Audit `#26`
+và Firebase Emulator `#34` (26/26 rules test) đã pass; trên `4b3f149`: CI `#62`
+(85 test Flutter), Security Audit `#22` và Firebase Emulator `#30`.
 
 Các bằng chứng này chứng minh rules biên dịch và hoạt động đúng trên emulator
 với các kịch bản kiểm thử trong `tool/firestore_rules_test.mjs`; chúng **không**

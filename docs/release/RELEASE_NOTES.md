@@ -59,6 +59,14 @@
   gần đây, bài văn khấn gợi ý theo ngày âm và thời tiết hiện tại (nếu đã bật);
   có trạng thái rỗng cho sự kiện/ghi chú, nút làm mới, nút về Lịch và giao diện
   xanh ngọc – trắng ngà – champagne, sáng/tối, tiếng Việt.
+- Bộ lọc sự kiện trong tab Lịch: lọc theo loại (giỗ, sinh nhật, kỷ niệm, việc
+  cần làm — gồm cả sự kiện khác/âm lịch/dương lịch), theo nguồn (lịch âm, lịch
+  dương, cá nhân) và theo nhóm (gia đình, sinh nhật, giỗ/tưởng niệm, lễ/Tết,
+  công việc, học tập, sức khỏe, khác); áp dụng cho chấm sự kiện ở tháng/tuần,
+  số sự kiện trong ngày đang chọn, danh sách sự kiện trong ngày và sự kiện sắp
+  tới; hiển thị số lượng khớp bộ lọc trong phạm vi đang xem, nút xóa lọc và
+  giữ nguyên lựa chọn khi chuyển tháng; lựa chọn lọc chỉ lưu trên thiết bị
+  (khóa SharedPreferences riêng), không nằm trong bản ghi cài đặt đồng bộ E2EE.
 - Bảo vệ Firestore: `firestore.rules` mặc định từ chối, chỉ chủ UID đã xác thực
   được đọc/ghi dưới `users/{uid}`, kiểm tra kiểu/kích thước/trường bắt buộc,
   trường quản trị bất biến, revision bản ghi tăng đúng 1, vòng đời mã liên kết;
@@ -101,7 +109,10 @@
   đồng hồ thiết bị chậm hơn mốc có thể bị bỏ sót tới lần đọc đầy đủ định kỳ.
   Màn hình Tổng quan hôm nay mới có test đơn vị dữ liệu và widget test trạng
   thái cơ bản, chưa kiểm thử trên thiết bị thật; bài văn khấn gợi ý, giờ hoàng
-  đạo/hướng chỉ mang tính tham khảo.
+  đạo/hướng chỉ mang tính tham khảo. Bộ lọc sự kiện trong tab Lịch mới có test
+  đơn vị và widget test trên Linux, chưa kiểm thử trên thiết bị thật; lựa chọn
+  lọc lưu cục bộ theo thiết bị nên không tự chuyển sang thiết bị khác và không
+  ảnh hưởng dữ liệu đồng bộ E2EE.
 - Chữ ký Ed25519 được lưu nhưng Worker hiện xác thực bằng bearer token.
 - iOS build trong CI là bản không mã hóa ký (chưa có certificate/provisioning).
 - Integration test cần thiết bị/emulator; CI chạy unit/widget tests trên Linux.

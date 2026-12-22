@@ -1,21 +1,23 @@
 # Trạng thái triển khai
 
-Cập nhật theo trạng thái mã nguồn tại commit `36eded4` trên nhánh `main`.
-CI `#66`
-(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51039579496>)
-thành công trên commit đó: Flutter analyze (88 info/warning không chặn), bước
-`Format check` đã bắt buộc và pass, 89 test Flutter pass (gồm 4 test Tổng quan
-hôm nay: 3 test đơn vị dữ liệu và 1 widget test trạng thái cơ bản), 13 test
-backend pass. Security Audit `#26`
-(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51039579546>)
+Cập nhật theo trạng thái mã nguồn tại commit `b7cd2cf` trên nhánh `main`.
+CI `#70`
+(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51045234107>)
+thành công trên commit đó: Flutter analyze (99 info/warning không chặn), bước
+`Format check` đã bắt buộc và pass, 102 test Flutter pass (gồm 13 test bộ lọc
+sự kiện trong tab Lịch và 4 test Tổng quan hôm nay), 13 test backend pass.
+Security Audit `#30`
+(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51045234114>)
 thành công: quét secret/phụ thuộc/giấy phép, `npm audit`, Flutter + backend
-tests. Firebase Emulator `#34`
-(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51039579921>)
+tests. Firebase Emulator `#38`
+(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51045233611>)
 thành công: smoke test Auth + Firestore và 26 test Firestore Security Rules
 (26 pass, 0 fail, gồm tên vault, nhiều vault và truy vấn `updatedAt`). Trước
-đó CI `#62`, Security Audit `#22` và Firebase Emulator `#30` xác nhận 85 test
-Flutter trên `4b3f149`; CI `#57`, Security Audit `#17` và Firebase Emulator
-`#25` xác nhận 84 test Flutter và nhiều vault trên `b140d4a`; CI `#54`,
+đó CI `#66`, Security Audit `#26` và Firebase Emulator `#34` xác nhận 89 test
+Flutter trên `36eded4`; CI `#62`, Security Audit `#22` và Firebase Emulator
+`#30` xác nhận 85 test Flutter trên `4b3f149`; CI `#57`, Security Audit
+`#17` và Firebase Emulator `#25` xác nhận 84 test Flutter và nhiều vault
+trên `b140d4a`; CI `#54`,
 Security Audit `#14` và Firebase Emulator `#22` xác nhận 82 test Flutter và
 nhật ký đồng bộ/chẩn đoán trên `29e61e1`; CI `#51`, Security Audit `#11` và
 Firebase Emulator `#19` xác nhận 81 test Flutter và xoay khóa vault trên
@@ -36,7 +38,7 @@ nhận job (lỗi hạ tầng).
 | Repository, nhánh, quyền truy cập | DONE | Repo công khai `BotCoffeeTea/vietnamese-calendar-premium`; nhánh `main`; mã nguồn kiểm chứng ở commit `2b01eda`. |
 | Kiến trúc, tài liệu kỹ thuật | DONE | `docs/architecture/*`, `docs/calendar/*`, `docs/security/*`, `docs/sync/FIRESTORE_SYNC.md`, `docs/auth/GOOGLE_SIGN_IN.md`, `docs/migration/CLOUDFLARE_TO_FIREBASE.md`, `docs/testing/ANDROID_IOS_SYNC_TESTS.md`, `docs/database/DATABASE.md`. |
 | Flutter analyze | DONE | CI `#22` thành công; chỉ còn info/warning không chặn. |
-| Unit + widget tests | DONE | 89 test Flutter pass trong CI `#66` (trong đó 27 test đồng bộ Firebase trong `test/firebase_sync_test.dart`, gồm mã hóa AES-256-GCM/XChaCha20-Poly1305, UUID/tombstone, nhắc việc, bài văn khấn riêng, xung đột/khôi phục, nhập vault Cloudflare cũ, cấu hình emulator, khóa khôi phục, mã liên kết, thu hồi thiết bị, xoay khóa vault, nhật ký hoạt động/chẩn đoán, nhiều vault, đồng bộ tăng dần và xóa tài khoản; 1 test migration schema v4; 4 test Tổng quan hôm nay) + 13 test backend. |
+| Unit + widget tests | DONE | 102 test Flutter pass trong CI `#70` (trong đó 27 test đồng bộ Firebase trong `test/firebase_sync_test.dart`, gồm mã hóa AES-256-GCM/XChaCha20-Poly1305, UUID/tombstone, nhắc việc, bài văn khấn riêng, xung đột/khôi phục, nhập vault Cloudflare cũ, cấu hình emulator, khóa khôi phục, mã liên kết, thu hồi thiết bị, xoay khóa vault, nhật ký hoạt động/chẩn đoán, nhiều vault, đồng bộ tăng dần và xóa tài khoản; 1 test migration schema v4; 4 test Tổng quan hôm nay; 13 test bộ lọc sự kiện trong tab Lịch) + 13 test backend. |
 | Backend syntax + API tests | DONE | CI `#39` job `backend-test` thành công: 13 test (`node --test`) cho xác thực đầu vào và Worker API với D1 giả. Chưa chạy trên D1 thật. |
 | Đăng nhập Google + Firebase Auth | PARTIAL | Mã nguồn + test với cổng đăng nhập giả (chưa đăng nhập, hủy đăng nhập, đăng xuất, lỗi xác thực, thiếu cấu hình), chế độ Firebase Emulator (Auth emulator tạo tài khoản/đăng nhập lại, kiểm tra UID ổn định trong Firebase Emulator `#7`) và màn hình tài khoản có xóa tài khoản Firebase Auth (`User.delete`, có thể yêu cầu đăng nhập gần đây). Cần Firebase project, OAuth client Android/iOS, SHA fingerprint và kiểm thử hộp thoại Google trên thiết bị thật. |
 | Đồng bộ Firestore E2EE | DONE (mức lõi) | Sync Engine hai chiều cho sự kiện/lịch (`calendar_events` + `personal_events`), nhắc việc (`reminders`), ghi chú, yêu thích, lịch sử đọc, bài văn khấn riêng (`prayer_personal_articles`) và cài đặt; mã hóa từng bản ghi AES-256-GCM hoặc XChaCha20-Poly1305 (AAD gắn vault/record/loại/schema) + UUID/tombstone + bọc khóa vault X25519/HKDF + hợp nhất ba chiều theo trường + lịch sử xung đột/khôi phục + tombstone + nhập vault Cloudflare cũ; xoay khóa vault sinh khóa mới, mã hóa lại toàn bộ bản ghi, bọc lại envelope cho thiết bị còn hoạt động, tăng `keyEnvelopeVersion` và hoàn tất khi mất mạng. 27 test đồng bộ Firebase pass trong CI `#62` với Firestore giả. Firebase Emulator `#30` chạy smoke test Auth + Firestore và 26 test Security Rules (gồm `recordType = prayer`, tên vault, nhiều vault và truy vấn `updatedAt`). Chưa deploy Firestore thật, chưa kiểm thử hộp thoại Google thật hay đồng bộ hai thiết bị Android/iOS thật; chưa kiểm thử xoay khóa vault trên thiết bị thật. |
@@ -52,6 +54,7 @@ nhận job (lỗi hạ tầng).
 | Sự kiện, lặp năm nhuận, tombstone | DONE (mức lõi) | Test chính sách tháng thường/chỉ nhuận/cả hai; lưu/xóa mềm SQLite. |
 | Sổ tay ghi chú | DONE (mức lõi) | Repository + màn hình + test lưu/xóa mềm; chưa có interaction test UI. |
 | Tổng quan hôm nay | DONE (mức lõi; widget test trạng thái cơ bản) | Màn hình `TodayOverviewScreen` mở từ nút trên thanh ứng dụng của tab Lịch: hiển thị ngày âm dương, Can Chi, tiết khí, Trực, giờ hoàng đạo đang diễn ra hoặc gần nhất, hướng Tài/Hỷ Thần, sự kiện sắp tới kèm nhãn tương đối, ghi chú gần đây, bài văn khấn gợi ý theo ngày âm và thời tiết hiện tại (chỉ khi bật thời tiết); có trạng thái rỗng cho sự kiện/ghi chú/văn khấn, nút làm mới và nút về Lịch; dữ liệu lấy từ Calendar Engine + các provider hiện có, không thêm phụ thuộc hay WebView. 3 test đơn vị dữ liệu + 1 widget test trạng thái cơ bản pass trong CI `#66`. Chưa kiểm thử trên thiết bị thật; giờ hoàng đạo, hướng và bài văn khấn gợi ý chỉ mang tính tham khảo. |
+| Bộ lọc sự kiện trong tab Lịch | DONE (mức lõi; widget test cơ bản) | Thanh lọc trong tab Lịch theo loại (giỗ, sinh nhật, kỷ niệm, việc cần làm — gồm cả sự kiện khác/âm lịch/dương lịch), theo nguồn (lịch âm, lịch dương, cá nhân) và theo nhóm (gia đình, sinh nhật, giỗ/tưởng niệm, lễ/Tết, công việc, học tập, sức khỏe, khác); áp dụng cho chấm sự kiện ở tháng/tuần, số sự kiện trong ngày đang chọn, danh sách sự kiện trong ngày và sự kiện sắp tới; hiển thị số lượng khớp bộ lọc trong phạm vi đang xem (ngày/tuần/tháng/năm), nút xóa lọc và giữ nguyên lựa chọn khi chuyển tháng; lựa chọn lọc lưu trên thiết bị bằng khóa SharedPreferences riêng (`calendar_event_filter`), không nằm trong `AppSettings` nên không ảnh hưởng dữ liệu đồng bộ E2EE. 13 test mới (7 test đơn vị bộ lọc, 4 test lưu cục bộ, 2 widget test tab Lịch) pass trong CI `#70`. Chưa kiểm thử trên thiết bị thật; lựa chọn lọc chỉ theo thiết bị, không tự chuyển sang thiết bị khác. |
 | Sao lưu JSON/mã hóa | DONE (mức lõi) | Test xuất/nhập, kiểm tra toàn vẹn, sai mật khẩu, định dạng mới hơn. |
 | Thư viện văn khấn | DONE (mức lõi) | 100 bài, ID duy nhất, metadata đầy đủ; test tải/tìm kiếm/danh mục pass; chưa có hiệu đính văn hóa/ngôn ngữ độc lập hoặc đối chiếu ấn phẩm cụ thể. |
 | Nguồn/quyền văn khấn, nhóm tra cứu, bài riêng | DONE (mức lõi) | 100 bài chuyển sang cấu trúc mới khi tải (`id, title, category, occasion, tradition, intro, offeringGuide, prayerText, explanation, sourceReferences, editorialStatus, licenseStatus, version`), giữ ghi chú nguồn cũ; nguồn lichngaytot.com do người dùng cung cấp được ghi là chưa đối chiếu; 20 nhóm tra cứu; lưu/sửa/xóa mềm bài riêng trong SQLite schema v3 (`prayer_personal_articles`, có trong sao lưu); màn hình chi tiết hiển thị nguồn, trạng thái biên tập/quyền và ghi rõ tham khảo/không bắt buộc; `docs/content/SOURCES.md`, `LICENSES.md`, `EDITORIAL_POLICY.md`; 4 test mới pass trong CI `#29`. Bài riêng đã được đồng bộ Firestore E2EE (`recordType = prayer`, `recordId = prayer_<id>`) khi người dùng chọn đăng nhập: mã hóa, tombstone, hợp nhất/xung đột/khôi phục, giữ nguyên khi offline/chưa cấu hình/đăng xuất (5 test mới pass trong CI `#46` + test Security Rules trên emulator). Chưa đối chiếu bản in, chưa tải/đối chiếu nội dung lichngaytot.com; nhóm Thanh Minh/Đoan Ngọ chưa có bài; chưa kiểm thử đồng bộ bài riêng trên thiết bị thật. |
@@ -73,7 +76,7 @@ nhận job (lỗi hạ tầng).
 ## Ghi chú từ build
 
 - Android build trước đây thành công với `minSdk 24`, `compileSdk 36`, Kotlin plugin `2.2.20`.
-- Đã thêm `firebase_core ^4.15.2`, `firebase_auth ^6.7.1`, `cloud_firestore ^6.10.2`, `firebase_app_check ^0.4.9`, `google_sign_in ^6.3.0`; CI `#62` đã chạy `flutter pub get`, `flutter analyze`, `dart format --output=none --set-exit-if-changed` (bắt buộc) và 85 test trên các phiên bản này; CI `#66` xác nhận lại Format check, analyze và 89 test trên cùng các phiên bản; Firebase Emulator `#30` đã chạy smoke test Auth + Firestore và 26 test Security Rules (Node 24, Java 25, `@firebase/rules-unit-testing` 6.0.0 + `firebase` ^13.5.1), Firebase Emulator `#34` xác nhận lại. Chưa build APK/AAB/iOS lại kể từ khi thêm plugin Firebase/App Check.
+- Đã thêm `firebase_core ^4.15.2`, `firebase_auth ^6.7.1`, `cloud_firestore ^6.10.2`, `firebase_app_check ^0.4.9`, `google_sign_in ^6.3.0`; CI `#62` đã chạy `flutter pub get`, `flutter analyze`, `dart format --output=none --set-exit-if-changed` (bắt buộc) và 85 test trên các phiên bản này; CI `#66` xác nhận lại Format check, analyze và 89 test trên cùng các phiên bản; CI `#70` xác nhận lại Format check, analyze (99 info/warning) và 102 test trên cùng các phiên bản; Firebase Emulator `#30` đã chạy smoke test Auth + Firestore và 26 test Security Rules (Node 24, Java 25, `@firebase/rules-unit-testing` 6.0.0 + `firebase` ^13.5.1), Firebase Emulator `#34`, `#38` xác nhận lại. Chưa build APK/AAB/iOS lại kể từ khi thêm plugin Firebase/App Check.
 - Android/iOS không dùng Gradle plugin `google-services`; Firebase khởi tạo từ Dart bằng `--dart-define-from-file=firebase_config.json` (xem `firebase_config.example.json`); có thể chạy với Firebase Emulator bằng `FIREBASE_USE_EMULATOR=true` (xem `firebase.json` và `docs/architecture/FIREBASE_ARCHITECTURE.md`). App Check bật mặc định (`FIREBASE_APP_CHECK_ENABLED=true`), dùng debug provider khi `FIREBASE_APP_CHECK_DEBUG=true` hoặc để trống khi chạy emulator; debug token phải đăng ký trên Firebase Console, không commit và không dùng cho bản phát hành.
 - Android có cảnh báo NDK 26.3 trong khi một số plugin khuyến nghị NDK 27.0.12077973; build vẫn thành công. Có thể nâng `ndkVersion` lên 27.0.12077973 trong bước bootstrap nếu muốn hết cảnh báo.
 - Format check trong CI đã bắt buộc (bỏ `continue-on-error`); toàn bộ `lib test integration_test` đã được định dạng bằng `dart format` của Flutter 3.29.3 với `flutter pub get` trước (để dùng đúng ngôn ngữ Dart theo `pubspec.yaml`). Trình định dạng không chạy `flutter pub get` trước có thể dùng kiểu mới (Dart 3.7) và không khớp bước kiểm tra; đây là lý do workflow định dạng tạm đã bị xóa sau khi định dạng xong.
@@ -87,6 +90,6 @@ nhận job (lỗi hạ tầng).
 3. Build lại Android APK/AAB và iOS trên mã có plugin Firebase/App Check để xác nhận biên dịch.
 4. Bổ sung chứng minh sở hữu khóa riêng khi đăng ký/đăng nhập và chữ ký cho thao tác đồng bộ phía máy chủ (nếu cần).
 5. Hiệu đính văn hóa/ngôn ngữ 100 bài văn khấn và đối chiếu nguồn in cụ thể (đã có `docs/content/*`, nguồn người dùng cung cấp chưa đối chiếu); bổ sung bài cho nhóm Thanh Minh/Đoan Ngọ nếu có nguồn; bổ sung sao tốt/xấu, 28 Tú và xác minh thuật toán giờ xuất hành Lý Thuần Phong nếu có nguồn đã kiểm chứng.
-6. Kiểm thử trên thiết bị: thông báo, TTS, quyền vị trí, thời tiết thật, sao lưu/khôi phục, khôi phục thiết bị mới, thu hồi, xoay khóa vault (kể cả mất mạng giữa chừng và đổi khóa khôi phục sau đó), màn hình nhật ký đồng bộ/chẩn đoán (hiện mới có test đơn vị dữ liệu, chưa có widget test UI), nhiều vault (tạo/chọn/đổi tên/xóa, chưa có widget test UI), đồng bộ tăng dần trên hai thiết bị thật (kiểm tra số lượt đọc/chi phí, tombstone, xung đột, lệch đồng hồ), màn hình Tổng quan hôm nay (mới có test đơn vị và widget test trạng thái cơ bản, chưa kiểm thử trên thiết bị thật) và xóa tài khoản.
+6. Kiểm thử trên thiết bị: thông báo, TTS, quyền vị trí, thời tiết thật, sao lưu/khôi phục, khôi phục thiết bị mới, thu hồi, xoay khóa vault (kể cả mất mạng giữa chừng và đổi khóa khôi phục sau đó), màn hình nhật ký đồng bộ/chẩn đoán (hiện mới có test đơn vị dữ liệu, chưa có widget test UI), nhiều vault (tạo/chọn/đổi tên/xóa, chưa có widget test UI), đồng bộ tăng dần trên hai thiết bị thật (kiểm tra số lượt đọc/chi phí, tombstone, xung đột, lệch đồng hồ), màn hình Tổng quan hôm nay (mới có test đơn vị và widget test trạng thái cơ bản, chưa kiểm thử trên thiết bị thật), bộ lọc sự kiện trong tab Lịch (mới có test đơn vị và widget test, chưa kiểm thử trên thiết bị thật) và xóa tài khoản.
 7. Cấu hình ký phát hành Android/iOS, chạy `release.yml` với tag được duyệt.
 8. Chạy integration tests trên thiết bị/emulator (integration_test/app_test.dart; CI hiện chạy unit/widget tests trên Linux).
