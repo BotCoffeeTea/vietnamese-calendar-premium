@@ -37,9 +37,8 @@ class _FirebaseSyncDiagnosticsScreenState
       _error = null;
     });
     try {
-      final diagnostics = await ref
-          .read(firebaseSyncEngineProvider)
-          .diagnostics();
+      final diagnostics =
+          await ref.read(firebaseSyncEngineProvider).diagnostics();
       if (!mounted) return;
       setState(() {
         _diagnostics = diagnostics;
@@ -81,9 +80,8 @@ class _FirebaseSyncDiagnosticsScreenState
           ),
           IconButton(
             tooltip: 'Sao chép chẩn đoán',
-            onPressed: diagnostics == null || _loading
-                ? null
-                : _copyDiagnostics,
+            onPressed:
+                diagnostics == null || _loading ? null : _copyDiagnostics,
             icon: const Icon(Icons.copy_all_rounded),
           ),
         ],
@@ -266,11 +264,9 @@ class _FirebaseSyncDiagnosticsScreenState
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             child: Column(
               children: [
-                for (
-                  var index = 0;
-                  index < diagnostics.activity.length;
-                  index++
-                ) ...[
+                for (var index = 0;
+                    index < diagnostics.activity.length;
+                    index++) ...[
                   _ActivityRow(entry: diagnostics.activity[index]),
                   if (index < diagnostics.activity.length - 1)
                     const Divider(height: 20),

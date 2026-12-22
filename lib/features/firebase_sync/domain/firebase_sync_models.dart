@@ -745,9 +745,8 @@ class SyncActivityEntry {
     return SyncActivityEntry(
       timestamp: timestamp.toInt(),
       state: state,
-      message: messageRaw is String && messageRaw.isNotEmpty
-          ? messageRaw
-          : null,
+      message:
+          messageRaw is String && messageRaw.isNotEmpty ? messageRaw : null,
     );
   }
 }
@@ -776,10 +775,8 @@ class FirebaseSyncDiagnostics {
   final bool appCheckDebug;
   final int generatedAt;
 
-  List<SyncActivityEntry> get recentErrors => activity
-      .where((entry) => entry.isError)
-      .take(5)
-      .toList(growable: false);
+  List<SyncActivityEntry> get recentErrors =>
+      activity.where((entry) => entry.isError).take(5).toList(growable: false);
 
   String get appCheckLabel {
     if (!appCheckEnabled) return 'Đang tắt';
