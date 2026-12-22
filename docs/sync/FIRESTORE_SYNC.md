@@ -1,11 +1,12 @@
 # Đồng bộ Firestore E2EE
 
-Trạng thái: Sync Engine + 26 test với Firestore giả (gồm bài văn khấn riêng,
-xoay khóa vault, nhật ký hoạt động/chẩn đoán và nhiều vault) + smoke test
-Firebase Emulator + 25 test Security Rules qua workflow
+Trạng thái: Sync Engine + 27 test với Firestore giả (gồm bài văn khấn riêng,
+xoay khóa vault, nhật ký hoạt động/chẩn đoán, nhiều vault và đồng bộ tăng dần)
++ smoke test Firebase Emulator + 26 test Security Rules qua workflow
 `firebase-emulator.yml` + quản lý thiết bị, khóa khôi phục, mã liên kết, thu
-hồi, xoay khóa vault, nhiều vault, nhật ký hoạt động và xóa tài khoản; chưa
-deploy Firestore thật và chưa kiểm thử hai thiết bị Android/iOS thật.
+hồi, xoay khóa vault, nhiều vault, nhật ký hoạt động, đồng bộ tăng dần và xóa
+tài khoản; chưa deploy Firestore thật và chưa kiểm thử hai thiết bị Android/iOS
+thật.
 
 ## Mô hình Firestore
 
@@ -329,5 +330,9 @@ hay chưa), khóa khôi phục, mã liên kết, sao lưu/phục hồi (mở `Ba
   đổi tên giữ nguyên khóa/envelope, xóa vault sau xác nhận, xóa vault hiện tại
   tự chọn vault còn lại, bản ghi sync local theo `vault_id`; migration schema v4
   giữ dữ liệu cũ và gán vào vault hiện tại;
+- đồng bộ tăng dần: lần đầu đọc đầy đủ rồi lưu mốc, lần sau chỉ đọc bản ghi có
+  `updatedAt >= mốc`, đẩy sửa local bằng `expectedRevision` đã biết, nhận thay
+  đổi/tombstone, xử lý xung đột và tự đọc đầy đủ định kỳ; offline không cập
+  nhật mốc và giữ dữ liệu local;
 - xóa tài khoản: xóa Firestore theo UID và dữ liệu đồng bộ local, giữ dữ liệu ứng
   dụng trên máy.

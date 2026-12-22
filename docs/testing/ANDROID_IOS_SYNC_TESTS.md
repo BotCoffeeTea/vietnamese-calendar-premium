@@ -71,10 +71,10 @@ và các trường bản mã; sau đó chạy bộ test Firestore Security Rules
 (`tool/firestore_rules_test.mjs`) kiểm tra các trường hợp được phép/từ chối,
 dữ liệu sai kiểu, thiếu/thừa trường, sửa trường quản trị, vượt kích thước,
 thiết bị chưa đăng ký/bị thu hồi và vòng đời mã liên kết (xem
-`docs/security/FIRESTORE_RULES.md`). Bằng chứng: Firebase Emulator `#25`
-(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51031439231>)
-pass smoke test và 25/25 test Security Rules (0 fail, gồm `recordType = prayer`,
-tên vault và nhiều vault) trên commit `b140d4a`.
+`docs/security/FIRESTORE_RULES.md`). Bằng chứng: Firebase Emulator `#30`
+(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51034964791>)
+pass smoke test và 26/26 test Security Rules (0 fail, gồm `recordType = prayer`,
+tên vault, nhiều vault và truy vấn `updatedAt`) trên commit `4b3f149`.
 
 ## Chưa kiểm thử (cần thiết bị thật)
 
@@ -95,6 +95,9 @@ Các tình huống bắt buộc theo đặc tả nhưng chưa có bằng chứng
 - Màn hình danh sách vault (tạo/chọn/đổi tên/xóa) trên thiết bị thật và hai
   thiết bị cùng UID với nhiều vault (đã có test đơn vị engine/migration; chưa có
   widget test UI).
+- Đồng bộ tăng dần trên hai thiết bị thật: số lượt đọc/chi phí Firestore, lệch
+  đồng hồ thiết bị, tombstone, xung đột và lần đọc đầy đủ định kỳ (đã có test
+  đơn vị với Firestore giả và test truy vấn trên emulator).
 - Đồng bộ bài văn khấn riêng giữa hai thiết bị thật (đã có test đơn vị với
   Firestore giả và kiểm tra `recordType = prayer` trong test Security Rules).
 - Xóa tài khoản Firebase Auth thật và kiểm tra dữ liệu Firestore bị xóa theo UID.
