@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/providers.dart';
 import '../core/theme/app_theme.dart';
+import '../features/firebase_sync/presentation/firebase_sync_auto_sync.dart';
 import '../features/settings/domain/app_settings.dart';
 import '../features/settings/presentation/settings_controller.dart';
 import 'app_shell.dart';
@@ -65,7 +66,7 @@ class _LichVietAppState extends ConsumerState<LichVietApp> {
           child: child ?? const SizedBox.shrink(),
         );
       },
-      home: const AppShell(),
+      home: const FirebaseSyncAutoSync(child: AppShell()),
     );
   }
 }

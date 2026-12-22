@@ -11,7 +11,7 @@ class AppDatabase {
     this.databaseFactoryOverride,
   });
 
-  static const int schemaVersion = 1;
+  static const int schemaVersion = 2;
   static const String databaseName = 'lich_viet_premium.db';
 
   static final AppDatabase instance = AppDatabase();
@@ -241,6 +241,8 @@ class AppDatabase {
       'CREATE INDEX idx_notes_deleted ON notes(deleted_at)',
     );
 
+    await createFirebaseSyncTables(db);
+
     await db.insert(
       'schema_migrations',
       <String, Object?>{
@@ -251,10 +253,60 @@ class AppDatabase {
     );
   }
 
+  /// Bảng trạng thái đồng bộ Firestore (schema v2).
+  ///
+  /// `firebase_sync_records` lưu bản chụp gốc (base) của lần đồng bộ gần nhất
+  /// cho từng bản ghi để hợp nhất ba chiều; `firebase_sync_history` lưu các
+  /// phiên bản cũ để người dùng khôi phục.
+  static Future<void> createFirebaseSyncTables(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS firebase_sync_records (
+        record_id TEXT PRIMARY KEY,
+        record_type TEXT NOT NULL,
+        entity_id TEXT NOT NULL,
+        revision INTEGER NOT NULL,
+        device_id TEXT NOT NULL,
+        schema_version INTEGER NOT NULL,
+        crypto_version TEXT NOT NULL,
+        deleted_at INTEGER,
+        updated_at INTEGER NOT NULL,
+        base_json TEXT NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS firebase_sync_history (
+        id TEXT PRIMARY KEY,
+        record_id TEXT NOT NULL,
+        record_type TEXT NOT NULL,
+        entity_id TEXT NOT NULL,
+        revision INTEGER NOT NULL,
+        device_id TEXT NOT NULL,
+        source TEXT NOT NULL,
+        fields_json TEXT NOT NULL,
+        saved_at INTEGER NOT NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_firebase_sync_history_record '
+      'ON firebase_sync_history(record_id, saved_at)',
+    );
+  }
+
   static Future<void> migrateTo(Database db, int version) async {
     switch (version) {
       case 1:
         await createSchema(db, 1);
+        break;
+      case 2:
+        await createFirebaseSyncTables(db);
+        await db.insert(
+          'schema_migrations',
+          <String, Object?>{
+            'version': 2,
+            'applied_at': DateTime.now().millisecondsSinceEpoch,
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
         break;
       default:
         // Các migration tương lai được thêm vào đây, mỗi phiên bản một nhánh.

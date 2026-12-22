@@ -1,0 +1,440 @@
+import 'dart:convert';
+
+import 'package:sqflite/sqflite.dart';
+
+import '../../../core/database/app_database.dart';
+import '../domain/firebase_sync_models.dart';
+import '../domain/firebase_sync_remote.dart';
+
+/// Đọc/ghi dữ liệu ứng dụng và trạng thái đồng bộ Firebase trong SQLite.
+class FirebaseSyncLocalStore {
+  FirebaseSyncLocalStore(this._database, this._settings);
+
+  static const String _conflictEntityType = 'firebase_record';
+  static const int historyLimitPerRecord = 20;
+
+  final AppDatabase _database;
+  final SyncSettingsStore _settings;
+  int _sequence = 0;
+
+  String _nextId(String prefix) {
+    _sequence += 1;
+    return '${prefix}_${DateTime.now().microsecondsSinceEpoch}_$_sequence';
+  }
+
+  /// Dựng bản ghi plaintext hiện tại của toàn bộ dữ liệu cá nhân.
+  Future<Map<String, SyncPlainRecord>> readLocalRecords() async {
+    final db = await _database.database;
+    final records = <String, SyncPlainRecord>{};
+
+    for (final table in const <String>['calendar_events', 'personal_events']) {
+      final rows = await db.query(table);
+      final source = table == 'personal_events' ? 'personal' : 'calendar';
+      for (final row in rows) {
+        final id = row['id']! as String;
+        final recordId = SyncRecordTypes.recordIdFor(SyncRecordTypes.event, id);
+        records[recordId] = SyncPlainRecord(
+          recordId: recordId,
+          recordType: SyncRecordTypes.event,
+          entityId: id,
+          fields: <String, Object?>{...row, 'source': source},
+        );
+      }
+    }
+
+    final notes = await db.query('notes');
+    for (final row in notes) {
+      final id = row['id']! as String;
+      final recordId = SyncRecordTypes.recordIdFor(SyncRecordTypes.note, id);
+      records[recordId] = SyncPlainRecord(
+        recordId: recordId,
+        recordType: SyncRecordTypes.note,
+        entityId: id,
+        fields: Map<String, Object?>.from(row),
+      );
+    }
+
+    final favorites = await db.query('prayer_favorites');
+    for (final row in favorites) {
+      final articleId = row['article_id']! as String;
+      final recordId =
+          SyncRecordTypes.recordIdFor(SyncRecordTypes.favorite, articleId);
+      records[recordId] = SyncPlainRecord(
+        recordId: recordId,
+        recordType: SyncRecordTypes.favorite,
+        entityId: articleId,
+        fields: <String, Object?>{
+          'article_id': articleId,
+          'created_at': row['created_at'],
+          'deleted_at': null,
+        },
+      );
+    }
+
+    final history = await db.query('prayer_history');
+    for (final row in history) {
+      final articleId = row['article_id']! as String;
+      final recordId =
+          SyncRecordTypes.recordIdFor(SyncRecordTypes.history, articleId);
+      records[recordId] = SyncPlainRecord(
+        recordId: recordId,
+        recordType: SyncRecordTypes.history,
+        entityId: articleId,
+        fields: <String, Object?>{
+          'article_id': articleId,
+          'last_read_at': row['last_read_at'],
+          'read_count': row['read_count'],
+          'deleted_at': null,
+        },
+      );
+    }
+
+    records[SyncRecordTypes.settingsRecordId] = SyncPlainRecord(
+      recordId: SyncRecordTypes.settingsRecordId,
+      recordType: SyncRecordTypes.settings,
+      entityId: SyncRecordTypes.settingsEntityId,
+      fields: await _settings.readSettings(),
+    );
+
+    return records;
+  }
+
+  /// Ghi bản ghi đã hợp nhất vào bảng dữ liệu ứng dụng.
+  Future<void> applyFields(
+    SyncPlainRecord record,
+    Map<String, Object?> fields,
+  ) async {
+    final db = await _database.database;
+    switch (record.recordType) {
+      case SyncRecordTypes.event:
+        final source = fields['source'] == 'personal' ? 'personal' : 'calendar';
+        final target =
+            source == 'personal' ? 'personal_events' : 'calendar_events';
+        final other =
+            source == 'personal' ? 'calendar_events' : 'personal_events';
+        final row = Map<String, Object?>.from(fields)..remove('source');
+        await db.transaction((txn) async {
+          await txn.insert(
+            target,
+            row,
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
+          await txn.delete(
+            other,
+            where: 'id = ?',
+            whereArgs: <Object?>[record.entityId],
+          );
+        });
+        break;
+      case SyncRecordTypes.note:
+        await db.insert(
+          'notes',
+          Map<String, Object?>.from(fields),
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+        break;
+      case SyncRecordTypes.favorite:
+        if (fields['deleted_at'] != null) {
+          await db.delete(
+            'prayer_favorites',
+            where: 'article_id = ?',
+            whereArgs: <Object?>[record.entityId],
+          );
+        } else {
+          await db.insert(
+            'prayer_favorites',
+            <String, Object?>{
+              'article_id': record.entityId,
+              'created_at': fields['created_at'] ?? 0,
+            },
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
+        }
+        break;
+      case SyncRecordTypes.history:
+        if (fields['deleted_at'] != null) {
+          await db.delete(
+            'prayer_history',
+            where: 'article_id = ?',
+            whereArgs: <Object?>[record.entityId],
+          );
+        } else {
+          await db.insert(
+            'prayer_history',
+            <String, Object?>{
+              'article_id': record.entityId,
+              'last_read_at': fields['last_read_at'] ?? 0,
+              'read_count': fields['read_count'] ?? 1,
+            },
+            conflictAlgorithm: ConflictAlgorithm.replace,
+          );
+        }
+        break;
+      case SyncRecordTypes.settings:
+        await _settings.writeSettings(fields);
+        break;
+      default:
+        break;
+    }
+  }
+
+  Future<Map<String, FirebaseSyncRow>> readSyncRows() async {
+    final db = await _database.database;
+    final rows = await db.query('firebase_sync_records');
+    final result = <String, FirebaseSyncRow>{};
+    for (final row in rows) {
+      final parsed = FirebaseSyncRow.fromDbMap(row);
+      result[parsed.recordId] = parsed;
+    }
+    return result;
+  }
+
+  Future<void> writeSyncRow(FirebaseSyncRow row) async {
+    final db = await _database.database;
+    await db.insert(
+      'firebase_sync_records',
+      row.toDbMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<void> deleteSyncRow(String recordId) async {
+    final db = await _database.database;
+    await db.delete(
+      'firebase_sync_records',
+      where: 'record_id = ?',
+      whereArgs: <Object?>[recordId],
+    );
+  }
+
+  Future<void> clearSyncRows() async {
+    final db = await _database.database;
+    await db.delete('firebase_sync_records');
+  }
+
+  Future<SyncHistoryEntry> addHistory({
+    required String recordId,
+    required String recordType,
+    required String entityId,
+    required int revision,
+    required String deviceId,
+    required String source,
+    required Map<String, Object?> fields,
+    required int savedAt,
+  }) async {
+    final db = await _database.database;
+    final entry = SyncHistoryEntry(
+      id: _nextId('hist'),
+      recordId: recordId,
+      recordType: recordType,
+      entityId: entityId,
+      revision: revision,
+      deviceId: deviceId,
+      source: source,
+      fields: fields,
+      savedAt: savedAt,
+    );
+    await db.insert(
+      'firebase_sync_history',
+      entry.toDbMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+    await _pruneHistory(db, recordId);
+    return entry;
+  }
+
+  Future<void> _pruneHistory(Database db, String recordId) async {
+    final rows = await db.query(
+      'firebase_sync_history',
+      columns: <String>['id'],
+      where: 'record_id = ?',
+      whereArgs: <Object?>[recordId],
+      orderBy: 'saved_at DESC, id DESC',
+      limit: 200,
+    );
+    if (rows.length <= historyLimitPerRecord) return;
+    final stale = rows
+        .skip(historyLimitPerRecord)
+        .map((row) => row['id'] as String)
+        .toList(growable: false);
+    for (final id in stale) {
+      await db.delete(
+        'firebase_sync_history',
+        where: 'id = ?',
+        whereArgs: <Object?>[id],
+      );
+    }
+  }
+
+  Future<List<SyncHistoryEntry>> historyFor(String recordId) async {
+    final db = await _database.database;
+    final rows = await db.query(
+      'firebase_sync_history',
+      where: 'record_id = ?',
+      whereArgs: <Object?>[recordId],
+      orderBy: 'saved_at DESC, id DESC',
+      limit: historyLimitPerRecord,
+    );
+    return rows.map(SyncHistoryEntry.fromDbMap).toList(growable: false);
+  }
+
+  Future<List<SyncHistoryEntry>> recentHistory({int limit = 40}) async {
+    final db = await _database.database;
+    final rows = await db.query(
+      'firebase_sync_history',
+      orderBy: 'saved_at DESC, id DESC',
+      limit: limit,
+    );
+    return rows.map(SyncHistoryEntry.fromDbMap).toList(growable: false);
+  }
+
+  Future<SyncHistoryEntry?> historyEntry(String id) async {
+    final db = await _database.database;
+    final rows = await db.query(
+      'firebase_sync_history',
+      where: 'id = ?',
+      whereArgs: <Object?>[id],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return SyncHistoryEntry.fromDbMap(rows.first);
+  }
+
+  Future<void> recordConflict({
+    required String recordId,
+    required Map<String, Object?> localFields,
+    required int localRevision,
+    required Map<String, Object?> remoteFields,
+    required int remoteRevision,
+    required String remoteDeviceId,
+    required List<String> conflictingFields,
+    required String resolution,
+    required int createdAt,
+  }) async {
+    final db = await _database.database;
+    await db.insert(
+      'conflict_records',
+      <String, Object?>{
+        'id': _nextId('firebase_conflict'),
+        'entity_type': _conflictEntityType,
+        'entity_id': recordId,
+        'local_json': jsonEncode(<String, Object?>{
+          'fields': localFields,
+          'revision': localRevision,
+          'conflictingFields': conflictingFields,
+        }),
+        'remote_json': jsonEncode(<String, Object?>{
+          'fields': remoteFields,
+          'revision': remoteRevision,
+          'deviceId': remoteDeviceId,
+        }),
+        'resolution': resolution,
+        'created_at': createdAt,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<List<SyncConflictEntry>> conflicts({int limit = 40}) async {
+    final db = await _database.database;
+    final rows = await db.query(
+      'conflict_records',
+      where: 'entity_type = ?',
+      whereArgs: <Object?>[_conflictEntityType],
+      orderBy: 'created_at DESC, id DESC',
+      limit: limit,
+    );
+    final entries = <SyncConflictEntry>[];
+    for (final row in rows) {
+      final entry = _parseConflict(row);
+      if (entry != null) entries.add(entry);
+    }
+    return entries;
+  }
+
+  Future<int> countConflicts() async {
+    final db = await _database.database;
+    final rows = await db.rawQuery(
+      'SELECT COUNT(*) AS total FROM conflict_records WHERE entity_type = ?',
+      <Object?>[_conflictEntityType],
+    );
+    final total = rows.isEmpty ? null : rows.first['total'];
+    return total is num ? total.toInt() : 0;
+  }
+
+  SyncConflictEntry? _parseConflict(Map<String, Object?> row) {
+    final localRaw = _decodeJsonObject(row['local_json']);
+    final remoteRaw = _decodeJsonObject(row['remote_json']);
+    if (localRaw == null || remoteRaw == null) return null;
+    final localFields = localRaw['fields'];
+    final remoteFields = remoteRaw['fields'];
+    if (localFields is! Map<Object?, Object?> ||
+        remoteFields is! Map<Object?, Object?>) {
+      return null;
+    }
+    return SyncConflictEntry(
+      id: row['id']! as String,
+      recordId: (row['entity_id'] ?? '') as String,
+      localFields: localFields.map((key, value) => MapEntry(key.toString(), value)),
+      localRevision: ((localRaw['revision'] as num?) ?? 0).toInt(),
+      remoteFields: remoteFields.map((key, value) => MapEntry(key.toString(), value)),
+      remoteRevision: ((remoteRaw['revision'] as num?) ?? 0).toInt(),
+      remoteDeviceId: (remoteRaw['deviceId'] ?? '') as String,
+      conflictingFields: (localRaw['conflictingFields'] is List
+              ? (localRaw['conflictingFields']! as List)
+                  .map((value) => value.toString())
+                  .toList(growable: false)
+              : const <String>[]),
+      resolution: (row['resolution'] ?? '') as String,
+      createdAt: ((row['created_at'] as num?) ?? 0).toInt(),
+    );
+  }
+
+  Map<String, Object?>? _decodeJsonObject(Object? raw) {
+    if (raw is! String || raw.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<Object?, Object?>) {
+        return decoded.map((key, value) => MapEntry(key.toString(), value));
+      }
+    } catch (_) {
+      // Bỏ qua bản ghi xung đột hỏng.
+    }
+    return null;
+  }
+
+  Future<String?> readMeta(String key) async {
+    final db = await _database.database;
+    final rows = await db.query(
+      'sync_metadata',
+      columns: <String>['value'],
+      where: 'key = ?',
+      whereArgs: <Object?>[key],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return rows.first['value'] as String?;
+  }
+
+  Future<void> writeMeta(String key, String value) async {
+    final db = await _database.database;
+    await db.insert(
+      'sync_metadata',
+      <String, Object?>{
+        'key': key,
+        'value': value,
+        'updated_at': DateTime.now().millisecondsSinceEpoch,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<void> deleteMeta(String key) async {
+    final db = await _database.database;
+    await db.delete(
+      'sync_metadata',
+      where: 'key = ?',
+      whereArgs: <Object?>[key],
+    );
+  }
+}

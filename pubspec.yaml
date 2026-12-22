@@ -26,6 +26,10 @@ dependencies:
   timezone: ^0.9.4
   geolocator: ^13.0.2
   flutter_tts: ^4.2.0
+  firebase_core: ^4.15.2
+  firebase_auth: ^6.7.1
+  cloud_firestore: ^6.10.2
+  google_sign_in: ^6.3.0
 
 dev_dependencies:
   flutter_test:

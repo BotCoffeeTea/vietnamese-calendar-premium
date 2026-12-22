@@ -295,6 +295,34 @@ class SyncService {
     return true;
   }
 
+  /// Tương thích Cloudflare cũ: tải và giải mã ảnh chụp vault hiện có mà
+  /// không ghi đè dữ liệu trên máy. Trả null nếu máy chủ chưa có vault.
+  Future<Map<String, Object?>?> fetchLegacyPayload() async {
+    final url = await _requireServerUrl();
+    final token = await _requireToken();
+    final identity = await _loadIdentity();
+    final response = await _post(
+      url,
+      '/sync/pull',
+      token: token,
+      body: <String, Object?>{'vaultId': identity.vaultId},
+    );
+    if (response['exists'] != true) return null;
+    final nonce = base64.decode(response['nonce']! as String);
+    final ciphertext = base64.decode(response['ciphertext']! as String);
+    final mac = base64.decode(response['mac']! as String);
+    final vaultKey = SecretKey(base64.decode(identity.vaultKeyBase64));
+    final clear = await AesGcm.with256bits().decrypt(
+      SecretBox(ciphertext, nonce: nonce, mac: Mac(mac)),
+      secretKey: vaultKey,
+    );
+    final decoded = jsonDecode(utf8.decode(clear));
+    if (decoded is! Map<Object?, Object?>) {
+      throw const SyncException('Dữ liệu đồng bộ không hợp lệ.');
+    }
+    return decoded.map((key, value) => MapEntry(key.toString(), value));
+  }
+
   Future<SyncLinkCode> createLinkCode() async {
     await ensureRegistered();
     final current = await status();

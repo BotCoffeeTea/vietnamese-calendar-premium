@@ -1,0 +1,12 @@
+{
+  "_comment": "Mẫu cấu hình client Firebase. Sao chép thành firebase_config.json (đã gitignore) và điền giá trị từ Firebase Console → Project settings. Đây là cấu hình client, không phải khóa bí mật; không đưa khóa Admin SDK hay mật khẩu dịch vụ vào đây.",
+  "FIREBASE_PROJECT_ID": "",
+  "FIREBASE_API_KEY": "",
+  "FIREBASE_APP_ID": "",
+  "FIREBASE_IOS_APP_ID": "",
+  "FIREBASE_MESSAGING_SENDER_ID": "",
+  "FIREBASE_AUTH_DOMAIN": "",
+  "FIREBASE_STORAGE_BUCKET": "",
+  "GOOGLE_SERVER_CLIENT_ID": "",
+  "GOOGLE_IOS_CLIENT_ID": ""
+}

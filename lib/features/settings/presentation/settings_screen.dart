@@ -10,6 +10,7 @@ import '../../weather/presentation/location_search_screen.dart';
 import '../domain/app_settings.dart';
 import 'backup_screen.dart';
 import 'settings_controller.dart';
+import '../../firebase_sync/presentation/firebase_sync_screen.dart';
 import '../../sync/presentation/sync_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -228,20 +229,40 @@ class SettingsScreen extends ConsumerWidget {
               const SizedBox(height: 10),
               SurfaceCard(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                child: ListTile(
-                  leading: const Icon(Icons.devices_outlined),
-                  title: const Text('Đồng bộ E2EE'),
-                  subtitle: const Text(
-                    'Mã liên kết thiết bị, khóa khôi phục và khóa mã hóa đầu cuối',
-                  ),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () {
-                    Navigator.of(context).push<void>(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const SyncScreen(),
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.cloud_outlined),
+                      title: const Text('Đồng bộ Firebase (Google)'),
+                      subtitle: const Text(
+                        'Đăng nhập Google tùy chọn, Firestore mã hóa đầu cuối',
                       ),
-                    );
-                  },
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () {
+                        Navigator.of(context).push<void>(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const FirebaseSyncScreen(),
+                          ),
+                        );
+                      },
+                    ),
+                    const Divider(),
+                    ListTile(
+                      leading: const Icon(Icons.devices_outlined),
+                      title: const Text('Đồng bộ E2EE'),
+                      subtitle: const Text(
+                        'Máy chủ Cloudflare cũ: mã liên kết thiết bị và khóa khôi phục',
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () {
+                        Navigator.of(context).push<void>(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const SyncScreen(),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 22),

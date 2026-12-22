@@ -6,6 +6,7 @@ Script idempotent: chạy lại nhiều lần không nhân đôi permission/rece
 
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 
@@ -286,12 +287,55 @@ def patch_ios_app_delegate() -> None:
     write(app_delegate, content)
 
 
+def patch_ios_google_sign_in() -> None:
+    """Thêm GIDClientID và URL scheme đảo của OAuth client iOS nếu có biến môi trường.
+
+    Chỉ chạy khi GOOGLE_IOS_CLIENT_ID được đặt lúc build; thông tin này là cấu
+    hình client công khai, không phải khóa bí mật.
+    """
+    plist = ROOT / "ios/Runner/Info.plist"
+    if not plist.exists():
+        return
+    client_id = os.environ.get("GOOGLE_IOS_CLIENT_ID", "").strip()
+    reversed_id = os.environ.get("GOOGLE_IOS_REVERSED_CLIENT_ID", "").strip()
+    if not client_id:
+        return
+    content = read(plist)
+    if "GIDClientID" not in content:
+        content = content.replace(
+            "</dict>",
+            "    <key>GIDClientID</key>\n"
+            f"    <string>{client_id}</string>\n"
+            "</dict>",
+            1,
+        )
+    if reversed_id and "CFBundleURLSchemes" not in content:
+        content = content.replace(
+            "</dict>",
+            "    <key>CFBundleURLTypes</key>\n"
+            "    <array>\n"
+            "        <dict>\n"
+            "            <key>CFBundleTypeRole</key>\n"
+            "            <string>Editor</string>\n"
+            "            <key>CFBundleURLSchemes</key>\n"
+            "            <array>\n"
+            f"                <string>{reversed_id}</string>\n"
+            "            </array>\n"
+            "        </dict>\n"
+            "    </array>\n"
+            "</dict>",
+            1,
+        )
+    write(plist, content)
+
+
 def main() -> None:
     patch_android_manifest()
     patch_android_gradle()
     patch_kotlin_version()
     patch_ios_info_plist()
     patch_ios_app_delegate()
+    patch_ios_google_sign_in()
     print("Đã vá cấu hình Android/iOS.")
 
 

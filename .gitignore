@@ -25,6 +25,7 @@ build/
 key.properties
 GoogleService-Info.plist
 google-services.json
+firebase_config.json
 .env
 .env.*
 !.env.example
