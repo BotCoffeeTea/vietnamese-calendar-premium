@@ -4,9 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers.dart';
 import '../../../core/widgets/surface_card.dart';
 import '../../events/domain/event_recurrence.dart';
+import '../domain/calendar_event_filter.dart';
 import '../domain/holidays.dart';
 import '../domain/solar_date.dart';
 import '../domain/vietnam_calendar_engine.dart';
+import 'calendar_event_filter_controller.dart';
 import 'day_detail_screen.dart';
 
 class WeekView extends ConsumerWidget {
@@ -18,6 +20,9 @@ class WeekView extends ConsumerWidget {
     final scheme = theme.colorScheme;
     final selected = ref.watch(selectedDateProvider);
     final eventsAsync = ref.watch(eventsProvider);
+    final filter =
+        ref.watch(calendarEventFilterProvider).valueOrNull ??
+        CalendarEventFilter.none;
     final today = SolarDate.fromDateTime(DateTime.now());
     final days = VietnamCalendarEngine.weekContaining(selected);
     final first = days.first;
@@ -36,6 +41,7 @@ class WeekView extends ConsumerWidget {
 
     final eventCount = <String, int>{};
     for (final event in eventsAsync.valueOrNull ?? const []) {
+      if (!filter.matches(event)) continue;
       final occurrences = EventRecurrence.occurrencesBetween(
         event,
         first,

@@ -5,6 +5,7 @@ import '../../../core/providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/surface_card.dart';
 import '../domain/almanac.dart';
+import '../domain/calendar_event_filter.dart';
 import '../domain/holidays.dart';
 import '../domain/lich_phap_catalog.dart';
 import '../domain/lich_phap_engine.dart';
@@ -13,6 +14,7 @@ import '../domain/solar_date.dart';
 import '../domain/vietnam_calendar_engine.dart';
 import '../../events/domain/event_models.dart';
 import '../../events/domain/event_occurrence.dart';
+import 'calendar_event_filter_controller.dart';
 import 'xuat_hanh_card.dart';
 
 class DayDetailContent extends ConsumerWidget {
@@ -37,6 +39,9 @@ class DayDetailContent extends ConsumerWidget {
     final nextTerm = VietnamCalendarEngine.nextSolarTerm(date);
     final holidays = VietnamHolidays.holidaysOn(date);
     final occurrences = ref.watch(occurrencesOnDateProvider(date));
+    final filter =
+        ref.watch(calendarEventFilterProvider).valueOrNull ??
+        CalendarEventFilter.none;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -232,11 +237,14 @@ class DayDetailContent extends ConsumerWidget {
                   style: theme.textTheme.bodySmall,
                 ),
                 data: (items) {
-                  if (items.isEmpty) {
+                  final visible = filter.filterOccurrences(items);
+                  if (visible.isEmpty) {
                     return Padding(
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       child: Text(
-                        'Chưa có sự kiện nào trong ngày này.',
+                        filter.isActive
+                            ? 'Không có sự kiện nào trong ngày khớp bộ lọc.'
+                            : 'Chưa có sự kiện nào trong ngày này.',
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: scheme.onSurfaceVariant,
                         ),
@@ -245,7 +253,7 @@ class DayDetailContent extends ConsumerWidget {
                   }
                   return Column(
                     children: [
-                      for (final occurrence in items)
+                      for (final occurrence in visible)
                         _EventRow(
                           occurrence: occurrence,
                           onTap: onEditEvent == null

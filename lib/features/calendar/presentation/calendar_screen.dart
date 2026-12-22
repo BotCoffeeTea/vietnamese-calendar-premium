@@ -4,14 +4,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers.dart';
 import '../../../core/widgets/surface_card.dart';
 import '../../events/domain/event_models.dart';
+import '../../events/domain/event_occurrence.dart';
 import '../../events/presentation/event_editor_screen.dart';
 import '../../settings/domain/app_settings.dart';
 import '../../settings/presentation/settings_controller.dart';
 import '../../weather/presentation/weather_screen.dart';
+import '../domain/calendar_event_filter.dart';
 import '../domain/calendar_view_mode.dart';
 import '../domain/holidays.dart';
 import '../domain/solar_date.dart';
 import '../domain/vietnam_calendar_engine.dart';
+import 'calendar_event_filter_bar.dart';
+import 'calendar_event_filter_controller.dart';
 import 'day_detail_content.dart';
 import 'day_detail_screen.dart';
 import 'month_view.dart';
@@ -27,6 +31,17 @@ class CalendarScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final selected = ref.watch(selectedDateProvider);
     final viewMode = ref.watch(calendarViewModeProvider);
+    final filter =
+        ref.watch(calendarEventFilterProvider).valueOrNull ??
+        CalendarEventFilter.none;
+    final events = ref.watch(eventsProvider).valueOrNull ?? const <AppEvent>[];
+    final range = _visibleRange(selected, viewMode);
+    final matchingCount = countFilteredOccurrences(
+      events: events,
+      filter: filter,
+      start: range.start,
+      end: range.end,
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -62,6 +77,8 @@ class CalendarScreen extends ConsumerWidget {
             const _WeatherStrip(),
             const SizedBox(height: 12),
             const _ViewModeSelector(),
+            const SizedBox(height: 12),
+            CalendarEventFilterBar(matchingCount: matchingCount),
             const SizedBox(height: 14),
             if (viewMode == CalendarViewMode.day)
               DayDetailContent(
@@ -114,6 +131,39 @@ class CalendarScreen extends ConsumerWidget {
       ref.invalidate(occurrencesOnDateProvider);
     }
   }
+
+  _CalendarRange _visibleRange(SolarDate selected, CalendarViewMode mode) {
+    switch (mode) {
+      case CalendarViewMode.day:
+        return _CalendarRange(selected, selected);
+      case CalendarViewMode.week:
+        final days = VietnamCalendarEngine.weekContaining(selected);
+        return _CalendarRange(days.first, days.last);
+      case CalendarViewMode.month:
+        final firstDay = SolarDate(
+          year: selected.year,
+          month: selected.month,
+          day: 1,
+        );
+        final dayCount = SolarDate.daysInMonth(selected.year, selected.month);
+        final leading = firstDay.weekday - 1;
+        final totalCells = ((leading + dayCount + 6) ~/ 7) * 7;
+        final firstCell = firstDay.addDays(-leading);
+        return _CalendarRange(firstCell, firstCell.addDays(totalCells - 1));
+      case CalendarViewMode.year:
+        return _CalendarRange(
+          SolarDate(year: selected.year, month: 1, day: 1),
+          SolarDate(year: selected.year, month: 12, day: 31),
+        );
+    }
+  }
+}
+
+class _CalendarRange {
+  const _CalendarRange(this.start, this.end);
+
+  final SolarDate start;
+  final SolarDate end;
 }
 
 class _ViewModeSelector extends ConsumerWidget {
@@ -301,7 +351,12 @@ class _SelectedDaySummary extends ConsumerWidget {
     final almanac = VietnamCalendarEngine.almanacFor(date);
     final holidays = VietnamHolidays.holidaysOn(date);
     final occurrences = ref.watch(occurrencesOnDateProvider(date));
-    final eventCount = occurrences.valueOrNull?.length ?? 0;
+    final filter =
+        ref.watch(calendarEventFilterProvider).valueOrNull ??
+        CalendarEventFilter.none;
+    final eventCount = filter
+        .filterOccurrences(occurrences.valueOrNull ?? const <EventOccurrence>[])
+        .length;
 
     return SurfaceCard(
       onTap: () {
@@ -402,6 +457,9 @@ class _UpcomingPreview extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final upcoming = ref.watch(upcomingEventsProvider);
+    final filter =
+        ref.watch(calendarEventFilterProvider).valueOrNull ??
+        CalendarEventFilter.none;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -435,7 +493,8 @@ class _UpcomingPreview extends ConsumerWidget {
             ),
           ),
           data: (items) {
-            if (items.isEmpty) {
+            final visible = filter.filterOccurrences(items);
+            if (visible.isEmpty) {
               return SurfaceCard(
                 child: Row(
                   children: [
@@ -446,8 +505,10 @@ class _UpcomingPreview extends ConsumerWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        'Chưa có sự kiện sắp tới. Thêm sinh nhật hoặc ngày giỗ '
-                        'để không bỏ lỡ ngày quan trọng.',
+                        filter.isActive
+                            ? 'Không có sự kiện sắp tới khớp bộ lọc.'
+                            : 'Chưa có sự kiện sắp tới. Thêm sinh nhật hoặc '
+                                  'ngày giỗ để không bỏ lỡ ngày quan trọng.',
                         style: theme.textTheme.bodyMedium,
                       ),
                     ),
@@ -455,7 +516,7 @@ class _UpcomingPreview extends ConsumerWidget {
                 ),
               );
             }
-            final preview = items.take(3).toList(growable: false);
+            final preview = visible.take(3).toList(growable: false);
             return Column(
               children: [
                 for (final occurrence in preview) ...[

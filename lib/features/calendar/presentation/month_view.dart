@@ -4,9 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers.dart';
 import '../../../core/widgets/surface_card.dart';
 import '../../events/domain/event_recurrence.dart';
+import '../domain/calendar_event_filter.dart';
 import '../domain/holidays.dart';
 import '../domain/solar_date.dart';
 import '../domain/vietnam_calendar_engine.dart';
+import 'calendar_event_filter_controller.dart';
 import 'day_detail_screen.dart';
 
 class MonthView extends ConsumerWidget {
@@ -18,6 +20,9 @@ class MonthView extends ConsumerWidget {
     final scheme = theme.colorScheme;
     final selected = ref.watch(selectedDateProvider);
     final eventsAsync = ref.watch(eventsProvider);
+    final filter =
+        ref.watch(calendarEventFilterProvider).valueOrNull ??
+        CalendarEventFilter.none;
     final today = SolarDate.fromDateTime(DateTime.now());
     final year = selected.year;
     final month = selected.month;
@@ -43,6 +48,7 @@ class MonthView extends ConsumerWidget {
     final eventDates = <String>{};
     final events = eventsAsync.valueOrNull ?? const [];
     for (final event in events) {
+      if (!filter.matches(event)) continue;
       final occurrences = EventRecurrence.occurrencesBetween(
         event,
         firstCell,
