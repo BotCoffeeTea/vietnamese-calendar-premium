@@ -38,10 +38,21 @@ jobs:
           names = {}
           failed = []
           errors = {}
+          details = []
+          keywords = (
+              "overflowed",
+              "RenderFlex",
+              "error-causing widget",
+              "overflowing",
+              "Expected:",
+              "Actual:",
+          )
           for line in Path("/tmp/a11y.json").read_text(errors="ignore").splitlines():
               try:
                   event = json.loads(line)
               except Exception:
+                  if any(word in line for word in keywords):
+                      details.append(line)
                   continue
               if not isinstance(event, dict):
                   continue
@@ -51,14 +62,24 @@ jobs:
                   names[test.get("id")] = test.get("name", "")
               elif kind == "error":
                   tid = event.get("testID")
-                  errors.setdefault(tid, []).append(str(event.get("error", "")))
+                  message = str(event.get("error", ""))
+                  errors.setdefault(tid, []).append(message)
+                  if any(word in message for word in keywords):
+                      details.append(message)
+              elif kind == "print":
+                  message = str(event.get("message", ""))
+                  if any(word in message for word in keywords):
+                      details.append(message)
               elif kind == "testDone":
                   if event.get("result") != "success" and not event.get("hidden"):
                       failed.append(event.get("testID"))
           print("A11Y FAILURES: " + str(len(failed)))
           for tid in failed:
               print("--- " + str(names.get(tid)))
-              for err in errors.get(tid, [])[:4]:
-                  print(err[:1200])
+              for err in errors.get(tid, [])[:2]:
+                  print(err[:800])
+          print("OVERFLOW DETAILS:")
+          for detail in details[:40]:
+              print(detail[:1600])
           PY
           exit $status
