@@ -8,6 +8,7 @@ import 'package:vietnamese_calendar_premium/features/calendar/domain/solar_date.
 import 'package:vietnamese_calendar_premium/features/events/data/event_repository.dart';
 import 'package:vietnamese_calendar_premium/features/events/domain/event_models.dart';
 import 'package:vietnamese_calendar_premium/features/notes/data/notes_repository.dart';
+import 'package:vietnamese_calendar_premium/features/notes/domain/note_item.dart';
 import 'package:vietnamese_calendar_premium/features/settings/data/backup_service.dart';
 
 void main() {
@@ -105,5 +106,63 @@ void main() {
     expect(parsed.payload['events'], isA<List>());
     expect(parsed.payload['notes'], isA<List>());
     await env.db.close();
+  });
+
+  test('khôi phục sao lưu mã hóa trên DB trống như thiết bị mới', () async {
+    final source = await setup();
+    final now = DateTime.now();
+    final event = AppEvent(
+      id: 'restore-empty-db-event',
+      title: 'Giỗ ông nội',
+      kind: EventKind.deathAnniversary,
+      calendarType: CalendarType.lunar,
+      lunarDay: 15,
+      lunarMonth: 1,
+      lunarYear: 2024,
+      repeatYearly: true,
+      category: EventCategory.memorial,
+      createdAt: now,
+      updatedAt: now,
+      source: EventSource.personal,
+    );
+    await source.events.save(event);
+    final sourceNotes = NotesRepository(source.db);
+    await sourceNotes.save(
+      NoteItem(
+        id: 'restore-empty-db-note',
+        title: 'Ghi chú trước khi đổi máy',
+        content: 'Nội dung cần khôi phục',
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+
+    final raw = await source.backup.exportEncryptedJson(
+      passphrase: 'matkhau123',
+    );
+    await source.db.close();
+
+    final fresh = await setup();
+    final freshNotes = NotesRepository(fresh.db);
+    expect(await fresh.events.getAll(), isEmpty);
+    expect(await freshNotes.getAll(), isEmpty);
+
+    final parsed = await fresh.backup.parseBackup(
+      raw,
+      passphrase: 'matkhau123',
+    );
+    expect(parsed.encrypted, isFalse);
+    await fresh.backup.restorePayload(parsed.payload);
+
+    final restoredEvents = await fresh.events.getAll();
+    expect(restoredEvents, hasLength(1));
+    expect(restoredEvents.first.id, 'restore-empty-db-event');
+    expect(restoredEvents.first.title, 'Giỗ ông nội');
+    expect(restoredEvents.first.source, EventSource.personal);
+    final restoredNotes = await freshNotes.getAll();
+    expect(restoredNotes, hasLength(1));
+    expect(restoredNotes.first.title, 'Ghi chú trước khi đổi máy');
+    expect(restoredNotes.first.content, 'Nội dung cần khôi phục');
+    await fresh.db.close();
   });
 }
