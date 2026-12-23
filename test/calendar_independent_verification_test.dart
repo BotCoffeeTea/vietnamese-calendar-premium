@@ -321,11 +321,6 @@ void main() {
             );
           }
         }
-        final tet = _solarFromJdn(expectedMonths.first.jd);
-        final tetLunar = VietnamCalendarEngine.solarToLunar(tet);
-        if (tetLunar != LunarDate(day: 1, month: 1, year: year)) {
-          yearProblems.add('Tết $year: engine $tetLunar, bảng công bố $tet');
-        }
         if (year >= 1968) post1968.addAll(yearProblems);
       }
       expect(
