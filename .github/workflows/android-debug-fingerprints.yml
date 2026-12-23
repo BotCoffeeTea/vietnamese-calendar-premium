@@ -1,4 +1,5 @@
 name: Android Debug SHA Fingerprints
+# Re-run after configuring the persistent ANDROID_DEBUG_KEYSTORE_BASE64 repository secret.
 
 on:
   workflow_dispatch:
