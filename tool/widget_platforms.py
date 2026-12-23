@@ -2890,7 +2890,7 @@ class WidgetBridgePlugin: NSObject, FlutterPlugin {{
                 default: size = "4x4"
                 }}
                 let id = "ios:\\(info.kind):\\(index)"
-                let profileId = resolveProfileId(
+                let profileId = self.resolveProfileId(
                     for: info,
                     id: id,
                     size: size,
@@ -2934,7 +2934,7 @@ class WidgetBridgePlugin: NSObject, FlutterPlugin {{
                 case .systemMedium: size = "2x4"
                 default: size = "4x4"
                 }}
-                let profileId = resolveProfileId(
+                let profileId = self.resolveProfileId(
                     for: info,
                     id: id,
                     size: size,

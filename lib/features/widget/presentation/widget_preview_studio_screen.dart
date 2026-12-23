@@ -47,7 +47,8 @@ class _WidgetPreviewStudioScreenState
         final storedConfig = instanceConfigs[instance.id];
         profiles.putIfAbsent(
           profileId,
-          () => storedConfig?.copyWith(profileId: profileId) ??
+          () =>
+              storedConfig?.copyWith(profileId: profileId) ??
               WidgetConfig.defaultsFor(instance.size).copyWith(
                 profileId: profileId,
               ),
