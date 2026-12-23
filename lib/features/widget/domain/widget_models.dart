@@ -207,8 +207,9 @@ class WidgetConfig {
       showSolarTerm: showSolarTerm ?? this.showSolarTerm,
       showPhongThuy: showPhongThuy ?? this.showPhongThuy,
       use24Hour: use24Hour ?? this.use24Hour,
-      eventLimit:
-          (eventLimit ?? this.eventLimit).clamp(minEventLimit, maxEventLimit).toInt(),
+      eventLimit: (eventLimit ?? this.eventLimit)
+          .clamp(minEventLimit, maxEventLimit)
+          .toInt(),
       hideEventTitles: hideEventTitles ?? this.hideEventTitles,
     );
   }
@@ -253,8 +254,7 @@ class WidgetConfig {
       showEventDots: (json['showEventDots'] as bool?) ?? defaults.showEventDots,
       showCanChi: (json['showCanChi'] as bool?) ?? defaults.showCanChi,
       showSolarTerm: (json['showSolarTerm'] as bool?) ?? defaults.showSolarTerm,
-      showPhongThuy:
-          (json['showPhongThuy'] as bool?) ?? defaults.showPhongThuy,
+      showPhongThuy: (json['showPhongThuy'] as bool?) ?? defaults.showPhongThuy,
       use24Hour: (json['use24Hour'] as bool?) ?? defaults.use24Hour,
       eventLimit: ((json['eventLimit'] as num?)?.toInt() ?? defaults.eventLimit)
           .clamp(minEventLimit, maxEventLimit)

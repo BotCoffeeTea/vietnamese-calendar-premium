@@ -282,11 +282,9 @@ class _MediumPreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final WidgetEventEntry? event =
         payload.events.isEmpty ? null : payload.events.first;
-    final WidgetEventEntry? shownEvent =
-        config.showEvents ? event : null;
-    final remaining = shownEvent == null
-        ? 0
-        : (payload.eventTotalCount - 1).clamp(0, 9999);
+    final WidgetEventEntry? shownEvent = config.showEvents ? event : null;
+    final remaining =
+        shownEvent == null ? 0 : (payload.eventTotalCount - 1).clamp(0, 9999);
     return Padding(
       padding: const EdgeInsets.all(14),
       child: Column(
@@ -323,8 +321,7 @@ class _MediumPreview extends StatelessWidget {
                   ],
                 ),
               ),
-              if (payload.isSample)
-                _SampleBadge(palette: palette),
+              if (payload.isSample) _SampleBadge(palette: palette),
             ],
           ),
           const SizedBox(height: 4),
@@ -670,8 +667,7 @@ class _HeaderRow extends StatelessWidget {
               height: 1,
             ),
           ),
-        if (config.showClock && dateParts.isNotEmpty)
-          const SizedBox(width: 8),
+        if (config.showClock && dateParts.isNotEmpty) const SizedBox(width: 8),
         Expanded(
           child: Text(
             dateParts.join(' • '),

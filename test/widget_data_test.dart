@@ -46,8 +46,7 @@ class _FakeWidgetBridge implements WidgetBridge {
   Map<String, WidgetConfig>? profiles;
   WidgetPayload? payload;
   int updateRequests = 0;
-  final Map<String, WidgetConfig> instanceConfigs =
-      <String, WidgetConfig>{};
+  final Map<String, WidgetConfig> instanceConfigs = <String, WidgetConfig>{};
 
   @override
   Future<void> writeProfiles(Map<String, WidgetConfig> profiles) async {
@@ -249,7 +248,8 @@ void main() {
       expect(reloadedLarge.colorTheme, WidgetColorTheme.jade);
     });
 
-    test('update manager ghi payload, hồ sơ và yêu cầu native làm mới', () async {
+    test('update manager ghi payload, hồ sơ và yêu cầu native làm mới',
+        () async {
       final store = WidgetConfigStore();
       final bridge = _FakeWidgetBridge();
       final manager = WidgetUpdateManager(
@@ -303,7 +303,8 @@ void main() {
       final preview = WidgetDeepLink.parse('/widget/preview');
       expect(preview?.kind, WidgetDeepLinkKind.preview);
 
-      expect(WidgetDeepLink.parse('https://example.com/day/2025-03-10'), isNull);
+      expect(
+          WidgetDeepLink.parse('https://example.com/day/2025-03-10'), isNull);
       expect(WidgetDeepLink.parse('lichviet://widget/day/2025-02-30'), isNull);
       expect(WidgetDeepLink.parse('lichviet://widget/day/1799-01-01'), isNull);
     });

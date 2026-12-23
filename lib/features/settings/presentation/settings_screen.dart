@@ -131,7 +131,8 @@ class SettingsScreen extends ConsumerWidget {
               const SizedBox(height: 22),
               const SectionTitle(
                 title: 'Widget màn hình chính',
-                subtitle: 'Xem trước, tùy chỉnh và quản lý bốn kích thước widget',
+                subtitle:
+                    'Xem trước, tùy chỉnh và quản lý bốn kích thước widget',
               ),
               const SizedBox(height: 10),
               SurfaceCard(

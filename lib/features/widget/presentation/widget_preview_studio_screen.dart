@@ -39,8 +39,7 @@ class _WidgetPreviewStudioScreenState
     try {
       final store = ref.read(widgetConfigStoreProvider);
       final profiles = await store.loadAll();
-      final instances =
-          await ref.read(widgetBridgeProvider).getInstances();
+      final instances = await ref.read(widgetBridgeProvider).getInstances();
       final instanceConfigs =
           await ref.read(widgetBridgeProvider).getInstanceConfigs();
       for (final instance in instances) {
@@ -90,8 +89,7 @@ class _WidgetPreviewStudioScreenState
     setState(() {
       _profiles = <String, WidgetConfig>{
         ..._profiles,
-        profileId:
-            _profiles[profileId] ?? WidgetConfig.defaultsFor(size),
+        profileId: _profiles[profileId] ?? WidgetConfig.defaultsFor(size),
       };
       _selectedProfileId = profileId;
     });
@@ -102,8 +100,7 @@ class _WidgetPreviewStudioScreenState
     setState(() {
       _profiles = <String, WidgetConfig>{
         ..._profiles,
-        profileId:
-            _profiles[profileId] ??
+        profileId: _profiles[profileId] ??
             WidgetConfig.defaultsFor(instance.size).copyWith(
               profileId: profileId,
             ),
@@ -259,8 +256,7 @@ class _WidgetPreviewStudioScreenState
                             'Chỉ dùng trong Preview Studio và được ghi rõ là dữ liệu mẫu',
                           ),
                           value: _sample,
-                          onChanged: (value) =>
-                              setState(() => _sample = value),
+                          onChanged: (value) => setState(() => _sample = value),
                         ),
                         if (_sample)
                           Container(
@@ -452,8 +448,7 @@ class _WidgetPreviewStudioScreenState
                           config,
                           'Lịch tháng',
                           config.showMonthCalendar,
-                          (value) =>
-                              config.copyWith(showMonthCalendar: value),
+                          (value) => config.copyWith(showMonthCalendar: value),
                         ),
                         const Divider(height: 1),
                         _toggle(

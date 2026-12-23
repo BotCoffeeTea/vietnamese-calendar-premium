@@ -61,18 +61,15 @@ class WidgetDataProvider {
     }
 
     final termOnDate = VietnamCalendarEngine.solarTermOnDate(date);
-    final nextTerm = termOnDate == null
-        ? VietnamCalendarEngine.nextSolarTerm(date)
-        : null;
+    final nextTerm =
+        termOnDate == null ? VietnamCalendarEngine.nextSolarTerm(date) : null;
 
-    final goodStars = lichPhap?.catHits
-            .map((entry) => entry.name)
-            .toList(growable: false) ??
-        const <String>[];
-    final badStars = lichPhap?.hungHits
-            .map((entry) => entry.name)
-            .toList(growable: false) ??
-        const <String>[];
+    final goodStars =
+        lichPhap?.catHits.map((entry) => entry.name).toList(growable: false) ??
+            const <String>[];
+    final badStars =
+        lichPhap?.hungHits.map((entry) => entry.name).toList(growable: false) ??
+            const <String>[];
 
     return WidgetPayload(
       generatedAt: current.toIso8601String(),
@@ -199,7 +196,8 @@ class WidgetDataProvider {
     final eventCounts = <String, int>{};
     for (final event in events) {
       if (event.isDeleted) continue;
-      final occurrences = EventRecurrence.occurrencesBetween(event, first, last);
+      final occurrences =
+          EventRecurrence.occurrencesBetween(event, first, last);
       for (final occurrence in occurrences) {
         final key = occurrence.iso;
         eventCounts[key] = (eventCounts[key] ?? 0) + 1;
