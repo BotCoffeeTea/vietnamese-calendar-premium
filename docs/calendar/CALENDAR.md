@@ -62,6 +62,10 @@ lệch còn lại (kèm nguồn) ở `docs/calendar/CALENDAR_VERIFICATION.md`.
 - `monthsInLunarYear`: tháng nhuận sát tháng 11/12 (2033, 2128) bị gán nhầm
   sang năm kế tiếp (2034, 2129); đã sửa để 2033/2128 có tháng 11 nhuận và
   2034/2129 có 12 tháng; bỏ nhánh dò trong `LunarYearOverview`.
+- `lunarToSolar`/`daysInLunarMonth`: chấp nhận tên năm dương kế tiếp cho tháng
+  nhuận sát cuối năm (`LunarDate(1/11 nhuận, year: 2034/2129)`) và quy về tháng
+  nhuận 11 của năm âm 2033/2128; `solarToLunar` trả đúng năm âm 2033/2128 trong
+  toàn bộ khoảng tháng nhuận; golden test có mốc 2033/2034 và kiểm tra 2128/2129.
 - `solarToLunar`: ước lượng tháng Sóc có thể lệch một tháng ở sát điểm Sóc
   (22/3/1947, 22/2/1955, 9/4/2062…), trả ngày 0; đã sửa để lùi tới ngày đầu
   tháng không lớn hơn ngày đang xét.

@@ -278,6 +278,17 @@ class VietnamCalendarEngine {
         off += 1;
       }
     } else if (isLeap) {
+      // Tháng nhuận sát cuối năm có thể được gọi bằng năm dương kế tiếp
+      // (ví dụ LunarDate(1/11 nhuận, year: 2034) cho tháng 11 nhuận của năm
+      // âm 2033 kéo sang đầu năm dương 2034). Tháng nhuận vẫn thuộc năm âm
+      // trước; solarToLunar trả đúng năm âm đó.
+      if (lunarMonth >= 11 && isLeapMonth(lunarYear - 1, lunarMonth)) {
+        return _lunarMonthSpan(
+          lunarYear: lunarYear - 1,
+          lunarMonth: lunarMonth,
+          isLeap: true,
+        );
+      }
       throw ArgumentError('Năm $lunarYear không có tháng nhuận.');
     }
 

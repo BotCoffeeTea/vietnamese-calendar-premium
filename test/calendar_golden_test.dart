@@ -65,6 +65,77 @@ void main() {
     });
   });
 
+  test('golden tháng 11 nhuận 2033/2034 và 2128/2129 nhất quán', () {
+    const leap2033Start = SolarDate(year: 2033, month: 12, day: 22);
+    const leap2033End = SolarDate(year: 2034, month: 1, day: 19);
+    expect(
+      VietnamCalendarEngine.solarToLunar(leap2033Start),
+      const LunarDate(day: 1, month: 11, year: 2033, isLeap: true),
+    );
+    expect(
+      VietnamCalendarEngine.solarToLunar(leap2033End),
+      const LunarDate(day: 29, month: 11, year: 2033, isLeap: true),
+    );
+    expect(
+      VietnamCalendarEngine.lunarToSolar(
+        const LunarDate(day: 1, month: 11, year: 2033, isLeap: true),
+      ),
+      leap2033Start,
+    );
+    // Tên năm dương kế tiếp vẫn được chấp nhận cho tháng nhuận sát cuối năm.
+    expect(
+      VietnamCalendarEngine.lunarToSolar(
+        const LunarDate(day: 1, month: 11, year: 2034, isLeap: true),
+      ),
+      leap2033Start,
+    );
+    expect(
+      VietnamCalendarEngine.solarToLunar(
+        const SolarDate(year: 2034, month: 2, day: 19),
+      ),
+      const LunarDate(day: 1, month: 1, year: 2034),
+    );
+    expect(
+      VietnamCalendarEngine.monthsInLunarYear(2034)
+          .where((month) => month.isLeap),
+      isEmpty,
+    );
+
+    for (final canonicalYear in const <int>[2128]) {
+      final boundaryYear = canonicalYear + 1;
+      final leap = VietnamCalendarEngine.monthsInLunarYear(canonicalYear)
+          .singleWhere((month) => month.isLeap);
+      expect(leap.month, 11);
+      final start = VietnamCalendarEngine.lunarToSolar(leap);
+      final days = VietnamCalendarEngine.daysInLunarMonth(leap);
+      final end = start.addDays(days - 1);
+      expect(
+        VietnamCalendarEngine.solarToLunar(start),
+        LunarDate(day: 1, month: 11, year: canonicalYear, isLeap: true),
+      );
+      expect(
+        VietnamCalendarEngine.solarToLunar(end),
+        LunarDate(day: days, month: 11, year: canonicalYear, isLeap: true),
+      );
+      expect(
+        VietnamCalendarEngine.lunarToSolar(
+          LunarDate(
+            day: 1,
+            month: 11,
+            year: boundaryYear,
+            isLeap: true,
+          ),
+        ),
+        start,
+      );
+      expect(
+        VietnamCalendarEngine.monthsInLunarYear(boundaryYear)
+            .where((month) => month.isLeap),
+        isEmpty,
+      );
+    }
+  });
+
   test('mốc 1967–1968: quy tắc múi giờ và khác biệt nguồn Tết Mậu Thân', () {
     expect(VietnamCalendarEngine.timeZoneOffsetForYear(1967), 8.0);
     expect(VietnamCalendarEngine.timeZoneOffsetForYear(1968), 7.0);

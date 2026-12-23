@@ -856,20 +856,97 @@ void main() {
     });
 
     test('tháng nhuận sát tháng 11: 2033/2034 và 2128/2129', () {
-      for (final year in const <int>[2033, 2128]) {
-        final months = VietnamCalendarEngine.monthsInLunarYear(year);
+      for (final canonicalYear in const <int>[2033, 2128]) {
+        final boundaryYear = canonicalYear + 1;
+        final refMonths = _decodeYear(canonicalYear);
+        final refIndex = refMonths.indexWhere(
+          (month) => month.isLeap && month.month == 11,
+        );
+        expect(refIndex, isNonNegative, reason: 'bảng công bố $canonicalYear');
+        final refLeap = refMonths[refIndex];
+        final refStart = _solarFromJdn(refLeap.jd);
+        final refEnd = _solarFromJdn(refLeap.jd + refLeap.days - 1);
+        final months = VietnamCalendarEngine.monthsInLunarYear(canonicalYear);
         final leap = months.where((month) => month.isLeap).toList();
-        expect(leap.length, 1, reason: 'năm $year');
-        expect(leap.single.month, 11, reason: 'năm $year');
-        expect(VietnamCalendarEngine.isLeapMonth(year, 11), isTrue);
+        expect(leap.length, 1, reason: 'năm $canonicalYear');
+        expect(leap.single.month, 11, reason: 'năm $canonicalYear');
+        expect(VietnamCalendarEngine.isLeapMonth(canonicalYear, 11), isTrue);
         final start = VietnamCalendarEngine.lunarToSolar(leap.single);
-        expect(start,
-            _solarFromJdn(_decodeYear(year)[months.indexOf(leap.single)].jd));
-      }
-      for (final year in const <int>[2034, 2129]) {
-        final months = VietnamCalendarEngine.monthsInLunarYear(year);
-        expect(months.where((month) => month.isLeap), isEmpty, reason: '$year');
-        expect(VietnamCalendarEngine.isLeapMonth(year, 11), isFalse);
+        expect(start, refStart);
+        expect(
+          VietnamCalendarEngine.daysInLunarMonth(leap.single),
+          refLeap.days,
+        );
+        expect(
+          VietnamCalendarEngine.solarToLunar(start),
+          LunarDate(
+            day: 1,
+            month: 11,
+            year: canonicalYear,
+            isLeap: true,
+          ),
+        );
+        expect(
+          VietnamCalendarEngine.solarToLunar(refEnd),
+          LunarDate(
+            day: refLeap.days,
+            month: 11,
+            year: canonicalYear,
+            isLeap: true,
+          ),
+        );
+        if (canonicalYear == 2033) {
+          // Nguồn công bố: tháng 11 nhuận 22/12/2033 – 19/01/2034.
+          expect(start, const SolarDate(year: 2033, month: 12, day: 22));
+          expect(refEnd, const SolarDate(year: 2034, month: 1, day: 19));
+          expect(
+            VietnamCalendarEngine.solarToLunar(
+              const SolarDate(year: 2034, month: 2, day: 19),
+            ),
+            const LunarDate(day: 1, month: 1, year: 2034),
+          );
+        }
+        // Chấp nhận tên năm dương kế tiếp cho tháng nhuận sát cuối năm;
+        // tháng nhuận vẫn thuộc năm âm trước và khớp solarToLunar.
+        final boundaryLunar = LunarDate(
+          day: 1,
+          month: 11,
+          year: boundaryYear,
+          isLeap: true,
+        );
+        expect(VietnamCalendarEngine.lunarToSolar(boundaryLunar), start);
+        expect(
+          VietnamCalendarEngine.daysInLunarMonth(boundaryLunar),
+          refLeap.days,
+        );
+        for (var day = 1; day <= refLeap.days; day++) {
+          final solar = VietnamCalendarEngine.lunarToSolar(
+            LunarDate(
+              day: day,
+              month: 11,
+              year: canonicalYear,
+              isLeap: true,
+            ),
+          );
+          expect(
+            VietnamCalendarEngine.solarToLunar(solar),
+            LunarDate(
+              day: day,
+              month: 11,
+              year: canonicalYear,
+              isLeap: true,
+            ),
+          );
+        }
+        final boundaryMonths = VietnamCalendarEngine.monthsInLunarYear(
+          boundaryYear,
+        );
+        expect(
+          boundaryMonths.where((month) => month.isLeap),
+          isEmpty,
+          reason: '$boundaryYear',
+        );
+        expect(VietnamCalendarEngine.isLeapMonth(boundaryYear, 11), isFalse);
       }
     });
 

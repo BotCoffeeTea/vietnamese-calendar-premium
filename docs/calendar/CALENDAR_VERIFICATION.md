@@ -47,8 +47,11 @@ Test `test/calendar_independent_verification_test.dart` kiểm tra:
   (29/1/1968) theo bảng công bố Bắc/UTC+7; mốc 1968 có khác biệt nguồn 29/1,
   30/1, 31/1 như ghi trong golden test.
 - Năm 2033/2034 và 2128/2129 (tháng nhuận sát tháng 11): 2033 và 2128 có
-  tháng 11 nhuận, 2034 và 2129 không có tháng nhuận; `lunarToSolar`,
-  `isLeapMonth`, `daysInLunarMonth` và `monthsInLunarYear` nhất quán.
+  tháng 11 nhuận (2033: 22/12/2033 – 19/01/2034), 2034 và 2129 không có tháng
+  nhuận; `lunarToSolar`, `solarToLunar`, `monthsInLunarYear`, `isLeapMonth` và
+  `daysInLunarMonth` nhất quán; `lunarToSolar(LunarDate(1/11 nhuận, year: 2034))`
+  và `year: 2129` được chấp nhận, quy về tháng nhuận 11 của năm âm 2033/2128, khớp
+  `solarToLunar` (trả năm âm 2033/2128).
 - Đối chiếu chéo các mốc công bố agereckoner (1925, 1968, 1969, 1985, 2007,
   2020, 2023, 2024, 2025, 2030, 2033, 2034, 2053).
 
@@ -63,7 +66,10 @@ Test `test/calendar_independent_verification_test.dart` kiểm tra:
    tháng nhuận 11/12 thuộc về cuối năm âm lịch trước, không thuộc năm sau;
    `LunarYearOverview` bỏ nhánh dò; golden test 1800–2199 không còn khác biệt
    tháng nhuận nội bộ. Sau khi sửa: 2033 và 2128 có tháng 11 nhuận; 2034 và
-   2129 có 12 tháng. Các tháng nhuận khác (2020 tháng 4, 2023 tháng 2, 2025
+   2129 có 12 tháng. `lunarToSolar` và `daysInLunarMonth` chấp nhận tên năm
+   dương kế tiếp (`LunarDate(1/11 nhuận, year: 2034/2129)`) và quy về tháng
+   nhuận 11 của năm âm 2033/2128; `solarToLunar` trả đúng năm âm 2033/2128 trong
+   toàn bộ khoảng tháng nhuận. Các tháng nhuận khác (2020 tháng 4, 2023 tháng 2, 2025
    tháng 6, 2090 tháng 8 nhuận…) không đổi.
 2. **`solarToLunar` trả ngày 0 ở một số ngày sát điểm Sóc** — ngày 22/3/1947,
    22/2/1955 và 9/4/2062 (và các ngày tương tự) trước đây bị tính thành
