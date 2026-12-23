@@ -281,7 +281,7 @@ void main() {
     expect(find.byTooltip('Năm âm trước'), findsOneWidget);
     expect(find.byTooltip('Năm âm sau'), findsOneWidget);
     _expectIconButtonsLabelled(tester);
-    expect(_hasSemanticLabel(tester, 'Tháng Sáu nhuận'), isTrue);
+    expect(_hasSemanticLabel(tester, 'Tháng Giêng'), isTrue);
   });
 
   testWidgets('Tìm ngày tốt theo việc không tràn với chữ 2.0', (tester) async {

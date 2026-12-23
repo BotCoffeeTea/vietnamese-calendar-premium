@@ -63,6 +63,9 @@ jobs:
           compact = []
           for tid in failed:
               print("--- " + str(names.get(tid)))
+              for err in errors.get(tid, [])[:2]:
+                  first = err.splitlines()[0] if err.splitlines() else err
+                  print("ERR: " + first[:500])
               sources = list(prints.get(tid, [])) + list(errors.get(tid, []))
               for message in sources:
                   for raw in message.splitlines():

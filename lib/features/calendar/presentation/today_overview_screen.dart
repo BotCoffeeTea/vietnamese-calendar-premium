@@ -342,14 +342,15 @@ class _TodayHeroCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Expanded(
-                child: Text(
-                  VietnamCalendarEngine.weekdayLabel(date.weekday),
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: onHero.withValues(alpha: 0.9),
-                  ),
+              Text(
+                VietnamCalendarEngine.weekdayLabel(date.weekday),
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: onHero.withValues(alpha: 0.9),
                 ),
               ),
               _HeroPill(label: 'Năm ${almanac.yearCanChi.name}'),
@@ -359,13 +360,19 @@ class _TodayHeroCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(
-                '${date.day}',
-                style: theme.textTheme.displaySmall?.copyWith(
-                  color: onHero,
-                  fontSize: 64,
-                  height: 0.95,
-                  fontWeight: FontWeight.w800,
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.bottomLeft,
+                  child: Text(
+                    '${date.day}',
+                    style: theme.textTheme.displaySmall?.copyWith(
+                      color: onHero,
+                      fontSize: 64,
+                      height: 0.95,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(width: 14),
