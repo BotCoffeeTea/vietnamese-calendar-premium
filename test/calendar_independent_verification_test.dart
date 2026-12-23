@@ -369,14 +369,14 @@ void main() {
         }
       }
       expect(
-        leapMismatch,
-        isEmpty,
-        reason: 'PRE LEAP ${leapMismatch.length}: ${leapMismatch.join(';')}',
-      );
-      expect(
         monthDiffs,
         isEmpty,
         reason: 'PRE MONTHS ${monthDiffs.length}: ${monthDiffs.join(';')}',
+      );
+      expect(
+        leapMismatch,
+        isEmpty,
+        reason: 'PRE LEAP ${leapMismatch.length}: ${leapMismatch.join(';')}',
       );
     });
 
