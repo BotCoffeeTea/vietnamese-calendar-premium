@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vietnamese_calendar_premium/features/calendar/domain/almanac.dart';
 import 'package:vietnamese_calendar_premium/features/calendar/domain/can_chi.dart';
+import 'package:vietnamese_calendar_premium/features/calendar/domain/lich_phap_verification.dart';
 import 'package:vietnamese_calendar_premium/features/calendar/domain/solar_date.dart';
 import 'package:vietnamese_calendar_premium/features/calendar/domain/vietnam_calendar_engine.dart';
 import 'package:vietnamese_calendar_premium/features/calendar/domain/xuat_hanh.dart';
@@ -60,6 +61,25 @@ void main() {
     expect(catalog.licenseStatus, isNotEmpty);
     expect(catalog.variantNotes, isNotEmpty);
     expect(catalog.confidence, 'needs_verification');
+    for (final source in catalog.sources) {
+      expect(source.id, isNotEmpty);
+      expect(source.title.trim(), isNotEmpty, reason: source.id);
+      expect(source.kind.trim(), isNotEmpty, reason: source.id);
+      expect(source.note.trim(), isNotEmpty, reason: source.id);
+      if (source.id == 'wikipedia_nhi_thap_bat_tu') {
+        expect(source.url, startsWith('https://vi.wikipedia.org/'));
+        expect(
+          source.verificationStatus,
+          LichPhapVerificationStatus.reference,
+        );
+      } else {
+        expect(
+          source.verificationStatus,
+          LichPhapVerificationStatus.unverified,
+        );
+        expect(source.url, isNull, reason: source.id);
+      }
+    }
   });
 
   test(

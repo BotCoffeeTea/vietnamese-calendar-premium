@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart' show rootBundle;
 
+import 'lich_phap_verification.dart';
+
 /// Một nguồn văn bản của kho xuất hành.
 class XuatHanhSource {
   const XuatHanhSource({
@@ -9,12 +11,22 @@ class XuatHanhSource {
     required this.title,
     required this.kind,
     required this.note,
+    this.author,
+    this.year,
+    this.page,
+    this.url,
+    this.verificationStatus = LichPhapVerificationStatus.unverified,
   });
 
   final String id;
   final String title;
   final String kind;
   final String note;
+  final String? author;
+  final String? year;
+  final String? page;
+  final String? url;
+  final LichPhapVerificationStatus verificationStatus;
 }
 
 /// Mô tả một trong bốn hệ thống xuất hành.
@@ -205,6 +217,13 @@ class XuatHanhCatalog {
             title: _str(map['title']),
             kind: _str(map['kind']),
             note: _str(map['note']),
+            author: _str(map['author']).isEmpty ? null : _str(map['author']),
+            year: _str(map['year']).isEmpty ? null : _str(map['year']),
+            page: _str(map['page']).isEmpty ? null : _str(map['page']),
+            url: _str(map['url']).isEmpty ? null : _str(map['url']),
+            verificationStatus: LichPhapVerificationStatus.fromConfidence(
+              _str(map['verificationStatus']),
+            ),
           ),
         )
         .toList(growable: false);

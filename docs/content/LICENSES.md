@@ -16,6 +16,17 @@
   đổi hiệu lực MIT của mã nguồn. Khi phát hành thương mại ứng dụng, cần rà
   soát/xin phép quyền nội dung riêng.
 
+## Nội dung lịch pháp
+
+- Dữ liệu trong `assets/data/lich_phap/` (Trực, 28 Tú, sao tốt/xấu, thần ngày,
+  giờ xuất hành, hướng Tài/Hỷ Thần) là nội dung biên soạn mới từ tên gọi và quy
+  tắc truyền thống, chưa đối chiếu bản in; `license` là
+  `tu_bien_soan_chua_doi_chieu` và trạng thái nguồn là `unverified` (riêng nguồn
+  URL Wikipedia cho 28 Tú là `reference`).
+- Nội dung lịch pháp tách khỏi giấy phép MIT mã nguồn giống nội dung văn khấn;
+  MIT ở tệp `LICENSE` không tự động cấp phép lại nội dung lịch pháp; xem
+  `docs/calendar/LICH_PHAP.md`.
+
 ## Trạng thái hiện tại
 
 - 100 bài văn khấn trong ứng dụng là nội dung truyền thống được **biên tập

@@ -1,31 +1,63 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-22",
+  "updatedAt": "2026-12-23",
+  "verificationStatus": "unverified",
   "sources": [
     {
       "id": "ngoc_hap",
       "title": "Ngọc Hạp Thông Thư",
       "kind": "traditional_text",
-      "note": "Tên tài liệu lịch pháp truyền thống được người dùng nêu trong đặc tả; bản này ghi nhận tên và quy tắc phổ biến, chưa đối chiếu bản in cụ thể."
+      "author": "",
+      "year": "",
+      "page": "",
+      "url": "",
+      "verificationStatus": "unverified",
+      "note": "Tên tài liệu lịch pháp truyền thống được người dùng nêu trong đặc tả; bản này ghi nhận tên và quy tắc phổ biến, chưa đối chiếu bản in cụ thể và chưa xác định tác giả/năm xuất bản/trang hoặc URL bản in."
     },
     {
       "id": "hiep_ky",
       "title": "Hiệp Kỷ Biện Phương Thư",
       "kind": "traditional_text",
-      "note": "Tên tài liệu lịch pháp truyền thống; chưa đối chiếu bản in hay bản dịch cụ thể trong bản này."
+      "author": "",
+      "year": "",
+      "page": "",
+      "url": "",
+      "verificationStatus": "unverified",
+      "note": "Tên tài liệu lịch pháp truyền thống; chưa đối chiếu bản in hay bản dịch cụ thể và chưa xác định tác giả/năm xuất bản/trang hoặc URL bản in."
     },
     {
       "id": "ly_thuan_phong",
       "title": "Lý Thuần Phong – hệ giờ xuất hành sáu trạng thái (truyền thống)",
       "kind": "traditional_rule",
-      "note": "Tên hệ thống giờ xuất hành sáu trạng thái được dùng phổ biến trong lịch truyền thống; bản này ghi nhận tên sáu trạng thái và ý nghĩa tham khảo, chưa xác minh thuật toán/mốc khởi đầu và chưa đối chiếu bản in cụ thể."
+      "author": "",
+      "year": "",
+      "page": "",
+      "url": "",
+      "verificationStatus": "unverified",
+      "note": "Tên hệ thống giờ xuất hành sáu trạng thái được dùng phổ biến trong lịch truyền thống; bản này ghi nhận tên sáu trạng thái và ý nghĩa tham khảo, chưa xác minh thuật toán/mốc khởi đầu, chưa đối chiếu bản in cụ thể và chưa xác định tác giả/năm xuất bản/trang hoặc URL bản in."
     },
     {
       "id": "lich_phap_vn",
       "title": "Quy tắc lịch pháp Việt Nam (truyền thống)",
       "kind": "traditional_rule",
-      "note": "Tháng lệnh theo tiết khí, 12 thần ngày hoàng đạo/hắc đạo, Nguyệt Phá, Tuế Phá, Tam Sát, Thiên Mã, giờ hoàng đạo/hắc đạo và hướng Tài Thần/Hỷ Thần: quy tắc phổ biến trong lịch vạn niên Việt Nam; chưa đối chiếu bản in cụ thể."
+      "author": "",
+      "year": "",
+      "page": "",
+      "url": "",
+      "verificationStatus": "unverified",
+      "note": "Tháng lệnh theo tiết khí, 12 thần ngày hoàng đạo/hắc đạo, Nguyệt Phá, Tuế Phá, Tam Sát, Thiên Mã, giờ hoàng đạo/hắc đạo và hướng Tài Thần/Hỷ Thần: quy tắc phổ biến trong lịch vạn niên Việt Nam; chưa đối chiếu bản in cụ thể và chưa xác định tác giả/năm xuất bản/trang hoặc URL."
+    },
+    {
+      "id": "wikipedia_nhi_thap_bat_tu",
+      "title": "Wikipedia tiếng Việt – Nhị thập bát tú",
+      "kind": "reference_url",
+      "author": "Cộng đồng Wikipedia tiếng Việt",
+      "year": "",
+      "page": "",
+      "url": "https://vi.wikipedia.org/wiki/Nh%E1%BB%8B_th%E1%BA%ADp_b%C3%A1t_t%C3%BA",
+      "verificationStatus": "reference",
+      "note": "Trang bách khoa mở chỉ dùng để đối chiếu tên gọi, thứ tự, phương vị và Tứ tượng của 28 Tú; không phải nguồn cho ý nghĩa cát hung hay thuật toán lịch pháp; chưa đối chiếu bản in."
     }
   ],
-  "licenseStatus": "Tự biên soạn từ tên gọi và quy tắc truyền thống, chưa đối chiếu bản in; xem docs/calendar/LICH_PHAP.md."
+  "licenseStatus": "Tự biên soạn từ tên gọi và quy tắc truyền thống, chưa đối chiếu bản in; giấy phép nội dung tách khỏi giấy phép MIT mã nguồn; xem docs/calendar/LICH_PHAP.md và docs/content/LICENSES.md."
 }

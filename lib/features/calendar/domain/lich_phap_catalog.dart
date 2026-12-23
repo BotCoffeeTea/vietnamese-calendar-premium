@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart' show rootBundle;
 
+import 'lich_phap_verification.dart';
+
 /// Một nguồn tham khảo của kho lịch pháp.
 class LichPhapSource {
   const LichPhapSource({
@@ -9,12 +11,31 @@ class LichPhapSource {
     required this.title,
     required this.kind,
     required this.note,
+    this.author,
+    this.year,
+    this.page,
+    this.url,
+    this.verificationStatus = LichPhapVerificationStatus.unverified,
   });
 
   final String id;
   final String title;
   final String kind;
   final String note;
+
+  /// Tác giả của sách/nguồn nếu đã xác minh được; không tự điền.
+  final String? author;
+
+  /// Năm xuất bản nếu đã xác minh được; không tự điền.
+  final String? year;
+
+  /// Trang trích dẫn nếu đã xác minh được; không tự điền.
+  final String? page;
+
+  /// URL nguồn công khai nếu có.
+  final String? url;
+
+  final LichPhapVerificationStatus verificationStatus;
 }
 
 /// Một bản ghi lịch pháp có cấu trúc (Trực, Tú, sao tốt/xấu, thần ngày).
@@ -67,6 +88,11 @@ class LichPhapEntry {
   final String version;
 
   bool get hasImplementedFormula => formula != null;
+
+  LichPhapVerificationStatus get verificationStatus =>
+      LichPhapVerificationStatus.fromConfidence(confidence);
+
+  String get verificationLabel => verificationStatus.label;
 
   String get label => hanViet.isEmpty ? name : '$name ($hanViet)';
 }
@@ -134,21 +160,43 @@ class LichPhapCatalog {
             title: _str(map['title']),
             kind: _str(map['kind']),
             note: _str(map['note']),
+            author: _str(map['author']).isEmpty ? null : _str(map['author']),
+            year: _str(map['year']).isEmpty ? null : _str(map['year']),
+            page: _str(map['page']).isEmpty ? null : _str(map['page']),
+            url: _str(map['url']).isEmpty ? null : _str(map['url']),
+            verificationStatus: LichPhapVerificationStatus.fromConfidence(
+              _str(map['verificationStatus']),
+            ),
           ),
         )
         .toList(growable: false);
 
-    final thanNgay = _entries(_asList(saoMap['thanNgay']))
-      ..sort((a, b) => (a.order ?? 0).compareTo(b.order ?? 0));
+    final calculationMethods = _stringMap(saoMap['calculationMethods']);
+    final thanNgay = _entries(
+      _asList(saoMap['thanNgay']),
+      calculationMethods: calculationMethods,
+    )..sort((a, b) => (a.order ?? 0).compareTo(b.order ?? 0));
 
     return LichPhapCatalog(
       sources: sources,
-      truc: _entries(_asList(trucMap['entries'])),
-      nhiThapBatTu: _entries(_asList(tuMap['entries'])),
-      catStars: _entries(_asList(saoMap['cat'])),
-      hungStars: _entries(_asList(saoMap['hung'])),
+      truc: _entries(
+        _asList(trucMap['entries']),
+        calculationMethods: calculationMethods,
+      ),
+      nhiThapBatTu: _entries(
+        _asList(tuMap['entries']),
+        calculationMethods: calculationMethods,
+      ),
+      catStars: _entries(
+        _asList(saoMap['cat']),
+        calculationMethods: calculationMethods,
+      ),
+      hungStars: _entries(
+        _asList(saoMap['hung']),
+        calculationMethods: calculationMethods,
+      ),
       thanNgay: thanNgay,
-      calculationMethods: _stringMap(saoMap['calculationMethods']),
+      calculationMethods: calculationMethods,
       trucCalculationMethod: _str(trucMap['calculationMethod']),
       trucVariantNotes: _str(trucMap['variantNotes']),
       tuCalculationMethod: _str(tuMap['calculationMethod']),
@@ -170,6 +218,8 @@ class LichPhapCatalog {
   final String trucVariantNotes;
   final String tuCalculationMethod;
   final String tuAnchorStatus;
+  String get tuAnchorLabel =>
+      tuAnchorStatus == 'verified' ? 'Đã xác minh' : 'Chưa xác minh';
   final String tuVariantNotes;
   final String saoVariantNotes;
   final String licenseStatus;
@@ -219,11 +269,38 @@ class LichPhapCatalog {
     return calculationMethods[formula] ?? '';
   }
 
-  static List<LichPhapEntry> _entries(List<Object?> raw) {
-    return raw.map(_asMap).map(_entry).toList(growable: false);
+  String sourceTitles(List<String> ids) {
+    return ids.map((id) => sourceById(id)?.title ?? id).join('; ');
   }
 
-  static LichPhapEntry _entry(Map<String, Object?> map) {
+  String sourceLine(List<String> ids) => 'Nguồn: ${sourceTitles(ids)}';
+
+  static List<LichPhapEntry> _entries(
+    List<Object?> raw, {
+    Map<String, String> calculationMethods = const <String, String>{},
+  }) {
+    return raw
+        .map(_asMap)
+        .map(
+          (map) => _entry(
+            map,
+            calculationMethods: calculationMethods,
+          ),
+        )
+        .toList(growable: false);
+  }
+
+  static LichPhapEntry _entry(
+    Map<String, Object?> map, {
+    Map<String, String> calculationMethods = const <String, String>{},
+  }) {
+    final formula = map['formula'] is String ? map['formula']! as String : null;
+    final explicitMethod = _str(map['calculationMethod']);
+    final fallbackMethod = formula == null
+        ? 'Chưa có công thức được xác minh trong bản này; chỉ ghi nhận tên, '
+            'phân loại, ý nghĩa tham khảo và nguồn.'
+        : (calculationMethods[formula] ??
+            'Công thức $formula đã triển khai; chưa đối chiếu bản in.');
     return LichPhapEntry(
       id: _str(map['id']),
       name: _str(map['name']),
@@ -234,12 +311,13 @@ class LichPhapCatalog {
       polarity: _str(map['polarity']),
       goodFor: _strings(map['goodFor']),
       avoid: _strings(map['avoid']),
-      formula: map['formula'] is String ? map['formula']! as String : null,
+      formula: formula,
       direction:
           map['direction'] is String ? map['direction']! as String : null,
       element: map['element'] is String ? map['element']! as String : null,
       order: map['order'] is num ? (map['order']! as num).toInt() : null,
-      calculationMethod: _str(map['calculationMethod']),
+      calculationMethod:
+          explicitMethod.isNotEmpty ? explicitMethod : fallbackMethod,
       sourceIds: _strings(map['sources']),
       confidence: _str(map['confidence']),
       variantNotes: _str(map['variantNotes']),

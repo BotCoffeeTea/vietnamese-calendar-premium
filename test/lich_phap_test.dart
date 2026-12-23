@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vietnamese_calendar_premium/features/calendar/domain/lich_phap_catalog.dart';
 import 'package:vietnamese_calendar_premium/features/calendar/domain/lich_phap_engine.dart';
+import 'package:vietnamese_calendar_premium/features/calendar/domain/lich_phap_verification.dart';
 import 'package:vietnamese_calendar_premium/features/calendar/domain/solar_date.dart';
 import 'package:vietnamese_calendar_premium/features/calendar/domain/vietnam_calendar_engine.dart';
 
@@ -42,6 +43,12 @@ void main() {
           );
         }
         expect(entry.confidence, isNotEmpty, reason: entry.id);
+        expect(
+          entry.calculationMethod.trim(),
+          isNotEmpty,
+          reason: '${entry.id} thiếu phương pháp tính',
+        );
+        expect(entry.verificationLabel.trim(), isNotEmpty, reason: entry.id);
         expect(entry.license, isNotEmpty, reason: entry.id);
         expect(entry.version, isNotEmpty, reason: entry.id);
         if (entry.hasImplementedFormula) {
@@ -55,8 +62,30 @@ void main() {
             isNotEmpty,
             reason: entry.id,
           );
+        } else {
+          expect(entry.formula, isNull, reason: entry.id);
         }
       }
+
+      for (final source in catalog.sources) {
+        expect(source.id, isNotEmpty);
+        expect(source.title.trim(), isNotEmpty, reason: source.id);
+        expect(source.kind.trim(), isNotEmpty, reason: source.id);
+        expect(source.note.trim(), isNotEmpty, reason: source.id);
+        if (source.url != null) {
+          expect(source.url, startsWith('https://'), reason: source.id);
+        }
+      }
+      expect(
+        catalog.sources.any((source) => source.url != null),
+        isTrue,
+      );
+      expect(catalog.truc.every((entry) => entry.hasImplementedFormula), isTrue);
+      expect(catalog.truc.first.formula, 'truc_by_tiet_khi');
+      expect(
+        LichPhapEngine.knownFormulas,
+        contains('truc_by_tiet_khi'),
+      );
 
       expect(catalog.truc.map((entry) => entry.name).toList(), <String>[
         'Kiến',
@@ -90,6 +119,25 @@ void main() {
         expect(tu[index].element, isNotNull, reason: tu[index].id);
         expect(tu[index].hasImplementedFormula, isFalse);
       }
+      expect(tu.every((entry) => entry.hasImplementedFormula), isFalse);
+      expect(
+        tu.every(
+          (entry) => entry.sourceIds.contains('wikipedia_nhi_thap_bat_tu'),
+        ),
+        isTrue,
+      );
+      expect(
+        tu.every((entry) => entry.confidence == 'needs_verification'),
+        isTrue,
+      );
+      expect(
+        tu.every((entry) => entry.meaning.contains('Wikipedia tiếng Việt')),
+        isTrue,
+      );
+      expect(
+        tu.every((entry) => entry.calculationMethod.trim().isNotEmpty),
+        isTrue,
+      );
       expect(tu.first.name, 'Giác Mộc Giao');
       expect(tu.first.hanViet, '角木蛟');
       expect(tu.first.direction, 'Đông');
@@ -344,6 +392,81 @@ void main() {
       expect(day.tuComputed, isFalse);
       expect(catalog.catStars.where((e) => e.hasImplementedFormula).length, 1);
       expect(catalog.hungStars.where((e) => e.hasImplementedFormula).length, 3);
+    },
+  );
+
+  test(
+    'nguồn, phương pháp tính và trạng thái kiểm chứng của kho lịch pháp',
+    () async {
+      final catalog = await LichPhapCatalog.load();
+      expect(
+        LichPhapVerificationStatus.fromConfidence('verified'),
+        LichPhapVerificationStatus.verified,
+      );
+      expect(
+        LichPhapVerificationStatus.fromConfidence('reference'),
+        LichPhapVerificationStatus.reference,
+      );
+      expect(
+        LichPhapVerificationStatus.fromConfidence('needs_verification'),
+        LichPhapVerificationStatus.unverified,
+      );
+      expect(
+        LichPhapVerificationStatus.fromConfidence(null),
+        LichPhapVerificationStatus.unverified,
+      );
+
+      final wikipedia = catalog.sourceById('wikipedia_nhi_thap_bat_tu')!;
+      expect(wikipedia.url, startsWith('https://vi.wikipedia.org/'));
+      expect(wikipedia.author, isNotNull);
+      expect(wikipedia.verificationStatus, LichPhapVerificationStatus.reference);
+      for (final source in catalog.sources) {
+        expect(source.title.trim(), isNotEmpty, reason: source.id);
+        expect(source.note.trim(), isNotEmpty, reason: source.id);
+        if (source.id == 'wikipedia_nhi_thap_bat_tu') continue;
+        expect(source.verificationStatus, LichPhapVerificationStatus.unverified);
+        expect(source.url, isNull, reason: source.id);
+        expect(source.author, isNull, reason: source.id);
+        expect(source.year, isNull, reason: source.id);
+        expect(source.page, isNull, reason: source.id);
+      }
+
+      final allEntries = <LichPhapEntry>[
+        ...catalog.truc,
+        ...catalog.nhiThapBatTu,
+        ...catalog.catStars,
+        ...catalog.hungStars,
+        ...catalog.thanNgay,
+      ];
+      for (final entry in allEntries) {
+        expect(
+          entry.calculationMethod.trim(),
+          isNotEmpty,
+          reason: entry.id,
+        );
+        expect(
+          entry.verificationStatus,
+          LichPhapVerificationStatus.unverified,
+          reason: entry.id,
+        );
+        expect(entry.verificationLabel, 'Chưa xác minh', reason: entry.id);
+        expect(entry.license.trim(), isNotEmpty, reason: entry.id);
+      }
+
+      final starsWithoutFormula = <LichPhapEntry>[
+        ...catalog.catStars.where((entry) => entry.formula == null),
+        ...catalog.hungStars.where((entry) => entry.formula == null),
+      ];
+      expect(starsWithoutFormula, isNotEmpty);
+      for (final entry in starsWithoutFormula) {
+        expect(entry.calculationMethod, contains('Chưa có công thức'));
+      }
+      for (final entry in catalog.catStars) {
+        expect(entry.sourceIds, contains('lich_phap_vn'), reason: entry.id);
+      }
+      for (final entry in catalog.hungStars) {
+        expect(entry.sourceIds, contains('lich_phap_vn'), reason: entry.id);
+      }
     },
   );
 }

@@ -224,6 +224,7 @@ class LichPhapEngine {
   LichPhapEngine._();
 
   static const List<String> knownFormulas = <String>[
+    'truc_by_tiet_khi',
     'day_chi_chong_month',
     'day_chi_chong_year',
     'tam_sat_by_year',

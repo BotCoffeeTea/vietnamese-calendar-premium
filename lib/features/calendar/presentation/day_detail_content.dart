@@ -576,6 +576,12 @@ class _LichPhapLayersBody extends StatelessWidget {
         if (truc != null) ...[
           const SizedBox(height: 6),
           Text(truc.meaning, style: theme.textTheme.bodySmall),
+          const SizedBox(height: 4),
+          Text(
+            '${catalog.sourceLine(truc.sourceIds)} • Trạng thái: '
+            '${truc.verificationLabel}',
+            style: noteStyle,
+          ),
           const SizedBox(height: 6),
           Text(
             'Phương pháp: ${catalog.trucCalculationMethod}',
@@ -599,6 +605,14 @@ class _LichPhapLayersBody extends StatelessWidget {
           'khác với giờ hoàng đạo của ngày.',
           style: noteStyle,
         ),
+        if (thanNgay != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            '${catalog.sourceLine(thanNgay.sourceIds)} • Trạng thái: '
+            '${thanNgay.verificationLabel}',
+            style: noteStyle,
+          ),
+        ],
         const SizedBox(height: 10),
         _InfoTile(
           label: 'Nhị Thập Bát Tú',
@@ -609,6 +623,11 @@ class _LichPhapLayersBody extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(catalog.tuCalculationMethod, style: noteStyle),
+        const SizedBox(height: 4),
+        Text(
+          'Trạng thái mốc khởi đầu: ${catalog.tuAnchorLabel}',
+          style: noteStyle,
+        ),
         const SizedBox(height: 4),
         Align(
           alignment: Alignment.centerLeft,
@@ -624,6 +643,7 @@ class _LichPhapLayersBody extends StatelessWidget {
           value: _hitNames(
             day.catHits,
             'Không có cát tinh nào trong danh mục đã xác minh công thức',
+            catalog,
           ),
           icon: Icons.star_outline_rounded,
         ),
@@ -633,6 +653,7 @@ class _LichPhapLayersBody extends StatelessWidget {
           value: _hitNames(
             day.hungHits,
             'Không có hung tinh nào trong danh mục đã xác minh công thức',
+            catalog,
           ),
           icon: Icons.warning_amber_rounded,
         ),
@@ -658,10 +679,18 @@ class _LichPhapLayersBody extends StatelessWidget {
     );
   }
 
-  String _hitNames(List<LichPhapEntry> entries, String emptyText) {
+  String _hitNames(
+    List<LichPhapEntry> entries,
+    String emptyText,
+    LichPhapCatalog catalog,
+  ) {
     if (entries.isEmpty) return emptyText;
     return entries
-        .map((entry) => '${entry.label}: ${entry.meaning}')
+        .map(
+          (entry) => '${entry.label}: ${entry.meaning}\n'
+              '${catalog.sourceLine(entry.sourceIds)} • Trạng thái: '
+              '${entry.verificationLabel}',
+        )
         .join('\n');
   }
 
@@ -681,14 +710,26 @@ class _LichPhapLayersBody extends StatelessWidget {
                   catalog.tuCalculationMethod,
                   style: theme.textTheme.bodySmall,
                 ),
+                const SizedBox(height: 4),
+                Text(
+                  'Trạng thái mốc khởi đầu: ${catalog.tuAnchorLabel}',
+                  style: theme.textTheme.bodySmall,
+                ),
                 const SizedBox(height: 8),
                 for (final entry in catalog.nhiThapBatTu)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Text(
-                      '${entry.order ?? ''}. ${entry.label} • '
-                      '${entry.direction ?? ''} • ${entry.element ?? ''}',
-                      style: theme.textTheme.bodySmall,
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${entry.order ?? ''}. ${entry.label} • '
+                          '${entry.direction ?? ''} • ${entry.element ?? ''}',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(entry.meaning, style: theme.textTheme.bodySmall),
+                      ],
                     ),
                   ),
                 const SizedBox(height: 8),
