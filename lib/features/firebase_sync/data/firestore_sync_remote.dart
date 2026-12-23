@@ -212,6 +212,7 @@ class FirestoreSyncRemote implements FirebaseSyncRemote {
     String vaultId,
     String deviceId, {
     required int lastRevision,
+    required int updatedAt,
   }) async {
     final db = await _db();
     await _vaultRef(
@@ -221,8 +222,34 @@ class FirestoreSyncRemote implements FirebaseSyncRemote {
     ).collection('syncMetadata').doc(deviceId).set(<String, Object?>{
       'lastRevision': lastRevision,
       'schemaVersion': firebaseSyncSchemaVersion,
-      'updatedAt': DateTime.now().millisecondsSinceEpoch,
+      'updatedAt': updatedAt,
     }, SetOptions(merge: true));
+  }
+
+  @override
+  Future<List<SyncDeviceSyncMetadata>> readSyncMetadata(
+    String uid,
+    String vaultId,
+  ) async {
+    final db = await _db();
+    final snapshot =
+        await _vaultRef(db, uid, vaultId).collection('syncMetadata').get();
+    final result = <SyncDeviceSyncMetadata>[];
+    for (final doc in snapshot.docs) {
+      final data = _plain(doc.data());
+      final lastRevision = data['lastRevision'];
+      final updatedAt = data['updatedAt'];
+      if (lastRevision is num && updatedAt is num) {
+        result.add(
+          SyncDeviceSyncMetadata(
+            deviceId: doc.id,
+            lastRevision: lastRevision.toInt(),
+            updatedAt: updatedAt.toInt(),
+          ),
+        );
+      }
+    }
+    return result;
   }
 
   @override

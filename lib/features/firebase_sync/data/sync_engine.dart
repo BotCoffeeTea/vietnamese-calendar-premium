@@ -29,12 +29,14 @@ class FirebaseSyncEngine {
     required SyncSettingsStore settingsStore,
     required FirebaseClientConfig config,
     Random? random,
+    DateTime Function()? clock,
   })  : _storage = storage,
         _auth = auth,
         _remote = remote,
         _config = config,
         _local = FirebaseSyncLocalStore(database, settingsStore),
-        _random = random ?? Random.secure();
+        _random = random ?? Random.secure(),
+        _clock = clock ?? DateTime.now;
 
   // Cùng khóa Secure Storage với SyncService Cloudflare để giữ nguyên vault và
   // thiết bị khi chuyển sang Firebase.
@@ -51,6 +53,7 @@ class FirebaseSyncEngine {
   static const int _linkUsedNoncesLimit = 20;
   static const int _incrementalFullSyncEvery = 10;
   static const int _incrementalCheckpointMaxAgeMs = 24 * 60 * 60 * 1000;
+  static const int _clockSkewToleranceMs = 5 * 60 * 1000;
 
   static const String _stateMetaKey = 'firebase_sync_state';
   static const String _lastSyncMetaKey = 'firebase_last_sync_at';
@@ -63,6 +66,7 @@ class FirebaseSyncEngine {
   final FirebaseClientConfig _config;
   final FirebaseSyncLocalStore _local;
   final Random _random;
+  final DateTime Function() _clock;
 
   bool _running = false;
   int _rejectionsThisRun = 0;
@@ -1466,17 +1470,38 @@ class FirebaseSyncEngine {
     final localRecords = await _local.readLocalRecords();
     final rows = await _local.readSyncRows(vaultId);
     _applyVanishedTombstones(localRecords: localRecords, rows: rows, now: now);
-    final useIncremental = checkpoint != null &&
+    final useIncrementalCandidate = checkpoint != null &&
         rows.isNotEmpty &&
+        checkpoint.recordRevisions.isNotEmpty &&
         checkpoint.syncCount < _incrementalFullSyncEvery &&
-        now - checkpoint.fullSyncAt < _incrementalCheckpointMaxAgeMs;
+        now - checkpoint.fullSyncAt < _incrementalCheckpointMaxAgeMs &&
+        now >= checkpoint.fullSyncAt - _clockSkewToleranceMs &&
+        checkpoint.updatedAt <= now + _clockSkewToleranceMs;
+    var useIncremental = useIncrementalCandidate;
+    if (useIncremental) {
+      final skewed = await _detectClockSkew(
+        account: account,
+        identity: identity,
+        checkpoint: checkpoint!,
+        now: now,
+      );
+      if (skewed) useIncremental = false;
+    }
     final List<SyncRemoteRecord> remoteRecords;
     if (useIncremental) {
-      remoteRecords = await _remote.readRecordsSince(
+      final since = await _remote.readRecordsSince(
         account.uid,
         vaultId,
         updatedAtOrAfter: checkpoint!.updatedAt,
       );
+      if (_hasFutureTimestamp(since, now)) {
+        // Có bản ghi mang updatedAt vượt xa đồng hồ máy: đọc đầy đủ để không
+        // bỏ sót bản ghi có đồng hồ chậm hơn mốc cũ.
+        useIncremental = false;
+        remoteRecords = await _remote.readRecords(account.uid, vaultId);
+      } else {
+        remoteRecords = since;
+      }
     } else {
       remoteRecords = await _remote.readRecords(account.uid, vaultId);
     }
@@ -1539,7 +1564,8 @@ class FirebaseSyncEngine {
       if (record.revision > maxRevision) maxRevision = record.revision;
       if (record.updatedAt > maxUpdatedAt) maxUpdatedAt = record.updatedAt;
     }
-    for (final row in (await _local.readSyncRows(vaultId)).values) {
+    final rowsAfterSync = await _local.readSyncRows(vaultId);
+    for (final row in rowsAfterSync.values) {
       if (row.revision > maxRevision) maxRevision = row.revision;
       if (row.updatedAt > maxUpdatedAt) maxUpdatedAt = row.updatedAt;
     }
@@ -1548,6 +1574,7 @@ class FirebaseSyncEngine {
       vaultId,
       identity.deviceId,
       lastRevision: maxRevision,
+      updatedAt: now,
     );
     await _writeSyncCheckpoint(
       vaultId,
@@ -1556,8 +1583,52 @@ class FirebaseSyncEngine {
         lastRevision: maxRevision,
         fullSyncAt: useIncremental ? (checkpoint?.fullSyncAt ?? now) : now,
         syncCount: useIncremental ? (checkpoint?.syncCount ?? 0) + 1 : 0,
+        recordRevisions: <String, int>{
+          for (final row in rowsAfterSync.values)
+            row.recordId: row.revision,
+        },
       ),
     );
+  }
+
+  /// Phát hiện lệch đồng hồ giữa thiết bị này và mốc đồng bộ trong Firestore.
+  ///
+  /// `updatedAt` của bản ghi và `syncMetadata` do thiết bị ghi nên có thể lệch;
+  /// khi lệch quá [_clockSkewToleranceMs] (hoặc không đọc được mốc thiết bị
+  /// khác) thì trả true để đọc đầy đủ bản ghi thay vì tin mốc `updatedAt`.
+  Future<bool> _detectClockSkew({
+    required FirebaseSyncAccount account,
+    required _DeviceIdentity identity,
+    required _SyncCheckpoint checkpoint,
+    required int now,
+  }) async {
+    if (checkpoint.updatedAt > now + _clockSkewToleranceMs) return true;
+    if (checkpoint.fullSyncAt > now + _clockSkewToleranceMs) return true;
+    try {
+      final metadata = await _remote.readSyncMetadata(
+        account.uid,
+        identity.vaultId,
+      );
+      for (final entry in metadata) {
+        if (entry.deviceId == identity.deviceId) continue;
+        if (entry.updatedAt <= 0) continue;
+        final diff = entry.updatedAt - now;
+        if (diff > _clockSkewToleranceMs || diff < -_clockSkewToleranceMs) {
+          return true;
+        }
+      }
+    } catch (_) {
+      // Không đọc được mốc thiết bị khác: đọc đầy đủ để an toàn.
+      return true;
+    }
+    return false;
+  }
+
+  bool _hasFutureTimestamp(List<SyncRemoteRecord> records, int now) {
+    for (final record in records) {
+      if (record.updatedAt > now + _clockSkewToleranceMs) return true;
+    }
+    return false;
   }
 
   /// Xử lý bản ghi không nằm trong kết quả đọc tăng dần (máy chủ chưa đổi).
@@ -3013,11 +3084,23 @@ class FirebaseSyncEngine {
           syncCount is! num) {
         return null;
       }
+      final recordRevisions = <String, int>{};
+      final rawRevisions = map['revisions'];
+      if (rawRevisions is Map<Object?, Object?>) {
+        for (final entry in rawRevisions.entries) {
+          final key = entry.key;
+          final value = entry.value;
+          if (key is String && value is num) {
+            recordRevisions[key] = value.toInt();
+          }
+        }
+      }
       return _SyncCheckpoint(
         updatedAt: updatedAt.toInt(),
         lastRevision: lastRevision.toInt(),
         fullSyncAt: fullSyncAt.toInt(),
         syncCount: syncCount.toInt(),
+        recordRevisions: recordRevisions,
       );
     } catch (_) {
       return null;
@@ -3035,6 +3118,7 @@ class FirebaseSyncEngine {
         'lastRevision': checkpoint.lastRevision,
         'fullSyncAt': checkpoint.fullSyncAt,
         'syncCount': checkpoint.syncCount,
+        'revisions': checkpoint.recordRevisions,
       }),
     );
   }
@@ -3398,7 +3482,7 @@ class FirebaseSyncEngine {
     }
   }
 
-  int _nowMillis() => DateTime.now().millisecondsSinceEpoch;
+  int _nowMillis() => _clock().millisecondsSinceEpoch;
 
   bool _bytesEqual(List<int> a, List<int> b) {
     if (a.length != b.length) return false;
@@ -3481,12 +3565,17 @@ class _SyncCheckpoint {
     required this.lastRevision,
     required this.fullSyncAt,
     required this.syncCount,
+    this.recordRevisions = const <String, int>{},
   });
 
   final int updatedAt;
   final int lastRevision;
   final int fullSyncAt;
   final int syncCount;
+
+  /// Revision của từng bản ghi đã biết lấy từ Firestore (hoặc bản đã đẩy lên),
+  /// dùng làm mốc revision thay vì chỉ dựa vào `updatedAt` do thiết bị ghi.
+  final Map<String, int> recordRevisions;
 }
 
 class _KnownVault {

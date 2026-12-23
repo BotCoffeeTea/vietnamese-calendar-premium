@@ -134,6 +134,8 @@ class _FakeSyncRemote implements FirebaseSyncRemote {
       <String, Map<String, SyncRemoteRecord>>{};
   final Map<String, Map<String, int>> syncMetadata =
       <String, Map<String, int>>{};
+  final Map<String, Map<String, int>> syncMetadataUpdatedAt =
+      <String, Map<String, int>>{};
   final Map<String, Map<String, SyncLinkInfo>> links =
       <String, Map<String, SyncLinkInfo>>{};
   int putCalls = 0;
@@ -213,6 +215,7 @@ class _FakeSyncRemote implements FirebaseSyncRemote {
     devices.remove(key);
     records.remove(key);
     syncMetadata.remove(key);
+    syncMetadataUpdatedAt.remove(key);
     links.remove(key);
   }
 
@@ -314,12 +317,33 @@ class _FakeSyncRemote implements FirebaseSyncRemote {
     String vaultId,
     String deviceId, {
     required int lastRevision,
+    required int updatedAt,
   }) async {
     _check();
-    syncMetadata.putIfAbsent(
-      vaultKey(uid, vaultId),
-      () => <String, int>{},
-    )[deviceId] = lastRevision;
+    final key = vaultKey(uid, vaultId);
+    syncMetadata.putIfAbsent(key, () => <String, int>{})[deviceId] =
+        lastRevision;
+    syncMetadataUpdatedAt.putIfAbsent(key, () => <String, int>{})[deviceId] =
+        updatedAt;
+  }
+
+  @override
+  Future<List<SyncDeviceSyncMetadata>> readSyncMetadata(
+    String uid,
+    String vaultId,
+  ) async {
+    _check();
+    final key = vaultKey(uid, vaultId);
+    final revisions = syncMetadata[key] ?? const <String, int>{};
+    final timestamps = syncMetadataUpdatedAt[key] ?? const <String, int>{};
+    return <SyncDeviceSyncMetadata>[
+      for (final entry in revisions.entries)
+        SyncDeviceSyncMetadata(
+          deviceId: entry.key,
+          lastRevision: entry.value,
+          updatedAt: timestamps[entry.key] ?? 0,
+        ),
+    ];
   }
 
   @override
@@ -468,6 +492,7 @@ class _FakeSyncRemote implements FirebaseSyncRemote {
     devices.removeWhere((key, _) => key.startsWith(prefix));
     records.removeWhere((key, _) => key.startsWith(prefix));
     syncMetadata.removeWhere((key, _) => key.startsWith(prefix));
+    syncMetadataUpdatedAt.removeWhere((key, _) => key.startsWith(prefix));
     links.removeWhere((key, _) => key.startsWith(prefix));
   }
 }
@@ -567,6 +592,7 @@ Future<_TestDevice> createDevice(
   _FakeSettingsStore? settings,
   _FakeAccountGateway? gateway,
   FirebaseClientConfig config = _config,
+  DateTime Function()? clock,
 }) async {
   final directory = Directory.systemTemp.createTempSync(
     'lichviet_firebase_sync_',
@@ -598,6 +624,7 @@ Future<_TestDevice> createDevice(
     settingsStore: settingsStore,
     config: config,
     random: Random(_deviceSeed * 7919),
+    clock: clock,
   );
   return _TestDevice(
     directory: directory,
@@ -3981,6 +4008,243 @@ void main() {
         expect((await a.engine.sync()).state, FirebaseSyncState.synced);
       }
       expect(remote.readRecordsCalls, greaterThan(fullReadsBefore));
+
+      await a.close();
+      await b.close();
+    },
+  );
+
+  test(
+    'mốc đồng bộ: A có đồng hồ nhanh hơn B vẫn nhận bản ghi B sửa',
+    () async {
+      final remote = _FakeSyncRemote();
+      final base = DateTime.now();
+      var timeA = base.add(const Duration(hours: 2));
+      var timeB = base;
+      final a = await createDevice(remote, uid: _uid, clock: () => timeA);
+      final b = await createDevice(remote, clock: () => timeB);
+      b.gateway.account = const FirebaseSyncAccount(
+        uid: _uid,
+        email: 'nguoi.dung@example.com',
+        displayName: 'Thiết bị B',
+      );
+      await shareVaultIdentity(a, b);
+
+      await b.events.save(buildEvent(id: 'event-b', title: 'Của B'));
+      expect((await b.engine.sync()).state, FirebaseSyncState.synced);
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      await a.events.save(buildEvent(title: 'Của A'));
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+
+      timeB = DateTime.now().add(const Duration(seconds: 5));
+      await b.events.save(buildEvent(id: 'event-b', title: 'B sửa sau'));
+      expect((await b.engine.sync()).state, FirebaseSyncState.synced);
+
+      final fullReadsBefore = remote.readRecordsCalls;
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      expect(remote.readRecordsCalls, greaterThan(fullReadsBefore));
+      final titles = (await a.events.getAll()).map((event) => event.title);
+      expect(titles, contains('B sửa sau'));
+      expect(titles, contains('Của A'));
+
+      final vaultId = (await a.storage.read(key: 'sync_vault_id'))!;
+      final db = await a.db.database;
+      final checkpointRows = await db.query(
+        'sync_metadata',
+        where: 'key = ?',
+        whereArgs: <Object?>['firebase_sync_checkpoint_$vaultId'],
+      );
+      final checkpoint = checkpointRows.single['value']! as String;
+      expect(checkpoint, contains('"revisions"'));
+      expect(
+        checkpoint,
+        contains(SyncRecordTypes.recordIdFor(SyncRecordTypes.event, 'event-b')),
+      );
+
+      await a.close();
+      await b.close();
+    },
+  );
+
+  test(
+    'mốc đồng bộ: A có đồng hồ chậm hơn B vẫn nhận bản ghi B sửa',
+    () async {
+      final remote = _FakeSyncRemote();
+      final base = DateTime.now();
+      var timeA = base.subtract(const Duration(hours: 2));
+      var timeB = base;
+      final a = await createDevice(remote, uid: _uid, clock: () => timeA);
+      final b = await createDevice(remote, clock: () => timeB);
+      b.gateway.account = const FirebaseSyncAccount(
+        uid: _uid,
+        email: 'nguoi.dung@example.com',
+        displayName: 'Thiết bị B',
+      );
+      await shareVaultIdentity(a, b);
+
+      await b.events.save(buildEvent(id: 'event-b', title: 'Của B'));
+      expect((await b.engine.sync()).state, FirebaseSyncState.synced);
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      await a.events.save(buildEvent(title: 'Của A'));
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+
+      timeB = DateTime.now().add(const Duration(seconds: 5));
+      await b.events.save(buildEvent(id: 'event-b', title: 'B sửa sau'));
+      expect((await b.engine.sync()).state, FirebaseSyncState.synced);
+
+      final fullReadsBefore = remote.readRecordsCalls;
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      expect(remote.readRecordsCalls, greaterThan(fullReadsBefore));
+      final titles = (await a.events.getAll()).map((event) => event.title);
+      expect(titles, contains('B sửa sau'));
+      expect(titles, contains('Của A'));
+
+      await a.close();
+      await b.close();
+    },
+  );
+
+  test(
+    'mốc đồng bộ: bản ghi sửa đúng bằng mốc vẫn được đọc tăng dần',
+    () async {
+      final remote = _FakeSyncRemote();
+      final base = DateTime.now();
+      var timeA = base;
+      var timeB = base.subtract(const Duration(seconds: 10));
+      final a = await createDevice(remote, uid: _uid, clock: () => timeA);
+      final b = await createDevice(remote, clock: () => timeB);
+      b.gateway.account = const FirebaseSyncAccount(
+        uid: _uid,
+        email: 'nguoi.dung@example.com',
+        displayName: 'Thiết bị B',
+      );
+      await shareVaultIdentity(a, b);
+
+      await b.events.save(buildEvent(id: 'event-b', title: 'Trước mốc'));
+      expect((await b.engine.sync()).state, FirebaseSyncState.synced);
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      final boundary = timeB.millisecondsSinceEpoch;
+
+      timeB = DateTime.fromMillisecondsSinceEpoch(boundary);
+      await b.events.save(buildEvent(id: 'event-b', title: 'Đúng mốc'));
+      expect((await b.engine.sync()).state, FirebaseSyncState.synced);
+
+      final fullReadsBefore = remote.readRecordsCalls;
+      final sinceBefore = remote.readRecordsSinceCalls;
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      expect(remote.readRecordsCalls, fullReadsBefore);
+      expect(remote.readRecordsSinceCalls, sinceBefore + 1);
+      expect(remote.readRecordsSinceValues.last, boundary);
+      expect((await a.events.getAll()).first.title, 'Đúng mốc');
+
+      await a.close();
+      await b.close();
+    },
+  );
+
+  test(
+    'mốc đồng bộ: tắt mạng rồi bật lại không mất mốc, không bỏ sót cập nhật',
+    () async {
+      final remote = _FakeSyncRemote();
+      final a = await createDevice(remote, uid: _uid);
+      final b = await createDevice(remote);
+      b.gateway.account = const FirebaseSyncAccount(
+        uid: _uid,
+        email: 'nguoi.dung@example.com',
+        displayName: 'Thiết bị B',
+      );
+      await shareVaultIdentity(a, b);
+      await b.events.save(buildEvent(id: 'event-b', title: 'Của B'));
+      expect((await b.engine.sync()).state, FirebaseSyncState.synced);
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+
+      final vaultId = (await a.storage.read(key: 'sync_vault_id'))!;
+      final db = await a.db.database;
+      final checkpointKey = 'firebase_sync_checkpoint_$vaultId';
+      Future<String> checkpointValue() async {
+        final rows = await db.query(
+          'sync_metadata',
+          where: 'key = ?',
+          whereArgs: <Object?>[checkpointKey],
+        );
+        return rows.single['value']! as String;
+      }
+
+      final before = await checkpointValue();
+      remote.offline = true;
+      await a.events.save(buildEvent(title: 'A offline'));
+      expect(
+        (await a.engine.sync()).state,
+        FirebaseSyncState.waitingForNetwork,
+      );
+      expect(await checkpointValue(), before);
+      expect(
+        (await a.events.getAll()).map((event) => event.title),
+        contains('A offline'),
+      );
+
+      remote.offline = false;
+      await b.events.save(buildEvent(id: 'event-b', title: 'B sửa sau offline'));
+      expect((await b.engine.sync()).state, FirebaseSyncState.synced);
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      final titles = (await a.events.getAll()).map((event) => event.title);
+      expect(titles, contains('A offline'));
+      expect(titles, contains('B sửa sau offline'));
+      expect(await checkpointValue(), isNot(before));
+
+      await a.close();
+      await b.close();
+    },
+  );
+
+  test(
+    'mốc đồng bộ: lệch đồng hồ không hồi sinh tombstone',
+    () async {
+      final remote = _FakeSyncRemote();
+      final base = DateTime.now();
+      var timeA = base.add(const Duration(hours: 2));
+      var timeB = base;
+      final a = await createDevice(remote, uid: _uid, clock: () => timeA);
+      final b = await createDevice(remote, clock: () => timeB);
+      b.gateway.account = const FirebaseSyncAccount(
+        uid: _uid,
+        email: 'nguoi.dung@example.com',
+        displayName: 'Thiết bị B',
+      );
+      await shareVaultIdentity(a, b);
+
+      final eventB = buildEvent(id: 'event-b', title: 'Của B');
+      await b.events.save(eventB);
+      expect((await b.engine.sync()).state, FirebaseSyncState.synced);
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      await a.events.save(buildEvent(title: 'Của A'));
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+
+      timeB = DateTime.now().add(const Duration(seconds: 10));
+      await b.events.softDelete(eventB);
+      expect((await b.engine.sync()).state, FirebaseSyncState.synced);
+
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      final vaultId = (await a.storage.read(key: 'sync_vault_id'))!;
+      final key = remote.vaultKey(_uid, vaultId);
+      final recordB = SyncRecordTypes.recordIdFor(
+        SyncRecordTypes.event,
+        'event-b',
+      );
+      expect(remote.records[key]![recordB]!.deletedAt, isNotNull);
+      expect(
+        (await a.events.getAll()).map((event) => event.title),
+        <String>['Của A'],
+      );
+
+      final putsBefore = remote.putCalls;
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      expect(remote.records[key]![recordB]!.deletedAt, isNotNull);
+      expect(remote.putCalls, putsBefore);
+      expect(
+        (await a.events.getAll()).map((event) => event.title),
+        <String>['Của A'],
+      );
 
       await a.close();
       await b.close();

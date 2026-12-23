@@ -60,7 +60,15 @@ abstract class FirebaseSyncRemote {
     String vaultId,
     String deviceId, {
     required int lastRevision,
+    required int updatedAt,
   });
+
+  /// Đọc mốc đồng bộ của các thiết bị trong vault (`syncMetadata/{deviceId}`)
+  /// để phát hiện lệch đồng hồ giữa các thiết bị (không đọc bản ghi/dữ liệu).
+  Future<List<SyncDeviceSyncMetadata>> readSyncMetadata(
+    String uid,
+    String vaultId,
+  );
 
   Future<void> writeLink(String uid, String vaultId, SyncLinkInfo link);
 
@@ -152,6 +160,22 @@ abstract class GoogleAccountGateway {
 
   /// Xóa tài khoản đăng nhập hiện tại khỏi Firebase Auth/Google.
   Future<void> deleteAccount();
+}
+
+/// Mốc đồng bộ của một thiết bị (`syncMetadata/{deviceId}`).
+///
+/// `updatedAt` do thiết bị ghi nên chỉ dùng để phát hiện lệch đồng hồ, không
+/// dùng làm mốc quyết định bản ghi đã đổi hay chưa.
+class SyncDeviceSyncMetadata {
+  const SyncDeviceSyncMetadata({
+    required this.deviceId,
+    required this.lastRevision,
+    required this.updatedAt,
+  });
+
+  final String deviceId;
+  final int lastRevision;
+  final int updatedAt;
 }
 
 /// Đọc/ghi thiết lập ứng dụng như một bản ghi đồng bộ.
