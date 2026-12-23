@@ -84,7 +84,7 @@ Google ID token -> Xác định UID; Firestore Security Rules tin UID này
 | T11 | Thiết bị bị thu hồi vẫn dùng token Firebase còn hiệu lực | Có thể đọc/ghi/xóa tài liệu của chính UID, tự bỏ thu hồi | Rules chặn ghi `records`/`syncMetadata`/link mới từ thiết bị có `revokedAt != null`; thiết bị bị thu hồi không tự đặt lại `revokedAt: null` hay sửa envelope/khóa của chính nó, chỉ bỏ thu hồi được khi có envelope mới và thiết bị đang hoạt động khác ghi `restoredAt`/`restoredByDeviceId`; **còn hạn chế**: client cùng UID vẫn đọc/xóa được tài liệu và rules không xác minh chữ ký Ed25519 (xem rủi ro còn lại) |
 | T12 | Client giả mạo không qua ứng dụng thật | Spam/DoS Firestore bằng request hợp lệ | Firebase App Check (Play Integrity/DeviceCheck) trên client; cần bật Enforcement trên Firebase Console để có hiệu lực |
 | T13 | Rollback phía máy chủ/phát lại bản ghi cũ | Thiết bị nhận bản cũ, khó phát hiện | Engine đối chiếu revision/updatedAt/deletedAt với bản đã biết khi đọc/hợp nhất, từ chối bản cũ hoặc sửa metadata (revision giảm/nhảy bậc, updatedAt/deletedAt lùi, tombstone hồi sinh), ghi lý do vào chẩn đoán, giữ dữ liệu local và lịch sử để khôi phục; rules bắt `revision == cũ + 1`, `updatedAt` không giảm, `deletedAt` hợp lệ/không lùi; AAD v2 ràng buộc revision/deletedAt; chưa có minh chứng công khai chống rollback máy chủ |
-| T14 | Xóa tài khoản nhưng còn dữ liệu Firestore | Dữ liệu còn sót theo UID | `deleteAccountAndCloudData` xóa subcollection theo UID rồi `User.delete()`; rules cho phép chủ UID xóa tài liệu của mình |
+| T14 | Xóa tài khoản nhưng còn dữ liệu Firestore / xóa khi chưa xác thực lại | Dữ liệu còn sót theo UID hoặc tài khoản bị xóa khi phiên không còn hợp lệ | `deleteAccountAndCloudData` yêu cầu xác thực lại bằng Google trước; nếu hủy/thất bại/cần đăng nhập gần đây/đăng xuất giữa chừng/mất mạng thì không xóa Firestore hay dữ liệu đồng bộ local, giữ trạng thái yêu cầu xác thực lại và cho thử lại; khi thành công mới xóa subcollection theo UID, gọi `User.delete()` rồi xóa dữ liệu đồng bộ local (giữ dữ liệu ứng dụng trên máy); rules cho phép chủ UID xóa tài liệu của mình |
 | T15 | Secret bị commit (khóa ký, service account, `.env`, debug token) | Lộ bí mật | `.gitignore`, `tool/security_check.py` quét mẫu bí mật/tệp ký và workflow Security Audit; debug token App Check chỉ đăng ký trên Console, không commit |
 | T16 | Phụ thuộc không khóa/không rõ nguồn hoặc thiếu giấy phép dữ liệu | Rủi ro chuỗi cung ứng, vi phạm quyền nội dung | `tool/security_check.py` kiểm tra ràng buộc phụ thuộc (pub.dev, không `git`/`path`/`dependency_overrides`), `package.json`, nguồn/quyền dữ liệu trong `docs/`; Security Audit quét secret + phụ thuộc + giấy phép và `npm audit` |
 
@@ -137,10 +137,10 @@ Google ID token -> Xác định UID; Firestore Security Rules tin UID này
 
 ## Bằng chứng kiểm thử đã có
 
-Trên commit `d1e5df6`:
+Trên commit `1ef7a69`:
 
-- Firebase Emulator `#78`:
-  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51182072592>
+- Firebase Emulator `#81`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51210140810>
   — smoke test Auth + Firestore và 29/29 test Firestore Security Rules pass
   (0 fail, gồm `recordType = prayer`, tên vault, nhiều vault, truy vấn
   `updatedAt`, `updatedAt` không giảm/`deletedAt` hợp lệ/không lùi khi xóa tiếp,
@@ -148,23 +148,24 @@ Trên commit `d1e5df6`:
   thiết bị khác, `cryptoVersion` v2 cho AAD ràng buộc metadata và kiểm tra
   revision liên kết tăng đúng 1/xác nhận lần đầu cần `approvalNonce`) với `firebase`
   ^13.5.1, `@firebase/rules-unit-testing` 6.0.0, Node 24, Java 25.
-- CI `#110`:
-  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51182072762>
+- CI `#113`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51210140761>
   — `flutter analyze` (120 info/warning không chặn), bước `Format check` bắt buộc,
-  173 test Flutter (gồm 4 test mã liên kết an toàn hơn mới — mã 12 ký tự/56 bit
-  và mã cũ 8 ký tự còn hạn, mã hết hạn không dùng lại, hai yêu cầu đồng thời
-  không cùng nhận mã hoặc vượt lượt thử, chống phát lại nonce/chữ ký/revision;
-  4 test chống phát lại/sửa revision/metadata trước đó; 3 test AAD v2, 11 test sự
-  kiện trong năm, 2 test thu hồi thiết bị tự xoay khóa vault, 9 test lịch âm năm,
-  6 test tìm ngày tốt theo việc, 40 test đồng bộ Firebase, 4 test Tổng quan hôm
-  nay, 13 test bộ lọc sự kiện trong tab Lịch, 19 test nhắc lịch theo múi giờ, 13
-  test lọc/sắp xếp sự kiện trong tab Sự kiện) và 13 test backend pass.
-- Security Audit `#70`:
-  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51182072822>
+  178 test Flutter (gồm 5 test xóa tài khoản với xác thực lại mới — chưa xác thực
+  lại/cần đăng nhập gần đây, đăng xuất giữa chừng, mất mạng và chưa cấu hình
+  Firebase đều giữ nguyên dữ liệu; 4 test mã liên kết an toàn hơn; 4 test chống
+  phát lại/sửa revision/metadata; 3 test AAD v2, 11 test sự kiện trong năm, 2 test
+  thu hồi thiết bị tự xoay khóa vault, 9 test lịch âm năm, 6 test tìm ngày tốt
+  theo việc, 45 test đồng bộ Firebase, 4 test Tổng quan hôm nay, 13 test bộ lọc
+  sự kiện trong tab Lịch, 19 test nhắc lịch theo múi giờ, 13 test lọc/sắp xếp sự
+  kiện trong tab Sự kiện) và 13 test backend pass.
+- Security Audit `#73`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51210140782>
   — `tool/security_check.py` (secret, phụ thuộc, giấy phép/nguồn dữ liệu) pass,
   `npm audit` pass, Flutter và backend tests pass.
 
-Trước đó trên commit `3c06479`: CI `#106` (169 test Flutter), Security Audit `#66`
+Trước đó trên commit `d1e5df6`: CI `#110` (173 test Flutter), Security Audit `#70`
+và Firebase Emulator `#78` (29/29 test rules) đã pass; trên `3c06479`: CI `#106` (169 test Flutter), Security Audit `#66`
 và Firebase Emulator `#74` (28/28 test rules) đã pass; trên `465cec9`: CI `#101` (165 test Flutter), Security Audit `#61`
 và Firebase Emulator `#69` đã pass; trên commit `e039da3`: CI `#98` (162 test Flutter), Security Audit `#58`
 và Firebase Emulator `#66` đã pass; trên commit `3008f8d`: CI `#92` (151 test
@@ -285,3 +286,10 @@ Google Sign-In thật hay đồng bộ trên hai thiết bị thật.
     AAD v2. Bản sao lưu cục bộ là plaintext không chứa bản mã Firestore; sau
     khi khôi phục hoặc nhập vault Cloudflare cũ, lần đồng bộ kế tiếp mã hóa bản
     ghi bằng AAD v2.
+17. **Xóa tài khoản cần xác thực lại**: luồng xóa yêu cầu xác thực lại bằng
+    Google trước và giữ nguyên dữ liệu Firestore/local khi hủy, thất bại, cần
+    đăng nhập gần đây, đăng xuất giữa chừng hoặc mất mạng. Giới hạn: xác thực
+    lại mới kiểm thử với cổng xác thực giả (chưa chạy hộp thoại Google thật hay
+    trên thiết bị); nếu `User.delete()` vẫn báo cần đăng nhập gần đây sau khi dữ
+    liệu Firestore đã bị xóa thì dữ liệu trên máy vẫn được giữ để thử lại (cần
+    xóa tài khoản Auth ở lần sau).

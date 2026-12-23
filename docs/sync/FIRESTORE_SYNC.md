@@ -175,9 +175,14 @@ hay chưa), khóa khôi phục, mã liên kết, sao lưu/phục hồi (mở `Ba
 - **Đổi khóa khôi phục / thu hồi** dùng lại envelope có thể được thiết bị khác
   bọc (`keyEnvelopeWrappedBy`); khi đồng bộ, thiết bị giải bọc bằng public key
   của thiết bị đã bọc để kiểm tra khóa vault local.
-- **Xóa tài khoản**: xóa dữ liệu Firestore theo Firebase UID (vault, thiết bị,
-  bản ghi, syncMetadata, links), xóa tài khoản Firebase Auth (có thể cần đăng
-  nhập gần đây), xóa dữ liệu đồng bộ local; dữ liệu ứng dụng trên máy vẫn còn.
+- **Xóa tài khoản**: yêu cầu xác thực lại bằng Google trước; nếu hủy xác thực
+  lại, xác thực lại thất bại/cần đăng nhập gần đây, phiên đăng xuất giữa chừng
+  hoặc mất mạng thì không xóa dữ liệu Firestore (vault, thiết bị, bản ghi,
+  syncMetadata, links) và dữ liệu đồng bộ local, trạng thái “Cần xác thực lại để
+  xóa tài khoản”/“Chờ Internet” và cho thử lại; khi thành công mới xóa Firestore
+  theo UID, xóa tài khoản Firebase Auth và dữ liệu đồng bộ local; dữ liệu ứng
+  dụng trên máy vẫn còn. Chưa cấu hình Firebase hoặc chưa đăng nhập báo lỗi rõ,
+  không xóa dữ liệu.
 - Cảnh báo rõ trên màn hình: mất hết thiết bị đã liên kết và mất khóa khôi phục
   thì dữ liệu E2EE có thể không phục hồi được.
 
@@ -403,5 +408,8 @@ hay chưa), khóa khôi phục, mã liên kết, sao lưu/phục hồi (mở `Ba
   liệu local, `updatedAt`/`deletedAt` lùi, revision nhảy bậc, tombstone hồi sinh
   bị từ chối, sửa revision/metadata làm sai toàn vẹn bị từ chối; nhiều thiết bị
   gửi lệch thứ tự hợp nhất đúng và không từ chối nhầm;
-- xóa tài khoản: xóa Firestore theo UID và dữ liệu đồng bộ local, giữ dữ liệu ứng
-  dụng trên máy.
+- xóa tài khoản: yêu cầu xác thực lại bằng Google trước; chưa xác thực lại,
+  xác thực lại lỗi/cần đăng nhập gần đây, đăng xuất giữa chừng hoặc mất mạng thì
+  giữ nguyên dữ liệu Firestore và local; thành công xóa Firestore theo UID và dữ
+  liệu đồng bộ local, giữ dữ liệu ứng dụng trên máy; chưa cấu hình Firebase báo
+  lỗi rõ.

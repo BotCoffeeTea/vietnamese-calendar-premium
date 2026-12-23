@@ -86,6 +86,14 @@
   10 phút, tối đa 5 lượt thử, thiết bị cũ ký challenge Ed25519), thu hồi thiết
   bị (tự động xoay khóa vault), sao lưu/phục hồi, đăng xuất, xóa tài khoản cùng
   dữ liệu Firestore theo UID.
+- Xóa tài khoản có xác thực lại: trước khi xóa dữ liệu Firestore theo UID và
+  tài khoản Auth, ứng dụng yêu cầu xác thực lại bằng Google; nếu hủy xác thực
+  lại, xác thực lại thất bại/cần đăng nhập gần đây, phiên đăng xuất giữa chừng
+  hoặc mất mạng thì giữ nguyên dữ liệu Firestore và dữ liệu đồng bộ local, hiển
+  thị trạng thái “Cần xác thực lại để xóa tài khoản”/“Chờ Internet” và cho thử
+  lại; khi thành công xóa Firestore theo UID, xóa Auth và dữ liệu đồng bộ local
+  nhưng giữ dữ liệu ứng dụng trên máy; chưa cấu hình Firebase hoặc chưa đăng
+  nhập báo lỗi rõ.
 - Mã liên kết an toàn hơn: mã mới 12 ký tự base32 (56 bit) từ CSPRNG, hiển thị
   rõ thời hạn và số phút còn lại, mã cũ 8 ký tự còn hạn vẫn dùng được; kiểm tra
   mã/hạn/lượt thử và tiêu mã trong giao dịch nguyên tử nên hai yêu cầu đồng thời
@@ -226,6 +234,13 @@
   giữ lịch sử nonce trên máy chủ. Các test giao dịch đồng thời mới chạy với
   Firestore giả trong test Flutter và kiểm tra rules trên emulator, chưa chạy
   với Firebase project hay thiết bị thật.
+- Xóa tài khoản cần xác thực lại: luồng xóa yêu cầu xác thực lại bằng Google
+  trước và giữ nguyên dữ liệu Firestore/local khi hủy xác thực lại, cần đăng
+  nhập gần đây, đăng xuất giữa chừng hoặc mất mạng. Các test mới chạy với cổng
+  xác thực giả và Firestore giả, chưa chạy hộp thoại Google thật hay trên thiết
+  bị thật; nếu `User.delete()` vẫn báo cần đăng nhập gần đây sau khi dữ liệu
+  Firestore đã bị xóa thì dữ liệu trên máy vẫn giữ để thử lại (cần xóa tài khoản
+  Auth ở lần sau).
 - Chữ ký Ed25519 được lưu nhưng Worker hiện xác thực bằng bearer token.
 - iOS build trong CI là bản không mã hóa ký (chưa có certificate/provisioning).
 - Integration test cần thiết bị/emulator; CI chạy unit/widget tests trên Linux.

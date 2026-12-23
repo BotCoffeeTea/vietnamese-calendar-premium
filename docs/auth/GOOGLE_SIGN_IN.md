@@ -66,10 +66,18 @@ và `docs/security/THREAT_MODEL.md`.
   key, thời điểm, đã thu hồi hay chưa), khóa khôi phục, thêm thiết bị mới bằng
   khóa khôi phục hoặc mã liên kết một lần, sao lưu/phục hồi, đăng xuất và xóa
   tài khoản cùng dữ liệu đồng bộ.
-- Xóa tài khoản: xóa dữ liệu Firestore theo Firebase UID, gọi
+- Xóa tài khoản: trước tiên yêu cầu xác thực lại bằng Google
+  (`reauthenticateWithCredential` với credential Google mới); nếu người dùng hủy
+  hộp thoại, xác thực lại thất bại/cần đăng nhập gần đây, phiên đăng xuất giữa
+  chừng hoặc mất mạng thì **không** xóa dữ liệu Firestore và dữ liệu đồng bộ
+  local, trạng thái chuyển sang “Cần xác thực lại để xóa tài khoản” (hoặc “Chờ
+  Internet”/“Chưa đăng nhập”) và người dùng có thể bấm lại để thử lại. Khi xác
+  thực lại thành công: xóa dữ liệu Firestore theo Firebase UID, gọi
   `FirebaseAuth.currentUser.delete()` rồi xóa dữ liệu đồng bộ cục bộ; dữ liệu ứng
-  dụng trên máy vẫn còn. `User.delete()` có thể yêu cầu đăng nhập lại gần đây;
-  khi đó ứng dụng báo lỗi xác thực và dữ liệu Firestore đã xóa theo UID.
+  dụng trên máy vẫn còn. Nếu `User.delete()` vẫn báo cần đăng nhập gần đây sau
+  khi Firestore đã xóa, ứng dụng báo rõ và giữ dữ liệu trên máy để thử lại.
+  Chưa cấu hình Firebase hoặc chưa đăng nhập được báo lỗi rõ ràng, không xóa dữ
+  liệu.
 - Đăng xuất không xóa dữ liệu trên máy.
 
 ## Lưu ý về App Store (iOS)
@@ -82,6 +90,9 @@ và bổ sung nếu bị yêu cầu, không loại bỏ Google Sign-In.
 ## Trạng thái & kiểm thử
 
 - Đã kiểm thử: trạng thái chưa đăng nhập, hủy đăng nhập, đăng xuất, lỗi xác
-  thực/quyền/hạn mức/mất mạng được phân loại đúng (test với cổng giả).
+  thực/quyền/hạn mức/mất mạng được phân loại đúng (test với cổng giả); xóa tài
+  khoản yêu cầu xác thực lại bằng Google: chưa xác thực lại, xác thực lại lỗi/cần
+  đăng nhập gần đây, đăng xuất giữa chừng, mất mạng và thành công (test với cổng
+  xác thực giả; chưa chạy hộp thoại Google thật).
 - Chưa kiểm thử: hộp thoại Google thật trên Android/iOS, đổi tài khoản, token
-  hết hạn, tài khoản bị vô hiệu hóa.
+  hết hạn, tài khoản bị vô hiệu hóa, xác thực lại thật trên thiết bị.

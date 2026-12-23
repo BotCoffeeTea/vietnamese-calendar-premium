@@ -195,9 +195,13 @@ Không dẫn xuất khóa từ Gmail, Firebase UID hay access token Google.
 - Thiết bị bị thu hồi (`revokedAt`): không đồng bộ được nữa (kể cả offline rồi
   online lại); nếu thiếu tài liệu thiết bị mà local còn trạng thái đồng bộ thì
   không tự đăng ký lại, phải xác minh mới bằng khóa khôi phục hoặc mã liên kết.
-- Xóa tài khoản: xóa dữ liệu Firestore theo Firebase UID (vault, thiết bị, bản
-  ghi, metadata, liên kết), xóa tài khoản Firebase Auth (có thể cần đăng nhập
-  gần đây), xóa dữ liệu đồng bộ local; dữ liệu ứng dụng trên máy vẫn còn.
+- Xóa tài khoản: yêu cầu xác thực lại bằng Google trước; nếu hủy xác thực
+  lại, xác thực lại thất bại/cần đăng nhập gần đây, phiên đăng xuất giữa chừng
+  hoặc mất mạng thì không xóa dữ liệu Firestore và dữ liệu đồng bộ local, giữ
+  trạng thái yêu cầu xác thực lại cho thử lại; khi thành công mới xóa dữ liệu
+  Firestore theo Firebase UID (vault, thiết bị, bản ghi, metadata, liên kết), xóa
+  tài khoản Firebase Auth và dữ liệu đồng bộ local; dữ liệu ứng dụng trên máy
+  vẫn còn.
 - Cảnh báo rõ: mất hết thiết bị và khóa khôi phục thì dữ liệu E2EE có thể không
   phục hồi được.
 
@@ -262,9 +266,12 @@ Không dẫn xuất khóa từ Gmail, Firebase UID hay access token Google.
   kỳ (10 lần hoặc 24 giờ). Không có bằng chứng công khai/lịch revision do máy
   chủ ký nên không phân biệt được ảnh chụp cũ có revision lớn hơn; người có
   quyền ghi Firestore (chủ project) vẫn có thể sửa dữ liệu ngoài luồng rule.
-- **Xóa tài khoản Firebase Auth** có thể yêu cầu đăng nhập lại gần đây; dữ liệu
-  Firestore theo UID và dữ liệu đồng bộ local được xóa trước, dữ liệu ứng dụng
-  trên máy vẫn giữ.
+- **Xóa tài khoản Firebase Auth** yêu cầu xác thực lại bằng Google trước; nếu
+  xác thực lại thất bại/cần đăng nhập gần đây/bị hủy/đăng xuất giữa chừng/mất
+  mạng thì dữ liệu Firestore theo UID và dữ liệu đồng bộ local vẫn giữ nguyên để
+  thử lại; khi thành công mới xóa Firestore, xóa Auth và dữ liệu đồng bộ local,
+  dữ liệu ứng dụng trên máy vẫn giữ. Xác thực lại mới chỉ kiểm thử với cổng xác
+  thực giả (chưa có hộp thoại Google thật/thiết bị thật).
 - Metadata Firestore vẫn lộ: UID, vaultId, deviceId, recordId (chứa UUID thực
   thể), linkId, codeHash, public key thiết bị, thời gian, revision, kích thước
   bản mã.

@@ -42,8 +42,12 @@ Các tình huống đã có bằng chứng trong CI:
 17. Thu hồi thiết bị: chặn đồng bộ sau offline rồi online, bọc lại envelope,
     thiết bị còn lại vẫn đồng bộ, không tự đăng ký lại khi thiếu tài liệu thiết
     bị.
-18. Xóa tài khoản: xóa Firestore theo UID và dữ liệu đồng bộ local, giữ dữ liệu
-    ứng dụng trên máy.
+18. Xóa tài khoản: yêu cầu xác thực lại bằng Google trước; chưa xác thực lại,
+    xác thực lại thất bại/cần đăng nhập gần đây, đăng xuất giữa chừng hoặc mất
+    mạng thì giữ nguyên dữ liệu Firestore và dữ liệu đồng bộ local, trạng thái
+    “Cần xác thực lại để xóa tài khoản”/“Chờ Internet” và cho thử lại; thành
+    công thì xóa Firestore theo UID và dữ liệu đồng bộ local, giữ dữ liệu ứng
+    dụng trên máy; chưa cấu hình Firebase hoặc chưa đăng nhập báo lỗi rõ.
 19. Bài văn khấn riêng: mã hóa và đồng bộ hai chiều giữa hai thiết bị (Firestore
     chỉ có bản mã), xóa mềm lan tombstone, hợp nhất ba chiều theo trường, xung
     đột cùng trường có lịch sử/khôi phục và giữ nguyên khi offline/chưa cấu
@@ -92,14 +96,14 @@ và các trường bản mã; sau đó chạy bộ test Firestore Security Rules
 (`tool/firestore_rules_test.mjs`) kiểm tra các trường hợp được phép/từ chối,
 dữ liệu sai kiểu, thiếu/thừa trường, sửa trường quản trị, vượt kích thước,
 thiết bị chưa đăng ký/bị thu hồi và vòng đời mã liên kết (xem
-`docs/security/FIRESTORE_RULES.md`). Bằng chứng: Firebase Emulator `#78`
-(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51182072592>)
+`docs/security/FIRESTORE_RULES.md`). Bằng chứng: Firebase Emulator `#81`
+(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51210140810>)
 pass smoke test và 29/29 test Security Rules (0 fail, gồm `recordType = prayer`,
 tên vault, nhiều vault, truy vấn `updatedAt`, `updatedAt` không giảm/`deletedAt`
 hợp lệ/không lùi khi xóa tiếp, thiết bị bị thu hồi không tự bỏ thu hồi/sửa
 envelope, không sửa được thiết bị khác, `cryptoVersion` v2 cho AAD ràng buộc
 metadata, revision liên kết tăng đúng 1/xác nhận lần đầu cần `approvalNonce`) trên
-commit `d1e5df6`; trước đó Firebase Emulator `#74` trên `3c06479`, `#69` trên `465cec9`,
+commit `1ef7a69`; trước đó Firebase Emulator `#78` trên `d1e5df6`, `#74` trên `3c06479`, `#69` trên `465cec9`,
 `#66` trên `e039da3`, `#60` trên `3008f8d`, `#57` trên `283278e`, `#53` trên
 `b757d5a`, `#47` trên `86af6a9`, `#43` trên `2c3ef40`, `#38` trên `b7cd2cf`,
 `#34` trên `36eded4` và `#30` trên `4b3f149`.
@@ -128,7 +132,10 @@ Các tình huống bắt buộc theo đặc tả nhưng chưa có bằng chứng
   đơn vị với Firestore giả và test truy vấn trên emulator).
 - Đồng bộ bài văn khấn riêng giữa hai thiết bị thật (đã có test đơn vị với
   Firestore giả và kiểm tra `recordType = prayer` trong test Security Rules).
-- Xóa tài khoản Firebase Auth thật và kiểm tra dữ liệu Firestore bị xóa theo UID.
+- Xóa tài khoản Firebase Auth thật và kiểm tra dữ liệu Firestore bị xóa theo UID;
+  hộp thoại xác thực lại Google thật (chưa xác thực lại/cần đăng nhập gần đây/
+  đăng xuất giữa chừng/mất mạng) trên thiết bị thật (đã có test đơn vị với cổng
+  xác thực giả và Firestore giả).
 - Firebase tạm ngừng/vượt hạn mức trên project thật.
 - Kích thước payload lớn, ghi đồng thời từ hai thiết bị.
 - App Check token thật (Play Integrity trên Android, DeviceCheck trên iOS),
