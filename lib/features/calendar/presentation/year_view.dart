@@ -180,8 +180,7 @@ class _MonthSummaryCard extends StatelessWidget {
 
     return SurfaceCard(
       onTap: onTap,
-      semanticLabel:
-          'Tháng $month/$year, $lunarRange, '
+      semanticLabel: 'Tháng $month/$year, $lunarRange, '
           '${SolarDate.daysInMonth(year, month)} ngày dương',
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Row(

@@ -266,8 +266,7 @@ class _GoodDayCard extends StatelessWidget {
 
     return SurfaceCard(
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
-      semanticLabel:
-          'Ngày ${solar.display}, $tagLabel, xem chi tiết ngày',
+      semanticLabel: 'Ngày ${solar.display}, $tagLabel, xem chi tiết ngày',
       onTap: () {
         Navigator.of(context).push<void>(
           MaterialPageRoute<void>(

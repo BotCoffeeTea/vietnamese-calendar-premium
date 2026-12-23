@@ -689,8 +689,7 @@ class _WeatherOverviewCard extends StatelessWidget {
         }
         return SurfaceCard(
           padding: const EdgeInsets.all(16),
-          semanticLabel:
-              'Thời tiết ${data.locationName}, '
+          semanticLabel: 'Thời tiết ${data.locationName}, '
               '${data.current.temperatureC.round()} độ C, '
               '${data.current.description}; mở chi tiết thời tiết',
           onTap: () {

@@ -126,7 +126,8 @@ void main() {
     });
   });
 
-  testWidgets('Lịch không tràn với chữ 2.0 trên màn hình 320dp', (tester) async {
+  testWidgets('Lịch không tràn với chữ 2.0 trên màn hình 320dp',
+      (tester) async {
     final events = <AppEvent>[
       _event('a', 'Sinh nhật Minh'),
       _event('b', 'Kỷ niệm ngày cưới'),

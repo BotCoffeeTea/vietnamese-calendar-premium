@@ -250,8 +250,7 @@ class _WeatherStrip extends ConsumerWidget {
         if (data == null) return const SizedBox.shrink();
         return SurfaceCard(
           padding: const EdgeInsets.all(16),
-          semanticLabel:
-              'Thời tiết ${data.locationName}, '
+          semanticLabel: 'Thời tiết ${data.locationName}, '
               '${data.current.temperatureC.round()} độ C, '
               '${data.current.description}; mở chi tiết thời tiết',
           onTap: () {
@@ -535,8 +534,7 @@ class _UpcomingPreview extends ConsumerWidget {
               children: [
                 for (final occurrence in preview) ...[
                   SurfaceCard(
-                    semanticLabel:
-                        'Sửa sự kiện ${occurrence.event.title}, '
+                    semanticLabel: 'Sửa sự kiện ${occurrence.event.title}, '
                         '${occurrence.date.display}',
                     onTap: () async {
                       await Navigator.of(context).push<bool>(
