@@ -1,13 +1,14 @@
 # Đồng bộ Firestore E2EE
 
-Trạng thái: Sync Engine + 40 test với Firestore giả (gồm bài văn khấn riêng,
+Trạng thái: Sync Engine + 53 test với Firestore giả (gồm bài văn khấn riêng,
 xoay khóa vault, nhật ký hoạt động/chẩn đoán, nhiều vault, đồng bộ tăng dần,
-chống phát lại/sửa metadata và mã liên kết an toàn hơn)
+chống phát lại/sửa metadata, mã liên kết an toàn hơn, xóa tài khoản cần xác
+thực lại và tự đồng bộ sau thay đổi local)
 + smoke test Firebase Emulator + 29 test Security Rules qua workflow
 `firebase-emulator.yml` + quản lý thiết bị, khóa khôi phục, mã liên kết, thu
-hồi, xoay khóa vault, nhiều vault, nhật ký hoạt động, đồng bộ tăng dần và xóa
-tài khoản; chưa deploy Firestore thật và chưa kiểm thử hai thiết bị Android/iOS
-thật.
+hồi, xoay khóa vault, nhiều vault, nhật ký hoạt động, đồng bộ tăng dần, tự đồng
+bộ và xóa tài khoản; chưa deploy Firestore thật và chưa kiểm thử hai thiết bị
+Android/iOS thật.
 
 ## Mô hình Firestore
 
@@ -321,18 +322,45 @@ hay chưa), khóa khôi phục, mã liên kết, sao lưu/phục hồi (mở `Ba
 
 - Khi Firestore lỗi mạng/hết hạn mức, dữ liệu local vẫn dùng bình thường; trạng
   thái được lưu trong `sync_metadata`.
-- `FirebaseSyncAutoSync` tự đồng bộ khi ứng dụng mở lại/trở lại foreground và
-  thử lại khi đang “Chờ Internet” (15s → 30s → 60s → 120s → 300s).
+- `FirebaseSyncAutoSync` tự đồng bộ khi ứng dụng mở, khi trở lại foreground,
+  khi có tín hiệu thay đổi dữ liệu local và khi thử lại lỗi tạm thời.
 - Thiết bị có `revokedAt` bị từ chối đồng bộ (trạng thái “Lỗi quyền truy cập”).
 - Lỗi giải mã bản ghi (sai khóa, bản mã bị sửa, đổi vị trí) → “Lỗi mã hóa/giải
   mã”, dữ liệu local được giữ nguyên.
+
+## Tự đồng bộ sau khi dữ liệu local thay đổi
+
+- Sau khi lưu/sửa/xóa sự kiện, ghi chú, nhắc, bài văn khấn riêng, yêu thích,
+  lịch sử hoặc cài đặt thành công, kho dữ liệu phát tín hiệu trong bộ nhớ
+  (`LocalDataChangeNotifier`); tín hiệu không lưu và không gửi lên mạng.
+  Repository sự kiện (lưu/xóa mềm/khôi phục), ghi chú (lưu/xóa mềm), văn khấn
+  (yêu thích/đã đọc/bài riêng lưu/xóa), `SettingsController` và bộ lập lịch nhắc
+  đều phát tín hiệu sau khi ghi thành công.
+- `FirebaseSyncAutoSync` gộp các thay đổi liên tiếp bằng debounce 1,5 giây rồi
+  mới đồng bộ; nếu đang đồng bộ thì không chạy trùng mà hẹn một lượt sau khi
+  xong. Mở ứng dụng/trở lại foreground đồng bộ ngay và hủy debounce đang chờ.
+- Lỗi mạng/timeout/lỗi tạm thời (`waitingForNetwork`), token hết hạn
+  (`authError`), vượt hạn mức do thử lại (`quotaExceeded`) hoặc lỗi chung
+  (`error`) được thử lại tối đa 5 lần với backoff 15s → 30s → 60s → 120s → 300s;
+  hết 5 lần thì dừng cho tới khi có thay đổi local, mở/trở lại ứng dụng hoặc
+  người dùng đồng bộ lại. Thành công thì đặt lại số lần thử.
+- Khi chưa cấu hình Firebase hoặc chưa đăng nhập, auto sync không đồng bộ và
+  không báo lỗi; lỗi bất ngờ cũng không hiện lỗi và không chặn dữ liệu local.
+  Đăng xuất giữ dữ liệu local; đăng nhập lại hoặc thay đổi local tiếp theo sẽ
+  đồng bộ lại.
 
 ## Đánh đổi đã biết
 
 - Mỗi lần đồng bộ đọc toàn bộ `records` của vault (không có truy vấn tăng dần
   theo thời điểm) để tránh phụ thuộc đồng hồ thiết bị; chỉ ghi các bản ghi thay
   đổi. Với vài trăm bản ghi, số lượt đọc mỗi lần đồng bộ tương ứng số bản ghi.
-- `FirebaseSyncAutoSync` chỉ chạy khi đã cấu hình Firebase và đã đăng nhập.
+- `FirebaseSyncAutoSync` chỉ chạy khi đã cấu hình Firebase và đã đăng nhập;
+  không có plugin lắng nghe trạng thái mạng nên “mạng có lại” được xử lý bằng
+  thử lại có backoff/foreground/thay đổi local; backoff dừng sau 5 lần thử; tín
+  hiệu thay đổi local chỉ ở bộ nhớ và mới kiểm thử bằng widget test với Sync
+  Engine giả (chưa kiểm thử app lifecycle/mạng thật trên thiết bị). Backup/sync
+  nhập từ Cloudflare, xác nhận thiết bị mới và tự khôi phục cài đặt từ xa không
+  phát tín hiệu thay đổi local (có thể đồng bộ ở lần kế tiếp hoặc thao tác tay).
 - Security Rules (`firestore.rules`) giới hạn quyền/kiểu/kích thước/trường bất
   biến và chặn bản ghi từ thiết bị bị thu hồi; App Check giúp giảm client giả
   mạo nhưng cần bật Enforcement trên Firebase Console. Rules không xác minh chữ
@@ -412,4 +440,10 @@ hay chưa), khóa khôi phục, mã liên kết, sao lưu/phục hồi (mở `Ba
   xác thực lại lỗi/cần đăng nhập gần đây, đăng xuất giữa chừng hoặc mất mạng thì
   giữ nguyên dữ liệu Firestore và local; thành công xóa Firestore theo UID và dữ
   liệu đồng bộ local, giữ dữ liệu ứng dụng trên máy; chưa cấu hình Firebase báo
-  lỗi rõ.
+  lỗi rõ;
+- tự đồng bộ sau thay đổi local: repository sự kiện/ghi chú/văn khấn, cài đặt và
+  bộ lập lịch nhắc phát tín hiệu khi ghi thành công; debounce gộp nhiều thay đổi
+  liên tiếp thành một lần đồng bộ; đồng bộ khi trở lại foreground; tắt mạng giữa
+  chừng rồi bật lại thì thử lại sau backoff; token hết hạn thử lại tối đa 5 lần;
+  đăng xuất rồi đăng nhập lại không báo lỗi và đồng bộ lại; chưa cấu hình
+  Firebase không đồng bộ/không lỗi; không chạy đồng bộ trùng khi đang đồng bộ.

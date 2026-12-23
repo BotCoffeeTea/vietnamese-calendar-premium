@@ -126,6 +126,13 @@
   hợp nhất xung đột, nhận tombstone và tự đọc đầy đủ định kỳ sau 10 lần hoặc
   24 giờ; offline giữ nguyên dữ liệu local và mốc cũ, không đổi schema bản ghi
   công khai hay Security Rules.
+- Tự đồng bộ sau thay đổi local: lưu/sửa/xóa sự kiện, ghi chú, nhắc, bài văn
+  khấn riêng, yêu thích, lịch sử hoặc cài đặt phát tín hiệu trong bộ nhớ và được
+  gộp bằng debounce 1,5 giây trước khi đồng bộ; mở ứng dụng/trở lại foreground
+  đồng bộ ngay; lỗi mạng/timeout/token hết hạn/lỗi tạm thời được thử lại tối đa
+  5 lần (15s → 30s → 60s → 120s → 300s); chưa đăng nhập/chưa cấu hình không
+  báo lỗi và dữ liệu local vẫn dùng đủ; không chạy đồng bộ trùng khi đang đồng
+  bộ mà hẹn một lượt sau.
 - Tổng quan hôm nay: màn hình mở từ nút trên thanh ứng dụng của tab Lịch, hiển
   thị ngày âm dương, Can Chi, tiết khí, Trực, giờ hoàng đạo đang diễn ra hoặc
   gần nhất, hướng Tài/Hỷ Thần, sự kiện sắp tới kèm thời gian tương đối, ghi chú
@@ -241,6 +248,13 @@
   bị thật; nếu `User.delete()` vẫn báo cần đăng nhập gần đây sau khi dữ liệu
   Firestore đã bị xóa thì dữ liệu trên máy vẫn giữ để thử lại (cần xóa tài khoản
   Auth ở lần sau).
+- Tự đồng bộ sau thay đổi local: không có plugin lắng nghe trạng thái mạng nên
+  khi mạng có lại được xử lý bằng thử lại có backoff/foreground/thay đổi local;
+  backoff dừng sau 5 lần thử cho tới khi có thay đổi local/mở lại ứng dụng/đồng
+  bộ tay; tín hiệu thay đổi local chỉ ở bộ nhớ; backup/nhập vault Cloudflare,
+  xác nhận thiết bị mới và tự khôi phục cài đặt từ xa không phát tín hiệu; mới
+  kiểm thử đơn vị + widget test với Sync Engine/Firestore giả, chưa kiểm thử app
+  lifecycle/mạng/token thật trên thiết bị.
 - Chữ ký Ed25519 được lưu nhưng Worker hiện xác thực bằng bearer token.
 - iOS build trong CI là bản không mã hóa ký (chưa có certificate/provisioning).
 - Integration test cần thiết bị/emulator; CI chạy unit/widget tests trên Linux.

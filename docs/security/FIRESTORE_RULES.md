@@ -209,8 +209,8 @@ node --test tool/firestore_rules_test.mjs
 Workflow `.github/workflows/firebase-emulator.yml` chạy đúng lệnh trên trong
 CI (push/PR lên `main` và `workflow_dispatch`).
 
-Đã chạy và pass trên commit `d1e5df6`: Firebase Emulator `#78`
-(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51182072592>)
+Đã chạy và pass trên commit `33d4d3b`: Firebase Emulator `#85`
+(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51215464559>)
 — smoke test Auth + Firestore và 29/29 test Security Rules pass (0 fail, gồm
 `recordType = prayer`, tên vault, nhiều vault, truy vấn `updatedAt`, thiết bị
 bị thu hồi không tự bỏ thu hồi hay sửa envelope/khóa, không sửa được thiết bị
@@ -218,8 +218,9 @@ khác, `cryptoVersion` v2 cho AAD ràng buộc metadata, `updatedAt`
 không giảm/`deletedAt` hợp lệ/không lùi khi xóa tiếp và kiểm tra revision liên
 kết tăng đúng 1/xác nhận lần đầu cần `approvalNonce`/nonce đã đặt không đổi) với
 `firebase` ^13.5.1, `@firebase/rules-unit-testing` 6.0.0, Node 24, Java 25;
-CI `#110` và Security Audit `#70` cũng pass trên cùng commit (trước đó Firebase
-Emulator `#74`, CI `#106` và Security Audit `#66` pass trên `3c06479`; `#69`,
+CI `#117` và Security Audit `#77` cũng pass trên cùng commit (trước đó Firebase
+Emulator `#81`, CI `#113` và Security Audit `#73` pass trên `1ef7a69`; `#78`,
+`#110`, `#70` trên `d1e5df6`; `#74`, `#106` và Security Audit `#66` trên `3c06479`; `#69`,
 `#101`, `#61` trên `465cec9`; `#66`
 trên `e039da3`, `#60` trên `3008f8d`, `#57` trên `283278e`, `#53` trên
 `b757d5a`, `#47` trên `86af6a9`, `#43` trên `2c3ef40`, `#38` trên `b7cd2cf`,

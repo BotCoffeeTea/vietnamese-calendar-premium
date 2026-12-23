@@ -88,6 +88,15 @@ Các tình huống đã có bằng chứng trong CI:
     bị từ chối); rules buộc link `revision` tăng đúng 1, xác nhận lần đầu cần
     `approvalNonce`, nonce/approval đã đặt không đổi và không giảm dưới 0 lượt
     thử.
+27. Tự đồng bộ sau thay đổi local: repository sự kiện/ghi chú/nhắc/văn khấn
+    riêng/yêu thích/lịch sử, cài đặt và bộ lập lịch nhắc phát tín hiệu khi ghi
+    thành công; debounce 1,5 giây gộp các thay đổi liên tiếp thành một lần đồng
+    bộ; app trở lại foreground đồng bộ ngay và hủy debounce đang chờ; tắt mạng
+    giữa chừng rồi bật lại thì giữ dữ liệu local và thử lại sau backoff; token
+    hết hạn thử lại tối đa 5 lần (15s → 30s → 60s → 120s → 300s) rồi đồng bộ
+    lại khi có thay đổi mới; đăng xuất rồi đăng nhập lại không báo lỗi và đồng bộ
+    lại; chưa cấu hình Firebase không đồng bộ/không lỗi; không chạy đồng bộ trùng
+    khi đang đồng bộ (thay đổi giữa chừng hẹn một lượt sau).
 
 Ngoài ra workflow `firebase-emulator.yml` chạy smoke test với Firebase Emulator
 thật (Auth + Firestore): tạo tài khoản, đăng nhập lại kiểm tra UID ổn định,
@@ -96,14 +105,14 @@ và các trường bản mã; sau đó chạy bộ test Firestore Security Rules
 (`tool/firestore_rules_test.mjs`) kiểm tra các trường hợp được phép/từ chối,
 dữ liệu sai kiểu, thiếu/thừa trường, sửa trường quản trị, vượt kích thước,
 thiết bị chưa đăng ký/bị thu hồi và vòng đời mã liên kết (xem
-`docs/security/FIRESTORE_RULES.md`). Bằng chứng: Firebase Emulator `#81`
-(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51210140810>)
+`docs/security/FIRESTORE_RULES.md`). Bằng chứng: Firebase Emulator `#85`
+(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51215464559>)
 pass smoke test và 29/29 test Security Rules (0 fail, gồm `recordType = prayer`,
 tên vault, nhiều vault, truy vấn `updatedAt`, `updatedAt` không giảm/`deletedAt`
 hợp lệ/không lùi khi xóa tiếp, thiết bị bị thu hồi không tự bỏ thu hồi/sửa
 envelope, không sửa được thiết bị khác, `cryptoVersion` v2 cho AAD ràng buộc
 metadata, revision liên kết tăng đúng 1/xác nhận lần đầu cần `approvalNonce`) trên
-commit `1ef7a69`; trước đó Firebase Emulator `#78` trên `d1e5df6`, `#74` trên `3c06479`, `#69` trên `465cec9`,
+commit `33d4d3b`; trước đó Firebase Emulator `#81` trên `1ef7a69`, `#78` trên `d1e5df6`, `#74` trên `3c06479`, `#69` trên `465cec9`,
 `#66` trên `e039da3`, `#60` trên `3008f8d`, `#57` trên `283278e`, `#53` trên
 `b757d5a`, `#47` trên `86af6a9`, `#43` trên `2c3ef40`, `#38` trên `b7cd2cf`,
 `#34` trên `36eded4` và `#30` trên `4b3f149`.
@@ -130,6 +139,10 @@ Các tình huống bắt buộc theo đặc tả nhưng chưa có bằng chứng
 - Đồng bộ tăng dần trên hai thiết bị thật: số lượt đọc/chi phí Firestore, lệch
   đồng hồ thiết bị, tombstone, xung đột và lần đọc đầy đủ định kỳ (đã có test
   đơn vị với Firestore giả và test truy vấn trên emulator).
+- Tự đồng bộ trên thiết bị thật: app lifecycle thật (mở/từ nền trở về), tắt/bật
+  mạng thật, token Firebase hết hạn thật, đăng xuất rồi đăng nhập lại, debounce
+  khi sửa nhiều mục liên tiếp và thử lại có backoff (đã có test đơn vị + widget
+  test với Sync Engine/Firestore giả, chưa chạy trên thiết bị thật).
 - Đồng bộ bài văn khấn riêng giữa hai thiết bị thật (đã có test đơn vị với
   Firestore giả và kiểm tra `recordType = prayer` trong test Security Rules).
 - Xóa tài khoản Firebase Auth thật và kiểm tra dữ liệu Firestore bị xóa theo UID;

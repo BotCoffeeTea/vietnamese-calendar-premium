@@ -137,10 +137,10 @@ Google ID token -> Xác định UID; Firestore Security Rules tin UID này
 
 ## Bằng chứng kiểm thử đã có
 
-Trên commit `1ef7a69`:
+Trên commit `33d4d3b`:
 
-- Firebase Emulator `#81`:
-  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51210140810>
+- Firebase Emulator `#85`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51215464559>
   — smoke test Auth + Firestore và 29/29 test Firestore Security Rules pass
   (0 fail, gồm `recordType = prayer`, tên vault, nhiều vault, truy vấn
   `updatedAt`, `updatedAt` không giảm/`deletedAt` hợp lệ/không lùi khi xóa tiếp,
@@ -148,23 +148,25 @@ Trên commit `1ef7a69`:
   thiết bị khác, `cryptoVersion` v2 cho AAD ràng buộc metadata và kiểm tra
   revision liên kết tăng đúng 1/xác nhận lần đầu cần `approvalNonce`) với `firebase`
   ^13.5.1, `@firebase/rules-unit-testing` 6.0.0, Node 24, Java 25.
-- CI `#113`:
-  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51210140761>
+- CI `#117`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51215464720>
   — `flutter analyze` (120 info/warning không chặn), bước `Format check` bắt buộc,
-  178 test Flutter (gồm 5 test xóa tài khoản với xác thực lại mới — chưa xác thực
-  lại/cần đăng nhập gần đây, đăng xuất giữa chừng, mất mạng và chưa cấu hình
-  Firebase đều giữ nguyên dữ liệu; 4 test mã liên kết an toàn hơn; 4 test chống
-  phát lại/sửa revision/metadata; 3 test AAD v2, 11 test sự kiện trong năm, 2 test
-  thu hồi thiết bị tự xoay khóa vault, 9 test lịch âm năm, 6 test tìm ngày tốt
-  theo việc, 45 test đồng bộ Firebase, 4 test Tổng quan hôm nay, 13 test bộ lọc
-  sự kiện trong tab Lịch, 19 test nhắc lịch theo múi giờ, 13 test lọc/sắp xếp sự
-  kiện trong tab Sự kiện) và 13 test backend pass.
-- Security Audit `#73`:
-  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51210140782>
+  186 test Flutter (gồm 8 test tự đồng bộ mới — tín hiệu sau khi ghi local,
+  debounce/gộp thay đổi, tắt mạng rồi bật lại, foreground, token hết hạn thử lại
+  có backoff giới hạn, đăng xuất/đăng nhập lại, chưa cấu hình Firebase và không
+  chạy đồng bộ trùng; 5 test xóa tài khoản với xác thực lại; 4 test mã liên kết
+  an toàn hơn; 4 test chống phát lại/sửa revision/metadata; 3 test AAD v2, 11 test
+  sự kiện trong năm, 2 test thu hồi thiết bị tự xoay khóa vault, 9 test lịch âm
+  năm, 6 test tìm ngày tốt theo việc, 53 test đồng bộ Firebase, 4 test Tổng quan
+  hôm nay, 13 test bộ lọc sự kiện trong tab Lịch, 19 test nhắc lịch theo múi giờ,
+  13 test lọc/sắp xếp sự kiện trong tab Sự kiện) và 13 test backend pass.
+- Security Audit `#77`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51215464635>
   — `tool/security_check.py` (secret, phụ thuộc, giấy phép/nguồn dữ liệu) pass,
   `npm audit` pass, Flutter và backend tests pass.
 
-Trước đó trên commit `d1e5df6`: CI `#110` (173 test Flutter), Security Audit `#70`
+Trước đó trên commit `1ef7a69`: CI `#113` (178 test Flutter), Security Audit `#73`
+và Firebase Emulator `#81` (29/29 test rules) đã pass; trên `d1e5df6`: CI `#110` (173 test Flutter), Security Audit `#70`
 và Firebase Emulator `#78` (29/29 test rules) đã pass; trên `3c06479`: CI `#106` (169 test Flutter), Security Audit `#66`
 và Firebase Emulator `#74` (28/28 test rules) đã pass; trên `465cec9`: CI `#101` (165 test Flutter), Security Audit `#61`
 và Firebase Emulator `#69` đã pass; trên commit `e039da3`: CI `#98` (162 test Flutter), Security Audit `#58`
