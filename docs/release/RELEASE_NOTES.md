@@ -147,6 +147,10 @@
   lệch so với bảng công bố: 5 năm tháng nhuận lịch sử 1800–1811, 38 mốc ngày đầu
   tháng trước 1968 (UTC+8/UTC+7/lịch sử), 35 mốc sau 1968 lệch 1 ngày (thuật
   toán rút gọn) — danh sách đầy đủ và nguồn ở `docs/calendar/CALENDAR_VERIFICATION.md`.
+  `lunarToSolar`/`daysInLunarMonth` cũng chấp nhận tên năm dương kế tiếp
+  `LunarDate(1/11 nhuận, year: 2034/2129)` và quy về tháng nhuận 11 của năm âm
+  2033/2128, khớp `solarToLunar`; đã thêm golden test tháng 11 nhuận 2033/2034
+  và 2128/2129.
 - Tự đồng bộ sau thay đổi local: lưu/sửa/xóa sự kiện, ghi chú, nhắc, bài văn
   khấn riêng, yêu thích, lịch sử hoặc cài đặt phát tín hiệu trong bộ nhớ và được
   gộp bằng debounce 1,5 giây trước khi đồng bộ; mở ứng dụng/trở lại foreground
