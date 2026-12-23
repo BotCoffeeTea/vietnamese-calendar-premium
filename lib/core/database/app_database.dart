@@ -8,7 +8,7 @@ import 'package:sqflite/sqflite.dart';
 class AppDatabase {
   AppDatabase({this.databasePath, this.databaseFactoryOverride});
 
-  static const int schemaVersion = 4;
+  static const int schemaVersion = 5;
   static const String databaseName = 'lich_viet_premium.db';
 
   static final AppDatabase instance = AppDatabase();
@@ -130,6 +130,8 @@ class AppDatabase {
         title TEXT NOT NULL,
         content TEXT NOT NULL DEFAULT '',
         event_id TEXT,
+        pinned INTEGER NOT NULL DEFAULT 0,
+        label TEXT,
         created_at INTEGER NOT NULL,
         updated_at INTEGER NOT NULL,
         deleted_at INTEGER
@@ -364,6 +366,20 @@ class AppDatabase {
     );
   }
 
+  /// Thêm trường ghim/nhãn màu cho ghi chú (schema v5), giữ dữ liệu cũ.
+  static Future<void> upgradeNotesForPinAndLabel(Database db) async {
+    final columns = await db.rawQuery('PRAGMA table_info(notes)');
+    final names = columns.map((row) => row['name']).toSet();
+    if (!names.contains('pinned')) {
+      await db.execute(
+        'ALTER TABLE notes ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0',
+      );
+    }
+    if (!names.contains('label')) {
+      await db.execute('ALTER TABLE notes ADD COLUMN label TEXT');
+    }
+  }
+
   /// Bảng bài văn khấn riêng của người dùng (schema v3).
   ///
   /// Bản riêng được lưu trên thiết bị, không ghi đè dữ liệu tĩnh; xóa là xóa
@@ -427,6 +443,16 @@ class AppDatabase {
             'schema_migrations',
             <String, Object?>{
               'version': 4,
+              'applied_at': DateTime.now().millisecondsSinceEpoch,
+            },
+            conflictAlgorithm: ConflictAlgorithm.replace);
+        break;
+      case 5:
+        await upgradeNotesForPinAndLabel(db);
+        await db.insert(
+            'schema_migrations',
+            <String, Object?>{
+              'version': 5,
               'applied_at': DateTime.now().millisecondsSinceEpoch,
             },
             conflictAlgorithm: ConflictAlgorithm.replace);

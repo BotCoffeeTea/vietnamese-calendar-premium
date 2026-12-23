@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 import '../../../core/providers.dart';
 import '../../../core/widgets/surface_card.dart';
 import '../domain/note_item.dart';
+import '../domain/note_query.dart';
 
 class NotesScreen extends ConsumerStatefulWidget {
   const NotesScreen({super.key});
@@ -14,7 +15,15 @@ class NotesScreen extends ConsumerStatefulWidget {
 }
 
 class _NotesScreenState extends ConsumerState<NotesScreen> {
+  final _searchController = TextEditingController();
   String _query = '';
+  NoteLabel? _labelFilter;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -30,13 +39,37 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
               child: TextField(
+                controller: _searchController,
                 decoration: const InputDecoration(
                   hintText: 'Tìm ghi chú…',
                   prefixIcon: Icon(Icons.search_rounded),
                 ),
                 onChanged: (value) => setState(() => _query = value),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    _FilterChip(
+                      label: 'Tất cả',
+                      selected: _labelFilter == null,
+                      onSelected: () => setState(() => _labelFilter = null),
+                    ),
+                    for (final label in NoteLabel.values) ...[
+                      const SizedBox(width: 8),
+                      _FilterChip(
+                        label: label.label,
+                        selected: _labelFilter == label,
+                        onSelected: () => setState(() => _labelFilter = label),
+                      ),
+                    ],
+                  ],
+                ),
               ),
             ),
             Expanded(
@@ -47,26 +80,30 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
                   onRetry: () => ref.invalidate(notesProvider),
                 ),
                 data: (items) {
-                  final normalized = _query.trim().toLowerCase();
-                  final filtered = normalized.isEmpty
-                      ? items
-                      : items
-                          .where(
-                            (note) => '${note.title} ${note.content}'
-                                .toLowerCase()
-                                .contains(normalized),
-                          )
-                          .toList(growable: false);
+                  final query = NoteQuery(
+                    search: _query,
+                    label: _labelFilter,
+                  );
+                  final filtered = query.apply(items);
                   if (filtered.isEmpty) {
+                    if (query.isActive) {
+                      return EmptyState(
+                        icon: Icons.filter_alt_off_outlined,
+                        title: 'Không có ghi chú khớp bộ lọc',
+                        message: 'Thử từ khóa khác hoặc chọn nhãn khác.',
+                        action: OutlinedButton.icon(
+                          onPressed: _clearFilters,
+                          icon: const Icon(Icons.filter_alt_off_outlined),
+                          label: const Text('Xóa lọc'),
+                        ),
+                      );
+                    }
                     return EmptyState(
                       icon: Icons.sticky_note_2_outlined,
-                      title: normalized.isEmpty
-                          ? 'Chưa có ghi chú'
-                          : 'Không tìm thấy ghi chú',
-                      message: normalized.isEmpty
-                          ? 'Ghi lại việc cần làm, lời nhắc hoặc thông tin quan trọng. '
-                              'Ghi chú được lưu offline trong SQLite.'
-                          : 'Thử từ khóa khác.',
+                      title: 'Chưa có ghi chú',
+                      message:
+                          'Ghi lại việc cần làm, lời nhắc hoặc thông tin quan trọng. '
+                          'Ghi chú được lưu offline trong SQLite.',
                       action: FilledButton.icon(
                         onPressed: () => _openEditor(),
                         icon: const Icon(Icons.add_rounded),
@@ -80,37 +117,10 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
                     separatorBuilder: (_, __) => const SizedBox(height: 12),
                     itemBuilder: (context, index) {
                       final note = filtered[index];
-                      return SurfaceCard(
+                      return _NoteCard(
+                        note: note,
                         onTap: () => _openEditor(existing: note),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              note.title,
-                              style: Theme.of(context).textTheme.titleMedium,
-                            ),
-                            if (note.content.trim().isNotEmpty) ...[
-                              const SizedBox(height: 6),
-                              Text(
-                                note.content,
-                                maxLines: 4,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context).textTheme.bodyMedium,
-                              ),
-                            ],
-                            const SizedBox(height: 8),
-                            Text(
-                              _formatDate(note.updatedAt),
-                              style: Theme.of(
-                                context,
-                              ).textTheme.bodySmall?.copyWith(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.onSurfaceVariant,
-                                  ),
-                            ),
-                          ],
-                        ),
+                        onTogglePin: () => _togglePinned(note),
                       );
                     },
                   );
@@ -123,12 +133,30 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
     );
   }
 
-  String _formatDate(DateTime value) {
-    final hour = value.hour.toString().padLeft(2, '0');
-    final minute = value.minute.toString().padLeft(2, '0');
-    final day = value.day.toString().padLeft(2, '0');
-    final month = value.month.toString().padLeft(2, '0');
-    return 'Cập nhật $hour:$minute $day/$month/${value.year}';
+  void _clearFilters() {
+    _searchController.clear();
+    setState(() {
+      _query = '';
+      _labelFilter = null;
+    });
+  }
+
+  Future<void> _togglePinned(NoteItem note) async {
+    try {
+      await ref.read(notesRepositoryProvider).save(
+            note.copyWith(
+              pinned: !note.pinned,
+              updatedAt: DateTime.now(),
+            ),
+          );
+      ref.invalidate(notesProvider);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('$error')));
+      }
+    }
   }
 
   Future<void> _openEditor({NoteItem? existing}) async {
@@ -136,6 +164,169 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
       MaterialPageRoute<void>(builder: (_) => NoteEditorScreen(note: existing)),
     );
     ref.invalidate(notesProvider);
+  }
+}
+
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({
+    required this.label,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return FilterChip(
+      label: Text(label),
+      selected: selected,
+      onSelected: (_) => onSelected(),
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+    );
+  }
+}
+
+class _NoteCard extends StatelessWidget {
+  const _NoteCard({
+    required this.note,
+    required this.onTap,
+    required this.onTogglePin,
+  });
+
+  final NoteItem note;
+  final VoidCallback onTap;
+  final VoidCallback onTogglePin;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final label = note.label;
+    final semanticParts = <String>[
+      note.title,
+      if (label != null) label.label,
+      if (note.pinned) 'đã ghim',
+      'sửa ghi chú',
+    ];
+    return SurfaceCard(
+      onTap: onTap,
+      semanticLabel: semanticParts.join(', '),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
+                  note.title,
+                  style: theme.textTheme.titleMedium,
+                ),
+              ),
+              IconButton(
+                tooltip: note.pinned
+                    ? 'Bỏ ghim ghi chú'
+                    : 'Ghim ghi chú',
+                onPressed: onTogglePin,
+                icon: Icon(
+                  note.pinned
+                      ? Icons.push_pin_rounded
+                      : Icons.push_pin_outlined,
+                  color: note.pinned
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+          if (note.content.trim().isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              note.content,
+              maxLines: 4,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodyMedium,
+            ),
+          ],
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                _formatDate(note.updatedAt),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              if (label != null) _LabelBadge(label: label),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _formatDate(DateTime value) {
+    final hour = value.hour.toString().padLeft(2, '0');
+    final minute = value.minute.toString().padLeft(2, '0');
+    final day = value.day.toString().padLeft(2, '0');
+    final month = value.month.toString().padLeft(2, '0');
+    return 'Cập nhật $hour:$minute $day/$month/${value.year}';
+  }
+}
+
+class _LabelBadge extends StatelessWidget {
+  const _LabelBadge({required this.label});
+
+  final NoteLabel label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: _labelBackground(theme, label),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label.label,
+        style: theme.textTheme.labelSmall?.copyWith(
+          color: _labelForeground(theme, label),
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+}
+
+Color _labelBackground(ThemeData theme, NoteLabel label) {
+  switch (label) {
+    case NoteLabel.important:
+      return theme.colorScheme.errorContainer;
+    case NoteLabel.family:
+      return theme.colorScheme.secondaryContainer;
+    case NoteLabel.work:
+      return theme.colorScheme.primaryContainer;
+    case NoteLabel.other:
+      return theme.colorScheme.surfaceContainerHighest;
+  }
+}
+
+Color _labelForeground(ThemeData theme, NoteLabel label) {
+  switch (label) {
+    case NoteLabel.important:
+      return theme.colorScheme.onErrorContainer;
+    case NoteLabel.family:
+      return theme.colorScheme.onSecondaryContainer;
+    case NoteLabel.work:
+      return theme.colorScheme.onPrimaryContainer;
+    case NoteLabel.other:
+      return theme.colorScheme.onSurfaceVariant;
   }
 }
 
@@ -152,6 +343,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
   final _contentController = TextEditingController();
+  NoteLabel? _label;
   bool _saving = false;
 
   @override
@@ -161,6 +353,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
     if (note != null) {
       _titleController.text = note.title;
       _contentController.text = note.content;
+      _label = note.label;
     }
   }
 
@@ -215,6 +408,21 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
                   alignLabelWithHint: true,
                 ),
               ),
+              const SizedBox(height: 16),
+              Text(
+                'Nhãn màu',
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  _labelChip(context, null, 'Không nhãn'),
+                  for (final label in NoteLabel.values)
+                    _labelChip(context, label, label.label),
+                ],
+              ),
             ],
           ),
         ),
@@ -230,6 +438,29 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
     );
   }
 
+  Widget _labelChip(BuildContext context, NoteLabel? label, String text) {
+    final theme = Theme.of(context);
+    final selected = _label == label;
+    return ChoiceChip(
+      label: Text(text),
+      selected: selected,
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+      avatar: label == null
+          ? null
+          : Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(
+                color: _labelBackground(theme, label),
+                shape: BoxShape.circle,
+              ),
+            ),
+      onSelected: _saving
+          ? null
+          : (_) => setState(() => _label = label),
+    );
+  }
+
   Future<void> _save() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() => _saving = true);
@@ -241,6 +472,8 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
         title: _titleController.text.trim(),
         content: _contentController.text.trim(),
         eventId: existing?.eventId,
+        pinned: existing?.pinned ?? false,
+        label: _label,
         createdAt: existing?.createdAt ?? now,
         updatedAt: now,
       );
