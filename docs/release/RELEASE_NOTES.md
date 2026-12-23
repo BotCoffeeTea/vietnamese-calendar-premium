@@ -126,6 +126,16 @@
   hợp nhất xung đột, nhận tombstone và tự đọc đầy đủ định kỳ sau 10 lần hoặc
   24 giờ; offline giữ nguyên dữ liệu local và mốc cũ, không đổi schema bản ghi
   công khai hay Security Rules.
+- Mốc đồng bộ không phụ thuộc đồng hồ thiết bị: mốc lưu thêm bản đồ revision
+  của từng bản ghi lấy từ Firestore, phát hiện lệch đồng hồ giữa các thiết bị
+  qua `syncMetadata` (dung sai 5 phút), mốc tương lai hoặc bản ghi có `updatedAt`
+  vượt giờ máy để đọc đầy đủ thay vì tin mốc `updatedAt`; bản ghi sửa đúng bằng
+  mốc vẫn được đọc tăng dần, tắt mạng rồi bật lại không mất mốc, không bỏ sót
+  cập nhật và không hồi sinh tombstone; vẫn đọc đầy đủ định kỳ sau 10 lần hoặc
+  24 giờ, xử lý xung đột như cũ; không đổi schema công khai hay Security Rules
+  (không thêm index); chi phí đọc tăng dần gồm bản ghi đổi/tombstone và một
+  lượt đọc metadata mỗi thiết bị, còn đọc đầy đủ đọc toàn bộ bản ghi của vault
+  khi chưa có mốc, lệch đồng hồ, thiếu bản đồ revision hoặc đến kỳ.
 - Tự đồng bộ sau thay đổi local: lưu/sửa/xóa sự kiện, ghi chú, nhắc, bài văn
   khấn riêng, yêu thích, lịch sử hoặc cài đặt phát tín hiệu trong bộ nhớ và được
   gộp bằng debounce 1,5 giây trước khi đồng bộ; mở ứng dụng/trở lại foreground
@@ -196,8 +206,13 @@
   trên máy dùng chung giữa các vault; vault chưa có khóa trên thiết bị cần khóa
   khôi phục/mã liên kết để mở; danh sách offline chỉ gồm vault đã biết. Đồng
   bộ tăng dần mới có test đơn vị với Firestore giả và test truy vấn trên
-  emulator, chưa đo chi phí/độ trễ hay kiểm thử trên thiết bị thật; bản ghi có
-  đồng hồ thiết bị chậm hơn mốc có thể bị bỏ sót tới lần đọc đầy đủ định kỳ.
+  emulator, chưa đo chi phí/độ trễ hay kiểm thử trên thiết bị thật; mốc đồng bộ
+  không phụ thuộc đồng hồ dùng dung sai 5 phút và phát hiện lệch qua
+  `syncMetadata` do thiết bị ghi, lệch nhỏ hơn 5 phút không kích hoạt đọc đầy
+  đủ, metadata thiết bị khác cũ/lệch xa có thể gây đọc đầy đủ thường xuyên (tốn
+  đọc hơn); bản ghi có `updatedAt` vượt giờ máy hoặc mốc tương lai cũng đọc đầy
+  đủ; kiểm tra chống phát lại và Rules `updatedAt` vẫn dựa trên đồng hồ thiết
+  bị ghi nên sửa cùng bản ghi từ thiết bị đồng hồ nhanh có thể bị từ chối.
   Màn hình Tổng quan hôm nay mới có test đơn vị dữ liệu và widget test trạng
   thái cơ bản, chưa kiểm thử trên thiết bị thật; bài văn khấn gợi ý, giờ hoàng
   đạo/hướng chỉ mang tính tham khảo. Bộ lọc sự kiện trong tab Lịch mới có test

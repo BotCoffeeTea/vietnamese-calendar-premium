@@ -97,6 +97,15 @@ Các tình huống đã có bằng chứng trong CI:
     lại khi có thay đổi mới; đăng xuất rồi đăng nhập lại không báo lỗi và đồng bộ
     lại; chưa cấu hình Firebase không đồng bộ/không lỗi; không chạy đồng bộ trùng
     khi đang đồng bộ (thay đổi giữa chừng hẹn một lượt sau).
+28. Mốc đồng bộ không phụ thuộc đồng hồ: A có đồng hồ nhanh hơn B (2 giờ) vẫn
+    nhận bản ghi B sửa nhờ phát hiện lệch đồng hồ qua `syncMetadata` rồi đọc
+    đầy đủ; A có đồng hồ chậm hơn B (2 giờ) cũng nhận được bản ghi B sửa; bản
+    ghi sửa đúng bằng mốc vẫn được đọc bằng truy vấn tăng dần (không đọc đầy
+    đủ); tắt mạng rồi bật lại không mất mốc và không bỏ sót cập nhật; lệch
+    đồng hồ không hồi sinh tombstone (remote vẫn là tombstone, không ghi đè
+    thêm). Mốc lưu thêm bản đồ `revisions` lấy từ Firestore; không đổi schema
+    công khai hay Security Rules; mới kiểm thử với Firestore giả, chưa kiểm thử
+    thiết bị thật.
 
 Ngoài ra workflow `firebase-emulator.yml` chạy smoke test với Firebase Emulator
 thật (Auth + Firestore): tạo tài khoản, đăng nhập lại kiểm tra UID ổn định,
@@ -105,14 +114,14 @@ và các trường bản mã; sau đó chạy bộ test Firestore Security Rules
 (`tool/firestore_rules_test.mjs`) kiểm tra các trường hợp được phép/từ chối,
 dữ liệu sai kiểu, thiếu/thừa trường, sửa trường quản trị, vượt kích thước,
 thiết bị chưa đăng ký/bị thu hồi và vòng đời mã liên kết (xem
-`docs/security/FIRESTORE_RULES.md`). Bằng chứng: Firebase Emulator `#85`
-(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51215464559>)
+`docs/security/FIRESTORE_RULES.md`). Bằng chứng: Firebase Emulator `#89`
+(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51221178532>)
 pass smoke test và 29/29 test Security Rules (0 fail, gồm `recordType = prayer`,
 tên vault, nhiều vault, truy vấn `updatedAt`, `updatedAt` không giảm/`deletedAt`
 hợp lệ/không lùi khi xóa tiếp, thiết bị bị thu hồi không tự bỏ thu hồi/sửa
 envelope, không sửa được thiết bị khác, `cryptoVersion` v2 cho AAD ràng buộc
 metadata, revision liên kết tăng đúng 1/xác nhận lần đầu cần `approvalNonce`) trên
-commit `33d4d3b`; trước đó Firebase Emulator `#81` trên `1ef7a69`, `#78` trên `d1e5df6`, `#74` trên `3c06479`, `#69` trên `465cec9`,
+commit `51fa7cf`; trước đó Firebase Emulator `#85` trên `33d4d3b`, `#81` trên `1ef7a69`, `#78` trên `d1e5df6`, `#74` trên `3c06479`, `#69` trên `465cec9`,
 `#66` trên `e039da3`, `#60` trên `3008f8d`, `#57` trên `283278e`, `#53` trên
 `b757d5a`, `#47` trên `86af6a9`, `#43` trên `2c3ef40`, `#38` trên `b7cd2cf`,
 `#34` trên `36eded4` và `#30` trên `4b3f149`.
@@ -137,8 +146,11 @@ Các tình huống bắt buộc theo đặc tả nhưng chưa có bằng chứng
   thiết bị cùng UID với nhiều vault (đã có test đơn vị engine/migration; chưa có
   widget test UI).
 - Đồng bộ tăng dần trên hai thiết bị thật: số lượt đọc/chi phí Firestore, lệch
-  đồng hồ thiết bị, tombstone, xung đột và lần đọc đầy đủ định kỳ (đã có test
-  đơn vị với Firestore giả và test truy vấn trên emulator).
+  đồng hồ thiết bị (A nhanh/chậm hơn B, sửa đúng mốc, tombstone), xung đột và
+  lần đọc đầy đủ định kỳ (đã có test đơn vị với Firestore giả và test truy vấn
+  trên emulator); chưa kiểm thử lệch đồng hồ/metadata `syncMetadata` thật trên
+  thiết bị hay Firebase project thật, chưa đo chi phí đọc tăng dần/đọc đầy đủ
+  trên Firestore thật.
 - Tự đồng bộ trên thiết bị thật: app lifecycle thật (mở/từ nền trở về), tắt/bật
   mạng thật, token Firebase hết hạn thật, đăng xuất rồi đăng nhập lại, debounce
   khi sửa nhiều mục liên tiếp và thử lại có backoff (đã có test đơn vị + widget

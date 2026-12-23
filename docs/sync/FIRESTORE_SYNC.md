@@ -1,14 +1,15 @@
 # Đồng bộ Firestore E2EE
 
-Trạng thái: Sync Engine + 53 test với Firestore giả (gồm bài văn khấn riêng,
+Trạng thái: Sync Engine + 58 test với Firestore giả (gồm bài văn khấn riêng,
 xoay khóa vault, nhật ký hoạt động/chẩn đoán, nhiều vault, đồng bộ tăng dần,
-chống phát lại/sửa metadata, mã liên kết an toàn hơn, xóa tài khoản cần xác
-thực lại và tự đồng bộ sau thay đổi local)
+mốc đồng bộ không phụ thuộc đồng hồ thiết bị, chống phát lại/sửa metadata, mã
+liên kết an toàn hơn, xóa tài khoản cần xác thực lại và tự đồng bộ sau thay
+đổi local)
 + smoke test Firebase Emulator + 29 test Security Rules qua workflow
 `firebase-emulator.yml` + quản lý thiết bị, khóa khôi phục, mã liên kết, thu
-hồi, xoay khóa vault, nhiều vault, nhật ký hoạt động, đồng bộ tăng dần, tự đồng
-bộ và xóa tài khoản; chưa deploy Firestore thật và chưa kiểm thử hai thiết bị
-Android/iOS thật.
+hồi, xoay khóa vault, nhiều vault, nhật ký hoạt động, đồng bộ tăng dần, mốc
+đồng bộ theo revision/đồng hồ, tự đồng bộ và xóa tài khoản; chưa deploy
+Firestore thật và chưa kiểm thử hai thiết bị Android/iOS thật.
 
 ## Mô hình Firestore
 
@@ -251,43 +252,63 @@ hay chưa), khóa khôi phục, mã liên kết, sao lưu/phục hồi (mở `Ba
   và cần khóa khôi phục/mã liên kết để mở; journal xoay khóa vault hiện vẫn chỉ
   một vault đang chờ; chưa có widget test UI hay kiểm thử trên thiết bị thật.
 
-## Đồng bộ tăng dần theo revision
+## Đồng bộ tăng dần theo revision và mốc không phụ thuộc đồng hồ
 
 - Mỗi vault lưu mốc đồng bộ trên thiết bị trong `sync_metadata` với khóa
   `firebase_sync_checkpoint_<vaultId>`: `updatedAt` (mốc `updatedAt` lớn nhất
-  đã thấy trên máy chủ), `lastRevision` (revision lớn nhất đã biết, khớp
-  `syncMetadata/{deviceId}.lastRevision` trên Firestore), `fullSyncAt` và
-  `syncCount` (số lần đồng bộ tăng dần kể từ lần đọc đầy đủ gần nhất).
+  đã thấy trên máy chủ/hàng local đã đồng bộ), `lastRevision` (revision lớn
+  nhất đã biết, khớp `syncMetadata/{deviceId}.lastRevision` trên Firestore),
+  `fullSyncAt` và `syncCount` (số lần đồng bộ tăng dần kể từ lần đọc đầy đủ gần
+  nhất) và `revisions` (bản đồ `recordId → revision` của từng bản ghi đã biết
+  lấy từ Firestore hoặc bản đã đẩy lên).
 - Sau lần đồng bộ đầu tiên (hoặc khi chưa có mốc, chưa có bản ghi sync local,
-  sau khi nhập vault Cloudflare cũ), engine đọc đầy đủ `records` để dựng mốc.
-  Các lần đồng bộ sau chỉ gọi truy vấn `where('updatedAt', '>=', mốc)` để lấy
-  bản ghi mới/đổi trên Firestore (gồm cả tombstone vì xóa mềm tăng `updatedAt`)
-  thay vì đọc toàn bộ vault.
+  mốc cũ chưa có `revisions`, sau khi nhập vault Cloudflare cũ), engine đọc
+  đầy đủ `records` để dựng mốc và bản đồ revision. Các lần đồng bộ sau chỉ gọi
+  truy vấn `where('updatedAt', '>=', mốc)` để lấy bản ghi mới/đổi trên Firestore
+  (gồm cả tombstone vì xóa mềm tăng `updatedAt`) thay vì đọc toàn bộ vault.
+- Trước khi tin mốc `updatedAt`, engine phát hiện lệch đồng hồ: đọc
+  `syncMetadata/{deviceId}` của các thiết bị khác trong vault (không đọc bản
+  ghi/dữ liệu), so `updatedAt` do thiết bị ghi với giờ máy hiện tại; lệch quá 5
+  phút, mốc/`fullSyncAt` nằm tương lai, hoặc không đọc được metadata đều chuyển
+  sang đọc đầy đủ `records`. Nếu kết quả đọc tăng dần có bản ghi mang `updatedAt`
+  vượt giờ máy quá 5 phút thì cũng đọc đầy đủ lại. `syncMetadata` vẫn ghi
+  `lastRevision` và `updatedAt` do thiết bị ghi (không đổi schema, không đổi
+  Security Rules); mốc `updatedAt`/`lastRevision` vẫn lưu local như trước.
 - Với bản ghi local không có trong kết quả tăng dần: nếu không đổi so với bản
-  chụp `base` thì bỏ qua (không đọc/ghi); nếu đã đổi thì đẩy lên bằng
-  `putRecord` với `expectedRevision = revision` đã biết (revision tăng 1); nếu
-  xung đột revision thì dùng bản ghi xung đột trả về để hợp nhất ba chiều như
-  bình thường; bản ghi mới hoàn toàn thì đọc riêng một bản ghi để tránh tạo đè.
-  Bản ghi local biến mất vẫn được gửi tombstone; bản ghi trên máy chủ đổi vẫn
-  đi qua hợp nhất/xung đột/lịch sử như bình thường.
+  chụp `base` thì bỏ qua (không đọc/ghi); nếu đã đổi thì đẩy lên bằng `putRecord`
+  với `expectedRevision = revision` đã biết (revision tăng 1); nếu xung đột
+  revision thì dùng bản ghi xung đột trả về để hợp nhất ba chiều như bình thường;
+  bản ghi mới hoàn toàn thì đọc riêng một bản ghi để tránh tạo đè. Bản ghi local
+  biến mất vẫn được gửi tombstone; bản ghi trên máy chủ đổi vẫn đi qua hợp
+  nhất/xung đột/lịch sử như bình thường.
 - Đọc đầy đủ định kỳ bảo đảm phát hiện lệch đồng hồ giữa thiết bị hoặc bản ghi
   bị xóa cứng ngoài luồng: tự động sau 10 lần đồng bộ tăng dần hoặc sau 24 giờ
   kể từ lần đọc đầy đủ gần nhất. Xóa vault/xóa tài khoản/nhập vault cũ xóa mốc
   tương ứng. Khi offline, lỗi mạng không cập nhật mốc và dữ liệu local được giữ
   nguyên; lần sau tự đồng bộ lại.
-- Không đổi schema bản ghi công khai; Security Rules bổ sung kiểm tra
-  `updatedAt` không giảm, `deletedAt <= updatedAt` và `deletedAt` không lùi khi
-  tiếp tục xóa (cùng `revision == cũ + 1` hiện có): truy vấn chỉ đọc dữ liệu
-  của chính UID, dùng chỉ mục một trường `updatedAt` mặc định của Firestore;
-  `syncMetadata` vẫn được ghi `lastRevision` để tương thích.
-- Giới hạn: truy vấn dựa trên `updatedAt` do thiết bị ghi nên bản ghi có đồng hồ
-  thiết bị chậm hơn mốc có thể bị bỏ sót cho tới lần đọc đầy đủ định kỳ; bản ghi
-  có `updatedAt` đúng bằng mốc được đọc lại ở ranh giới; đọc tăng dần không thấy
-  bản phát lại có `updatedAt` cũ hơn mốc nên chỉ phát hiện ở lần đọc đầy đủ định
-  kỳ; kiểm tra chống phát lại chỉ ở phía client, không có lịch sử revision do
-  máy chủ ký và người có quyền ghi Firestore (chủ project) vẫn có thể sửa dữ
-  liệu ngoài luồng rule; chưa đo chi phí/độ trễ trên Firestore thật và chưa
-  kiểm thử trên thiết bị thật.
+- Không đổi schema bản ghi công khai; Security Rules vẫn kiểm tra `updatedAt`
+  không giảm, `deletedAt <= updatedAt` và `deletedAt` không lùi khi tiếp tục xóa
+  (cùng `revision == cũ + 1` hiện có); truy vấn chỉ đọc dữ liệu của chính UID,
+  dùng chỉ mục một trường `updatedAt` mặc định của Firestore; đọc `syncMetadata`
+  dùng quyền chủ UID hiện có nên không cần index hay test rules mới.
+- Chi phí đọc: lần đồng bộ tăng dần đọc các bản ghi có `updatedAt >= mốc` (chỉ
+  bản ghi đổi/tombstone) cộng một lượt đọc metadata mỗi thiết bị trong
+  `syncMetadata`; lần đọc đầy đủ đọc toàn bộ `records` của vault (và giải mã/hợp
+  nhất từng bản ghi), xảy ra khi chưa có mốc/`revisions`, khi phát hiện lệch
+  đồng hồ (metadata thiết bị khác lệch quá 5 phút, không đọc được metadata, mốc
+  ở tương lai, hoặc bản ghi trả về có `updatedAt` vượt giờ máy), và định kỳ sau
+  10 lần hoặc 24 giờ.
+- Giới hạn: truy vấn vẫn dựa trên `updatedAt` do thiết bị ghi nên bản ghi có
+  đồng hồ thiết bị chậm hơn mốc có thể bị bỏ sót cho tới khi phát hiện lệch
+  đồng hồ hoặc lần đọc đầy đủ định kỳ; dung sai lệch đồng hồ là 5 phút nên lệch
+  nhỏ hơn 5 phút không kích hoạt đọc đầy đủ; bản ghi có `updatedAt` đúng bằng
+  mốc được đọc lại ở ranh giới; metadata thiết bị khác cũ hoặc lệch xa có thể
+  gây đọc đầy đủ thường xuyên (tốn đọc hơn); kiểm tra chống phát lại vẫn chỉ ở
+  phía client, Rules vẫn dựa trên `updatedAt` do thiết bị ghi nên sửa cùng bản
+  ghi từ thiết bị có đồng hồ nhanh có thể bị từ chối bởi kiểm tra `updatedAt`
+  không giảm hiện có; không có lịch sử revision do máy chủ ký và người có quyền
+  ghi Firestore (chủ project) vẫn có thể sửa dữ liệu ngoài luồng rule; chưa đo
+  chi phí/độ trễ trên Firestore thật và chưa kiểm thử trên thiết bị thật.
 
 ## Nhật ký hoạt động và chẩn đoán
 
@@ -351,9 +372,11 @@ hay chưa), khóa khôi phục, mã liên kết, sao lưu/phục hồi (mở `Ba
 
 ## Đánh đổi đã biết
 
-- Mỗi lần đồng bộ đọc toàn bộ `records` của vault (không có truy vấn tăng dần
-  theo thời điểm) để tránh phụ thuộc đồng hồ thiết bị; chỉ ghi các bản ghi thay
-  đổi. Với vài trăm bản ghi, số lượt đọc mỗi lần đồng bộ tương ứng số bản ghi.
+- Mỗi lần đồng bộ tăng dần chỉ đọc bản ghi có `updatedAt >= mốc` (bản ghi
+  đổi/tombstone) cộng một lượt đọc `syncMetadata` mỗi thiết bị; lần đọc đầy đủ
+  đọc toàn bộ `records` của vault và đọc lại toàn bộ khi phát hiện lệch đồng hồ,
+  mốc cũ thiếu `revisions` hoặc định kỳ (10 lần/24 giờ). Chỉ ghi các bản ghi
+  thay đổi.
 - `FirebaseSyncAutoSync` chỉ chạy khi đã cấu hình Firebase và đã đăng nhập;
   không có plugin lắng nghe trạng thái mạng nên “mạng có lại” được xử lý bằng
   thử lại có backoff/foreground/thay đổi local; backoff dừng sau 5 lần thử; tín
@@ -432,6 +455,11 @@ hay chưa), khóa khôi phục, mã liên kết, sao lưu/phục hồi (mở `Ba
   `updatedAt >= mốc`, đẩy sửa local bằng `expectedRevision` đã biết, nhận thay
   đổi/tombstone, xử lý xung đột và tự đọc đầy đủ định kỳ; offline không cập
   nhật mốc và giữ dữ liệu local;
+- mốc đồng bộ không phụ thuộc đồng hồ thiết bị: A có đồng hồ nhanh hơn B và A
+  có đồng hồ chậm hơn B vẫn nhận bản ghi B sửa (phát hiện lệch đồng hồ qua
+  `syncMetadata`, đọc đầy đủ), bản ghi sửa đúng bằng mốc vẫn được đọc tăng dần,
+  tắt mạng rồi bật lại không mất mốc/không bỏ sót cập nhật, lệch đồng hồ không
+  hồi sinh tombstone;
 - chống phát lại/sửa revision/metadata: bản cũ sau bản mới bị từ chối và giữ dữ
   liệu local, `updatedAt`/`deletedAt` lùi, revision nhảy bậc, tombstone hồi sinh
   bị từ chối, sửa revision/metadata làm sai toàn vẹn bị từ chối; nhiều thiết bị

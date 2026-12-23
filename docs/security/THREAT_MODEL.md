@@ -111,11 +111,15 @@ Google ID token -> Xác định UID; Firestore Security Rules tin UID này
   subcollection và dữ liệu sync local của vault đó; bản ghi sync/lịch sử/xung
   đột local tách theo `vault_id` (schema v4), dữ liệu ứng dụng trên máy vẫn
   dùng chung.
-- **Đồng bộ tăng dần**: mốc đồng bộ lưu local theo vault; sau lần đọc đầy đủ,
-  chỉ đọc bản ghi có `updatedAt >= mốc` và đẩy sửa local bằng `expectedRevision`
-  đã biết; đọc đầy đủ định kỳ sau 10 lần/sau 24 giờ để phát hiện lệch đồng hồ,
-  tombstone hoặc bản ghi bị xóa cứng; không đổi schema công khai và không nới
-  quyền Security Rules.
+- **Đồng bộ tăng dần**: mốc đồng bộ lưu local theo vault kèm bản đồ
+  `revisions` (recordId → revision) lấy từ Firestore/bản đã đẩy; sau lần đọc đầy
+  đủ, chỉ đọc bản ghi có `updatedAt >= mốc` và đẩy sửa local bằng
+  `expectedRevision` đã biết; phát hiện lệch đồng hồ qua `syncMetadata` của thiết
+  bị khác (dung sai 5 phút), mốc tương lai hoặc bản ghi có `updatedAt` vượt giờ
+  máy để đọc đầy đủ, vẫn đọc đầy đủ định kỳ sau 10 lần/sau 24 giờ để phát hiện
+  lệch đồng hồ, tombstone hoặc bản ghi bị xóa cứng; không đổi schema công khai
+  và không nới quyền Security Rules (đọc `syncMetadata` dùng quyền chủ UID hiện
+  có).
 - **`firebase.json`**: trỏ `firestore.rules` cho Firestore Emulator và deploy.
 - **`tool/firestore_rules_test.mjs`**: bộ test Security Rules với
   `@firebase/rules-unit-testing` chạy trong Firebase Emulator Suite, kiểm tra
@@ -137,10 +141,10 @@ Google ID token -> Xác định UID; Firestore Security Rules tin UID này
 
 ## Bằng chứng kiểm thử đã có
 
-Trên commit `33d4d3b`:
+Trên commit `51fa7cf`:
 
-- Firebase Emulator `#85`:
-  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51215464559>
+- Firebase Emulator `#89`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51221178532>
   — smoke test Auth + Firestore và 29/29 test Firestore Security Rules pass
   (0 fail, gồm `recordType = prayer`, tên vault, nhiều vault, truy vấn
   `updatedAt`, `updatedAt` không giảm/`deletedAt` hợp lệ/không lùi khi xóa tiếp,
@@ -148,24 +152,29 @@ Trên commit `33d4d3b`:
   thiết bị khác, `cryptoVersion` v2 cho AAD ràng buộc metadata và kiểm tra
   revision liên kết tăng đúng 1/xác nhận lần đầu cần `approvalNonce`) với `firebase`
   ^13.5.1, `@firebase/rules-unit-testing` 6.0.0, Node 24, Java 25.
-- CI `#117`:
-  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51215464720>
+- CI `#121`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51221178372>
   — `flutter analyze` (120 info/warning không chặn), bước `Format check` bắt buộc,
-  186 test Flutter (gồm 8 test tự đồng bộ mới — tín hiệu sau khi ghi local,
+  191 test Flutter (gồm 5 test mốc đồng bộ mới — A có đồng hồ nhanh hơn B và A
+  có đồng hồ chậm hơn B vẫn nhận bản ghi B sửa nhờ phát hiện lệch đồng hồ qua
+  `syncMetadata` rồi đọc đầy đủ, bản ghi sửa đúng bằng mốc vẫn được đọc tăng
+  dần, tắt mạng rồi bật lại không mất mốc/không bỏ sót cập nhật, lệch đồng hồ
+  không hồi sinh tombstone; 8 test tự đồng bộ mới — tín hiệu sau khi ghi local,
   debounce/gộp thay đổi, tắt mạng rồi bật lại, foreground, token hết hạn thử lại
   có backoff giới hạn, đăng xuất/đăng nhập lại, chưa cấu hình Firebase và không
   chạy đồng bộ trùng; 5 test xóa tài khoản với xác thực lại; 4 test mã liên kết
   an toàn hơn; 4 test chống phát lại/sửa revision/metadata; 3 test AAD v2, 11 test
   sự kiện trong năm, 2 test thu hồi thiết bị tự xoay khóa vault, 9 test lịch âm
-  năm, 6 test tìm ngày tốt theo việc, 53 test đồng bộ Firebase, 4 test Tổng quan
+  năm, 6 test tìm ngày tốt theo việc, 58 test đồng bộ Firebase, 4 test Tổng quan
   hôm nay, 13 test bộ lọc sự kiện trong tab Lịch, 19 test nhắc lịch theo múi giờ,
   13 test lọc/sắp xếp sự kiện trong tab Sự kiện) và 13 test backend pass.
-- Security Audit `#77`:
-  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51215464635>
+- Security Audit `#81`:
+  <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51221178403>
   — `tool/security_check.py` (secret, phụ thuộc, giấy phép/nguồn dữ liệu) pass,
   `npm audit` pass, Flutter và backend tests pass.
 
-Trước đó trên commit `1ef7a69`: CI `#113` (178 test Flutter), Security Audit `#73`
+Trước đó trên commit `33d4d3b`: CI `#117` (186 test Flutter), Security Audit `#77`
+và Firebase Emulator `#85` (29/29 test rules) đã pass; trên `1ef7a69`: CI `#113` (178 test Flutter), Security Audit `#73`
 và Firebase Emulator `#81` (29/29 test rules) đã pass; trên `d1e5df6`: CI `#110` (173 test Flutter), Security Audit `#70`
 và Firebase Emulator `#78` (29/29 test rules) đã pass; trên `3c06479`: CI `#106` (169 test Flutter), Security Audit `#66`
 và Firebase Emulator `#74` (28/28 test rules) đã pass; trên `465cec9`: CI `#101` (165 test Flutter), Security Audit `#61`
@@ -277,10 +286,19 @@ Google Sign-In thật hay đồng bộ trên hai thiết bị thật.
     khóa khôi phục/mã liên kết trước khi giải mã; tạo/đổi tên/xóa vault cần
     mạng; dữ liệu ứng dụng trên máy dùng chung giữa các vault; journal xoay
     khóa vault hiện chỉ một vault đang chờ; chưa kiểm thử trên thiết bị thật.
-15. **Đồng bộ tăng dần dựa trên `updatedAt` của thiết bị ghi**: bản ghi có đồng
-    hồ thiết bị chậm hơn mốc có thể bị bỏ sót cho tới lần đọc đầy đủ định kỳ (10 lần
-    hoặc 24 giờ); bản ghi đúng bằng mốc được đọc lại ở ranh giới; chưa đo chi
-    phí/độ trễ hay kiểm thử trên project/thiết bị thật.
+15. **Đồng bộ tăng dần dựa trên `updatedAt` của thiết bị ghi**: mốc đồng bộ lưu
+    thêm bản đồ `revisions` lấy từ Firestore/bản đã đẩy và engine phát hiện lệch
+    đồng hồ qua `syncMetadata` của thiết bị khác (dung sai 5 phút), mốc tương lai
+    hoặc bản ghi có `updatedAt` vượt giờ máy để đọc đầy đủ; lệch nhỏ hơn 5 phút
+    không kích hoạt đọc đầy đủ nên bản ghi có đồng hồ chậm hơn mốc vẫn có thể bị
+    bỏ sót cho tới lần phát hiện lệch đồng hồ hoặc lần đọc đầy đủ định kỳ (10 lần
+    hoặc 24 giờ); bản ghi đúng bằng mốc được đọc lại ở ranh giới; metadata thiết
+    bị khác cũ hoặc lệch xa có thể gây đọc đầy đủ thường xuyên (tốn đọc hơn); chi
+    phí đọc tăng dần gồm các bản ghi đổi/tombstone cộng một lượt đọc metadata mỗi
+    thiết bị, còn đọc đầy đủ đọc toàn bộ `records` của vault; kiểm tra chống phát
+    lại và Rules `updatedAt` vẫn dựa trên đồng hồ thiết bị ghi nên sửa cùng bản
+    ghi từ thiết bị đồng hồ nhanh có thể bị từ chối; chưa đo chi phí/độ trễ hay
+    kiểm thử trên project/thiết bị thật.
 16. **Bản ghi cũ dùng AAD v1**: bản ghi chưa được cập nhật hoặc xoay khóa vẫn
     dùng AAD v1 nên `revision`, `cryptoVersion` không nằm trong AAD (riêng
     `deletedAt` vẫn được đối chiếu với plaintext); bản ghi được cập nhật hoặc
