@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vietnamese_calendar_premium/features/prayer_library/data/prayer_library.dart';
 import 'package:vietnamese_calendar_premium/features/prayer_library/domain/prayer_article.dart';
+import 'package:vietnamese_calendar_premium/features/prayer_library/domain/prayer_library_audit.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -36,6 +37,12 @@ void main() {
           reason: article.id,
         );
         expect(
+          article.sourceStatus,
+          PrayerSourceStatus.unverified,
+          reason: article.id,
+        );
+        expect(article.sourceStatus.label, 'Chưa xác minh', reason: article.id);
+        expect(
           article.sourceReferences.length,
           greaterThanOrEqualTo(2),
           reason: article.id,
@@ -49,15 +56,167 @@ void main() {
           isTrue,
           reason: article.id,
         );
+        expect(
+          article.sourceReferences.any(
+            (reference) =>
+                reference.url != null && reference.url!.trim().isNotEmpty,
+          ),
+          isTrue,
+          reason: article.id,
+        );
         for (final reference in article.sourceReferences) {
           expect(reference.title.trim(), isNotEmpty, reason: article.id);
           expect(reference.note.trim(), isNotEmpty, reason: article.id);
+          if (reference.url != null) {
+            expect(reference.url!.trim(), isNotEmpty, reason: article.id);
+            expect(reference.url, startsWith('https://'), reason: article.id);
+          }
         }
         expect(article.source.trim(), isNotEmpty, reason: article.id);
         expect(article.license.trim(), isNotEmpty, reason: article.id);
       }
     },
   );
+
+  test('nguồn tham khảo lưu tác giả/năm/trang hoặc URL và không tự nâng trạng thái', () {
+    const reference = PrayerSourceReference(
+      title: 'Văn khấn cổ truyền Việt Nam',
+      note: 'Chưa đối chiếu bản in.',
+      author: 'Nguyễn Văn A',
+      year: '2000',
+      page: '12',
+      url: 'https://example.com/van-khan',
+    );
+    final restored = PrayerSourceReference.fromJson(reference.toJson());
+    expect(restored.title, reference.title);
+    expect(restored.note, reference.note);
+    expect(restored.author, 'Nguyễn Văn A');
+    expect(restored.year, '2000');
+    expect(restored.page, '12');
+    expect(restored.url, 'https://example.com/van-khan');
+
+    const noteOnly = PrayerSourceReference(
+      title: 'Ghi chú nguồn cũ',
+      note: 'Chưa đối chiếu ấn phẩm in.',
+    );
+    final restoredNote = PrayerSourceReference.fromJson(noteOnly.toJson());
+    expect(restoredNote.author, isNull);
+    expect(restoredNote.year, isNull);
+    expect(restoredNote.page, isNull);
+    expect(restoredNote.url, isNull);
+
+    expect(PrayerEditorialStatus.fromName('verified'),
+        PrayerEditorialStatus.verified);
+    expect(PrayerEditorialStatus.fromName('reference'),
+        PrayerEditorialStatus.reference);
+    expect(PrayerEditorialStatus.fromName('needsVerification'),
+        PrayerEditorialStatus.needsVerification);
+    expect(PrayerEditorialStatus.verified.label, 'Đã xác minh');
+    expect(PrayerEditorialStatus.reference.label, 'Tham khảo');
+    expect(PrayerEditorialStatus.needsVerification.label, 'Chưa xác minh');
+  });
+
+  test('phát hiện trùng lặp và dị bản của 100 bài', () async {
+    final articles = await PrayerLibrary.load();
+    final issues = findPrayerLibraryIssues(articles);
+    final variants = issues
+        .where((issue) => issue.kind == PrayerLibraryIssueKind.variant)
+        .toList(growable: false);
+    expect(
+      variants.map((issue) => issue.articleIds.first).toSet(),
+      <String>{
+        'gia-tien-dip-gio-dong',
+        'gia-tien-dip-tet-dong',
+        'mung-mot-dong',
+      },
+    );
+    expect(variants.length, 3);
+    expect(
+      issues.where(
+        (issue) => issue.kind == PrayerLibraryIssueKind.duplicateId,
+      ),
+      isEmpty,
+    );
+    expect(
+      issues.where(
+        (issue) => issue.kind == PrayerLibraryIssueKind.duplicateTitle,
+      ),
+      isEmpty,
+    );
+    expect(
+      issues.where(
+        (issue) => issue.kind == PrayerLibraryIssueKind.duplicateContent,
+      ),
+      isEmpty,
+    );
+    for (final variant in variants) {
+      expect(variant.isDuplicate, isFalse);
+      expect(variant.articleIds.length, greaterThan(1), reason: variant.message);
+    }
+    expect(
+      articles.map((article) => normalizePrayerText(article.title)).toSet().length,
+      100,
+    );
+    expect(articles.map((article) => article.id.toLowerCase()).toSet().length, 100);
+  });
+
+  test('audit báo trùng ID, tiêu đề, nội dung và dị bản bằng dữ liệu dựng sẵn', () {
+    PrayerArticle article({
+      required String id,
+      required String title,
+      required String content,
+      String category = 'Mùng 1',
+      String occasion = 'Mùng 1',
+    }) {
+      return PrayerArticle(
+        id: id,
+        title: title,
+        category: category,
+        occasion: occasion,
+        tradition: 'Việt Nam',
+        intro: 'Giới thiệu tham khảo.',
+        offeringGuide: 'Lễ vật tùy tâm.',
+        prayerText: content,
+        explanation: 'Nội dung tham khảo, không bắt buộc.',
+        sourceReferences: const <PrayerSourceReference>[
+          PrayerSourceReference(
+            title: 'Ghi chú kiểm thử',
+            note: 'Chưa đối chiếu bản in.',
+          ),
+        ],
+        editorialStatus: PrayerEditorialStatus.needsVerification,
+        licenseStatus: PrayerLicenseStatus.unverified,
+        version: '1.0',
+      );
+    }
+
+    final duplicates = findPrayerLibraryIssues(<PrayerArticle>[
+      article(id: 'trung', title: 'Văn khấn trùng', content: 'Nội dung trùng.'),
+      article(id: 'trung', title: 'Văn khấn trùng', content: 'Nội dung trùng.'),
+    ]);
+    expect(
+      duplicates.map((issue) => issue.kind).toSet(),
+      <PrayerLibraryIssueKind>{
+        PrayerLibraryIssueKind.duplicateId,
+        PrayerLibraryIssueKind.duplicateTitle,
+        PrayerLibraryIssueKind.duplicateContent,
+      },
+    );
+
+    final variantIssues = findPrayerLibraryIssues(<PrayerArticle>[
+      article(id: 'goc', title: 'Văn khấn mùng Một', content: 'Bản gốc.'),
+      article(
+        id: 'di-ban',
+        title: 'Văn khấn mùng Một (dị bản)',
+        content: 'Bản dị bản.',
+      ),
+    ]);
+    final variant = variantIssues.singleWhere(
+      (issue) => issue.kind == PrayerLibraryIssueKind.variant,
+    );
+    expect(variant.articleIds, <String>['di-ban', 'goc']);
+    expect(variant.message, contains('Văn khấn mùng Một'));
+  });
 
   test('tìm kiếm và danh mục hoạt động trên thư viện 100 bài', () async {
     final results = await PrayerLibrary.search('gia tiên');

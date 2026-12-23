@@ -1,5 +1,21 @@
 # Quyền sử dụng nội dung văn khấn
 
+## Hai loại giấy phép khác nhau
+
+- **Mã nguồn và tài liệu kỹ thuật** trong repository (Dart/Flutter, script,
+  test, tài liệu kỹ thuật): theo giấy phép **MIT** ở tệp `LICENSE` ở thư mục
+  gốc — được sử dụng, sao chép, sửa đổi và phân phối theo điều kiện MIT.
+- **Nội dung văn khấn** (100 bài trong `assets/data/prayers*.json`, gồm phần
+  chữ bài khấn, giới thiệu, hướng dẫn lễ vật và giải thích): là nội dung
+  truyền thống được biên tập mới theo lưu truyền dân gian, **không tự động
+  thuộc phạm vi cấp phép MIT**. Trạng thái quyền hiện là `unverified` — dùng
+  cá nhân, phi thương mại; chưa xác minh quyền đối với ấn phẩm in cụ thể;
+  không tuyên bố đã được cấp phép thương mại hay đã thuộc phạm vi công cộng.
+- Giấy phép MIT của mã nguồn không thay thế việc rà soát/xin phép đối với nội
+  dung văn khấn; trạng thái `unverified` của nội dung văn khấn không làm thay
+  đổi hiệu lực MIT của mã nguồn. Khi phát hành thương mại ứng dụng, cần rà
+  soát/xin phép quyền nội dung riêng.
+
 ## Trạng thái hiện tại
 
 - 100 bài văn khấn trong ứng dụng là nội dung truyền thống được **biên tập
@@ -16,6 +32,8 @@
 - Trang <https://lichngaytot.com/van-khan-co-truyen.html> do người dùng cung
   cấp chỉ được ghi là nguồn tham khảo chưa đối chiếu, không phải nguồn mà
   ứng dụng đã sao chép nguyên văn; chưa có xác nhận quyền từ trang này.
+- Các trường dẫn nguồn sách/tác giả/năm/trang (`author`, `year`, `page`) hiện
+  để trống vì chưa xác minh được thư mục/ấn phẩm; không tự điền nguồn giả.
 
 ## Các trạng thái quyền trong dữ liệu
 
@@ -41,4 +59,6 @@
 - Trước khi phát hành thương mại, cần rà soát quyền đối với mọi nguồn in được
   dùng để đối chiếu và xin phép nếu trích dẫn nội dung còn bản quyền.
 - Không tuyên bố nội dung hiện tại là đã được cấp phép hoặc đã thuộc phạm vi
-  công cộng khi chưa có bằng chứng.
+  công cộng khi chưa có bằng chứng; chi tiết kiểm chứng nguồn ở
+  `docs/content/SOURCES.md`, chính sách biên tập ở
+  `docs/content/EDITORIAL_POLICY.md`.

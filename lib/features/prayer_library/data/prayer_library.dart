@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 
 import '../domain/prayer_article.dart';
+import '../domain/prayer_library_audit.dart';
 
 class PrayerLibrary {
   PrayerLibrary._();
@@ -45,9 +46,16 @@ class PrayerLibrary {
       throw const FormatException('Thư viện văn khấn đang trống.');
     }
     final ids = <String>{};
+    final titles = <String>{};
     for (final article in articles) {
       if (!ids.add(article.id)) {
         throw FormatException('Trùng ID bài văn khấn: ${article.id}');
+      }
+      final normalizedTitle = normalizePrayerText(article.title);
+      if (!titles.add(normalizedTitle)) {
+        throw FormatException(
+          'Trùng tiêu đề bài văn khấn: ${article.title}',
+        );
       }
       if (article.id.isEmpty ||
           article.title.isEmpty ||
@@ -90,5 +98,11 @@ class PrayerLibrary {
   /// Danh sách nhóm tra cứu theo từ khóa (Gia tiên, Thổ Công, Rằm…).
   static List<PrayerSearchGroup> groups() {
     return List<PrayerSearchGroup>.unmodifiable(prayerSearchGroups);
+  }
+
+  /// Các phát hiện trùng lặp/dị bản của thư viện hiện có.
+  static Future<List<PrayerLibraryIssue>> findIssues() async {
+    final articles = await load();
+    return findPrayerLibraryIssues(articles);
   }
 }

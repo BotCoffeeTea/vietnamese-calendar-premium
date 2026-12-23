@@ -252,6 +252,12 @@ class _PrayerDetailScreenState extends ConsumerState<PrayerDetailScreen> {
                   children: [
                     Text('Nguồn tham khảo', style: theme.textTheme.titleMedium),
                     const SizedBox(height: 8),
+                    _StatusLine(
+                      label:
+                          'Trạng thái nguồn: ${article.sourceStatus.label}',
+                      description: article.sourceStatus.description,
+                    ),
+                    const SizedBox(height: 10),
                     if (article.sourceReferences.isEmpty)
                       Text(
                         'Bài này chưa ghi nguồn tham khảo.',
@@ -279,6 +285,15 @@ class _PrayerDetailScreenState extends ConsumerState<PrayerDetailScreen> {
                                   color: scheme.onSurfaceVariant,
                                 ),
                               ),
+                              if (_citationText(reference).isNotEmpty) ...[
+                                const SizedBox(height: 2),
+                                Text(
+                                  _citationText(reference),
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
                               if (reference.url != null &&
                                   reference.url!.isNotEmpty) ...[
                                 const SizedBox(height: 2),
@@ -314,7 +329,8 @@ class _PrayerDetailScreenState extends ConsumerState<PrayerDetailScreen> {
                     ),
                     const SizedBox(height: 8),
                     _StatusLine(
-                      label: 'Biên tập: ${article.editorialStatus.label}',
+                      label:
+                          'Trạng thái biên tập: ${article.editorialStatus.label}',
                       description: article.editorialStatus.description,
                     ),
                     const SizedBox(height: 8),
@@ -324,9 +340,10 @@ class _PrayerDetailScreenState extends ConsumerState<PrayerDetailScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Bài văn khấn là nội dung truyền thống mang tính tham '
-                      'khảo, không bắt buộc; hãy đọc trong tinh thần tôn trọng '
-                      'và thành tâm.',
+                      'Mọi bài văn khấn là nội dung truyền thống mang tính tham '
+                      'khảo, không bắt buộc, có thể có dị bản theo vùng miền '
+                      'và gia đình; hãy đọc trong tinh thần tôn trọng và '
+                      'thành tâm.',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
@@ -446,6 +463,18 @@ class _PrayerDetailScreenState extends ConsumerState<PrayerDetailScreen> {
       const SnackBar(content: Text('Đã sao chép nội dung văn khấn.')),
     );
   }
+}
+
+String _citationText(PrayerSourceReference reference) {
+  final parts = <String>[
+    if (reference.author != null && reference.author!.trim().isNotEmpty)
+      'Tác giả: ${reference.author!.trim()}',
+    if (reference.year != null && reference.year!.trim().isNotEmpty)
+      'Năm: ${reference.year!.trim()}',
+    if (reference.page != null && reference.page!.trim().isNotEmpty)
+      'Trang: ${reference.page!.trim()}',
+  ];
+  return parts.join(' • ');
 }
 
 class _SectionCard extends StatelessWidget {

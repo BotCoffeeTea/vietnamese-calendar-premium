@@ -9,17 +9,33 @@ class PrayerSourceReference {
   const PrayerSourceReference({
     required this.title,
     required this.note,
+    this.author,
+    this.year,
+    this.page,
     this.url,
   });
 
   final String title;
   final String note;
+
+  /// Tác giả của sách/nguồn nếu đã xác minh được; không tự điền.
+  final String? author;
+
+  /// Năm xuất bản của sách/nguồn nếu đã xác minh được; không tự điền.
+  final String? year;
+
+  /// Trang trích dẫn nếu đã xác minh được; không tự điền.
+  final String? page;
+
   final String? url;
 
   factory PrayerSourceReference.fromJson(Map<String, Object?> json) {
     return PrayerSourceReference(
       title: (json['title'] ?? '') as String,
       note: (json['note'] ?? '') as String,
+      author: json['author'] as String?,
+      year: json['year'] as String?,
+      page: json['page'] as String?,
       url: json['url'] as String?,
     );
   }
@@ -28,25 +44,40 @@ class PrayerSourceReference {
     return <String, Object?>{
       'title': title,
       'note': note,
+      if (author != null) 'author': author,
+      if (year != null) 'year': year,
+      if (page != null) 'page': page,
       if (url != null) 'url': url,
     };
   }
 }
 
-/// Trạng thái biên tập của bài văn khấn: bản sưu tầm, bản biên soạn, bản tự
-/// soạn hay còn cần đối chiếu thêm.
+/// Trạng thái biên tập của bài văn khấn: đã xác minh, tham khảo, bản sưu tầm,
+/// bản biên soạn, chưa xác minh hay bản tự soạn.
 enum PrayerEditorialStatus {
+  verified(
+    'Đã xác minh',
+    'Đã đối chiếu với ấn phẩm in hoặc nguồn học thuật cụ thể; chỉ dùng khi có '
+        'bằng chứng và người đối chiếu.',
+  ),
+  reference(
+    'Tham khảo',
+    'Biên soạn theo lưu truyền dân gian hoặc tài liệu tham khảo; chưa đối '
+        'chiếu bản in cụ thể.',
+  ),
   collected(
     'Bản sưu tầm',
     'Ghi lại theo nguồn sưu tầm; cần dẫn rõ nguồn gốc khi đối chiếu.',
   ),
   adapted(
     'Bản biên soạn',
-    'Biên soạn theo lưu truyền dân gian hoặc tài liệu tham khảo; chưa đối chiếu bản in cụ thể.',
+    'Biên soạn theo lưu truyền dân gian hoặc tài liệu tham khảo; chưa đối '
+        'chiếu bản in cụ thể.',
   ),
   needsVerification(
-    'Cần đối chiếu thêm',
-    'Bản biên soạn theo lưu truyền dân gian, chưa đối chiếu bản in cụ thể.',
+    'Chưa xác minh',
+    'Bản biên soạn theo lưu truyền dân gian; chưa đối chiếu bản in hoặc '
+        'nguồn học thuật cụ thể (cần đối chiếu thêm).',
   ),
   own(
     'Bản tự soạn',
@@ -64,6 +95,30 @@ enum PrayerEditorialStatus {
     }
     return PrayerEditorialStatus.needsVerification;
   }
+}
+
+/// Mức kiểm chứng nguồn/biên tập để hiển thị cho người dùng.
+///
+/// Không thay đổi dữ liệu đã lưu; được suy ra từ [PrayerEditorialStatus].
+enum PrayerSourceStatus {
+  verified(
+    'Đã xác minh',
+    'Nguồn đã được đối chiếu với ấn phẩm in hoặc nguồn học thuật cụ thể.',
+  ),
+  reference(
+    'Tham khảo',
+    'Nguồn hoặc bản biên soạn theo lưu truyền dân gian; dùng để tham khảo, '
+        'chưa đối chiếu bản in cụ thể.',
+  ),
+  unverified(
+    'Chưa xác minh',
+    'Chưa đối chiếu nguồn hoặc ấn phẩm in cụ thể; chỉ dùng để tham khảo.',
+  );
+
+  const PrayerSourceStatus(this.label, this.description);
+
+  final String label;
+  final String description;
 }
 
 /// Trạng thái quyền sử dụng của bài văn khấn.
@@ -150,12 +205,30 @@ class PrayerArticle {
   /// Tương thích: nhãn và mô tả trạng thái quyền sử dụng.
   String get license => '${licenseStatus.label}: ${licenseStatus.description}';
 
+  /// Mức kiểm chứng nguồn/biên tập hiển thị cho người dùng.
+  ///
+  /// Chỉ suy ra từ `editorialStatus`, không tự nâng trạng thái khi chưa có
+  /// nguồn được đối chiếu.
+  PrayerSourceStatus get sourceStatus {
+    switch (editorialStatus) {
+      case PrayerEditorialStatus.verified:
+        return PrayerSourceStatus.verified;
+      case PrayerEditorialStatus.reference:
+      case PrayerEditorialStatus.collected:
+      case PrayerEditorialStatus.adapted:
+      case PrayerEditorialStatus.own:
+        return PrayerSourceStatus.reference;
+      case PrayerEditorialStatus.needsVerification:
+        return PrayerSourceStatus.unverified;
+    }
+  }
+
   /// Tương thích: truyền thống/vùng miền của bài.
   String get region => tradition;
 
   String get searchText => '$title $category $occasion $tradition '
           '$intro $offeringGuide $prayerText $explanation '
-          '${sourceReferences.map((reference) => '${reference.title} ${reference.note}').join(' ')}'
+          '${sourceReferences.map((reference) => '${reference.title} ${reference.note} ${reference.author ?? ''} ${reference.year ?? ''} ${reference.page ?? ''} ${reference.url ?? ''}').join(' ')}'
       .toLowerCase();
 
   /// Đọc bài theo cấu trúc dữ liệu mới (bài riêng hoặc JSON mới).
@@ -236,8 +309,10 @@ class PrayerArticle {
         const PrayerSourceReference(
           title: 'Nguồn tham khảo do người dùng cung cấp',
           note: 'Trang lichngaytot.com do người dùng chỉ định để tham khảo; '
-              'chưa tải hoặc đối chiếu nội dung từng bài, không khẳng định '
-              'đây là nguồn gốc của bài.',
+              'đã mở xác nhận trang tổng hợp tồn tại nhưng trang chỉ liệt kê '
+              'nhóm bài và liên kết, không dẫn sách/tác giả/năm/trang cho '
+              'từng bài; chưa tải hoặc đối chiếu nội dung từng bài, không '
+              'khẳng định đây là nguồn gốc của bài.',
           url: 'https://lichngaytot.com/van-khan-co-truyen.html',
         ),
       ]),

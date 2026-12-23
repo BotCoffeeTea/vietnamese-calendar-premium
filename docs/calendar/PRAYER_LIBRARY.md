@@ -5,8 +5,8 @@
 - Tệp dữ liệu: `assets/data/prayers.json`,
   `assets/data/prayers_extra_1.json`, `assets/data/prayers_extra_2.json`.
 - Số bài hiện có: **100** (36 + 35 + 29).
-- Mục tiêu đặc tả: 100 bài. Ứng dụng kiểm tra ID duy nhất, metadata bắt buộc
-  và hiển thị đúng số lượng thực tế khi tải.
+- Mục tiêu đặc tả: 100 bài. Ứng dụng kiểm tra ID duy nhất, tiêu đề duy nhất,
+  metadata bắt buộc và hiển thị đúng số lượng thực tế khi tải.
 - Ba tệp JSON vẫn giữ định dạng cũ 9 trường để không làm hỏng dữ liệu; khi tải,
   `PrayerLibrary.load()` chuyển sang cấu trúc mới bằng
   `PrayerArticle.fromLegacyJson` (không sửa nội dung trong asset).
@@ -18,16 +18,38 @@ Mỗi bài có:
 - `id`, `title`, `category`, `occasion`, `tradition`
 - `intro` (giới thiệu), `offeringGuide` (hướng dẫn lễ vật),
   `prayerText` (nội dung bài khấn), `explanation` (giải thích/lưu ý)
-- `sourceReferences`: danh sách `{title, note, url?}`; `note` ghi rõ đã đối
-  chiếu hay chưa
-- `editorialStatus`: `collected` (bản sưu tầm), `adapted` (bản biên soạn),
-  `needsVerification` (cần đối chiếu thêm), `own` (bản tự soạn)
+- `sourceReferences`: danh sách `{title, note, author?, year?, page?, url?}`;
+  `note` ghi rõ đã đối chiếu hay chưa; `author`/`year`/`page` chỉ điền khi có
+  bằng chứng, không tự bịa nguồn
+- `editorialStatus`: `verified` (đã xác minh), `reference` (tham khảo),
+  `collected` (bản sưu tầm), `adapted` (bản biên soạn),
+  `needsVerification` (chưa xác minh, cần đối chiếu thêm),
+  `own` (bản tự soạn)
+- `sourceStatus` (suy ra từ `editorialStatus` để hiển thị): `verified`,
+  `reference`, `unverified`
 - `licenseStatus`: `unverified` (chưa xác minh quyền sử dụng),
   `publicDomain`, `permissionGranted`, `ownContent` (nội dung tự soạn)
 - `version`
 
 Các getter tương thích `content`, `source`, `license`, `region` vẫn được giữ
 để màn hình và test cũ biên dịch được.
+
+## Kiểm chứng nguồn, trùng lặp và dị bản
+
+- 100/100 bài có ID duy nhất và tiêu đề duy nhất sau khi chuẩn hóa chữ
+  thường/khoảng trắng; `PrayerLibrary.load()` báo lỗi nếu trùng ID hoặc trùng
+  tiêu đề.
+- `findPrayerLibraryIssues()` báo cáo trùng ID, trùng tiêu đề, trùng nội dung
+  và bài dị bản (tiêu đề có chữ “dị bản”), kèm các bài cùng danh mục + dịp;
+  `PrayerLibrary.findIssues()` trả về kết quả cho thư viện hiện tại.
+- Hiện có 3 bài dị bản giữ riêng, cùng dịp với bài gốc (không phải trùng lặp):
+  `gia-tien-dip-gio-dong`, `gia-tien-dip-tet-dong`, `mung-mot-dong`; chưa xác
+  định bản nào là chuẩn vì chưa đối chiếu bản in.
+- Không có bài nào trùng hoàn toàn tiêu đề hay nội dung với bài khác.
+- Chi tiết nguồn, trạng thái và danh sách dị bản ở
+  [SOURCES.md](../content/SOURCES.md); quyền sử dụng ở
+  [LICENSES.md](../content/LICENSES.md); chính sách biên tập ở
+  [EDITORIAL_POLICY.md](../content/EDITORIAL_POLICY.md).
 
 ## Nguồn và quyền sử dụng
 
@@ -38,13 +60,13 @@ Các getter tương thích `content`, `source`, `license`, `region` vẫn đư�
   truyền dân gian”) được giữ thành một mục trong `sourceReferences`.
 - Mọi bài có thêm mục `sourceReferences` trỏ tới
   <https://lichngaytot.com/van-khan-co-truyen.html> — nguồn tham khảo do người
-  dùng cung cấp, **chưa tải hoặc đối chiếu nội dung**, không khẳng định là
-  nguồn gốc của bài.
-- Cả 100 bài đang ở `editorialStatus = needsVerification` và
-  `licenseStatus = unverified`; chưa đối chiếu ấn phẩm in cụ thể.
-- Chi tiết: [SOURCES.md](../content/SOURCES.md),
-  [LICENSES.md](../content/LICENSES.md),
-  [EDITORIAL_POLICY.md](../content/EDITORIAL_POLICY.md).
+  dùng cung cấp, trang tổng hợp/danh mục; **chưa tải hoặc đối chiếu nội dung
+  từng bài**, không khẳng định là nguồn gốc của bài.
+- Cả 100 bài đang ở `editorialStatus = needsVerification` (“Chưa xác minh”),
+  `sourceStatus = unverified` và `licenseStatus = unverified`; chưa đối chiếu ấn
+  phẩm in cụ thể, chưa điền `author`/`year`/`page` cho nguồn sách.
+- Giấy phép mã nguồn MIT (tệp `LICENSE`) tách bạch với giấy phép nội dung văn
+  khấn; nội dung văn khấn không tự động thuộc MIT.
 
 ## Danh mục hiện có
 
@@ -104,14 +126,16 @@ lấp đầy nhóm.
 ## Màn hình chi tiết
 
 - Hiển thị giới thiệu, hướng dẫn lễ vật, nội dung bài khấn, giải thích/lưu ý,
-  nguồn tham khảo (tiêu đề, ghi chú, URL) và trạng thái biên tập/quyền.
+  nguồn tham khảo (tiêu đề, ghi chú, tác giả/năm/trang nếu có, URL), trạng thái
+  nguồn, trạng thái biên tập và trạng thái quyền của từng bài.
 - Ghi rõ mọi bài khấn là tham khảo, không bắt buộc, có thể có dị bản vùng
-  miền.
+  miền và gia đình.
 - Tăng/giảm cỡ chữ, chế độ đọc, tự cuộn, đọc to bằng TTS hệ thống, sao chép.
 
 ## Tính năng danh sách
 
 - Tìm kiếm theo tiêu đề, danh mục, dịp, truyền thống, nội dung, phần giới
-  thiệu/hướng dẫn/giải thích và nguồn tham khảo.
+  thiệu/hướng dẫn/giải thích và nguồn tham khảo (gồm cả URL/tác giả/năm/trang
+  nếu có).
 - Lọc theo nhóm (20 nhóm), theo danh mục (16 danh mục hiện có).
 - Yêu thích, lịch sử đọc, “Của tôi” (bài riêng).
