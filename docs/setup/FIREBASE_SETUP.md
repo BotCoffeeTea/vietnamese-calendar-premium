@@ -20,7 +20,7 @@ Các ID dưới đây do `tool/bootstrap_platforms.sh` sinh và được
 | --- | --- |
 | Android package/applicationId/namespace | `vn.lichviet.vietnamese_calendar_premium` |
 | iOS bundle identifier | `vn.lichviet.vietnameseCalendarPremium` |
-| Firebase project | Tự tạo trên Firebase Console (gói Spark) |
+| Firebase project | `lich-vietnam-premium` (Firebase Spark, không bật Blaze/billing) |
 
 Khi thêm ứng dụng Android/iOS trong Firebase Console, nhập đúng hai ID trên.
 Không đổi `--org`, `--project-name` hoặc tên package/bundle nếu không đăng ký lại
