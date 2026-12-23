@@ -37,22 +37,12 @@ jobs:
 
           names = {}
           failed = []
+          prints = {}
           errors = {}
-          details = []
-          keywords = (
-              "overflowed",
-              "RenderFlex",
-              "error-causing widget",
-              "overflowing",
-              "Expected:",
-              "Actual:",
-          )
           for line in Path("/tmp/a11y.json").read_text(errors="ignore").splitlines():
               try:
                   event = json.loads(line)
               except Exception:
-                  if any(word in line for word in keywords):
-                      details.append(line)
                   continue
               if not isinstance(event, dict):
                   continue
@@ -62,24 +52,34 @@ jobs:
                   names[test.get("id")] = test.get("name", "")
               elif kind == "error":
                   tid = event.get("testID")
-                  message = str(event.get("error", ""))
-                  errors.setdefault(tid, []).append(message)
-                  if any(word in message for word in keywords):
-                      details.append(message)
+                  errors.setdefault(tid, []).append(str(event.get("error", "")))
               elif kind == "print":
-                  message = str(event.get("message", ""))
-                  if any(word in message for word in keywords):
-                      details.append(message)
+                  tid = event.get("testID")
+                  prints.setdefault(tid, []).append(str(event.get("message", "")))
               elif kind == "testDone":
                   if event.get("result") != "success" and not event.get("hidden"):
                       failed.append(event.get("testID"))
           print("A11Y FAILURES: " + str(len(failed)))
+          compact = []
           for tid in failed:
               print("--- " + str(names.get(tid)))
-              for err in errors.get(tid, [])[:2]:
-                  print(err[:800])
-          print("OVERFLOW DETAILS:")
-          for detail in details[:40]:
-              print(detail[:1600])
+              sources = list(prints.get(tid, [])) + list(errors.get(tid, []))
+              for message in sources:
+                  for raw in message.splitlines():
+                      text = raw.strip()
+                      if (
+                          "overflowed" in text
+                          or "creator:" in text
+                          or "constraints:" in text
+                          or text.startswith("Row")
+                          or text.startswith("Column")
+                          or text.startswith("Flex")
+                          or "parentData:" in text
+                          or text.startswith("size:")
+                      ):
+                          compact.append(text[:300])
+          print("COMPACT OVERFLOWS:")
+          for item in compact[:80]:
+              print(item)
           PY
           exit $status
