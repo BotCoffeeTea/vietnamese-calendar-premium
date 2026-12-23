@@ -7,17 +7,19 @@ nhắc lịch, văn khấn, thời tiết miễn phí và đồng bộ mã hóa 
 > Trạng thái triển khai, kết quả kiểm thử và các phần còn dang dở được ghi
 > trung thực trong [docs/release/STATUS.md](docs/release/STATUS.md).
 >
-> Đã xác minh trên GitHub Actions tại commit `aa4c728`: CI `#142` xanh (199
-> test Flutter và 13 test backend, Format check bắt buộc), Security Audit `#102`
-> xanh (secret, phụ thuộc, giấy phép, `npm audit`), Firebase Emulator `#110`
-> xanh (smoke test Auth + Firestore và 29 test Security Rules, gồm bài văn khấn
-> riêng `recordType = prayer`). Cấu hình Firebase thật, `GIDClientID`/URL scheme
-> iOS, package/bundle ID, chép `google-services.json`/`GoogleService-Info.plist`,
+> Đã xác minh trên GitHub Actions tại commit `f161ee5`: CI `#145` xanh (202
+> test Flutter, gồm 3 test mới kiểm chứng trạng thái nguồn/trùng lặp/dị bản văn
+> khấn, và 13 test backend, Format check bắt buộc), Security Audit `#105` xanh
+> (secret, phụ thuộc, giấy phép, `npm audit`), Firebase Emulator `#113` xanh
+> (smoke test Auth + Firestore và 29 test Security Rules, gồm bài văn khấn riêng
+> `recordType = prayer`). Cấu hình Firebase thật, `GIDClientID`/URL scheme iOS,
+> package/bundle ID, chép `google-services.json`/`GoogleService-Info.plist`,
 > đường chưa/có cấu hình và sinh `pubspec.lock` đã được kiểm tra trên CI bằng
-> workflow tạm `#1` (đã xóa sau khi xác minh; `pubspec.lock` commit ở `21daf39`).
-> Android APK/AAB và iOS build không mã hóa ký là các bản trước khi thêm
-> Firebase/App Check, chưa build lại với cấu hình Firebase thật. Xem
-> [Trạng thái](docs/release/STATUS.md) để biết phần nào còn PARTIAL/BLOCKED.
+> workflow tạm `#1` trên `aa4c728` (đã xóa sau khi xác minh; `pubspec.lock`
+> commit ở `21daf39`). Android APK/AAB và iOS build không mã hóa ký là các bản
+> trước khi thêm Firebase/App Check, chưa build lại với cấu hình Firebase thật.
+> Xem [Trạng thái](docs/release/STATUS.md) để biết phần nào còn
+> PARTIAL/BLOCKED.
 
 ## Đặc điểm chính
 

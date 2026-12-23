@@ -57,6 +57,22 @@
   cấu trúc dữ liệu mới (giới thiệu, hướng dẫn lễ vật, nội dung, giải thích,
   nguồn tham khảo, trạng thái biên tập/quyền), 20 nhóm tra cứu, bài văn khấn
   riêng lưu trên thiết bị (có trong sao lưu).
+- Kiểm chứng nguồn và quyền văn khấn: `sourceReferences` hỗ trợ trường
+  `title, note, author?, year?, page?, url?`; `editorialStatus` bổ sung
+  `verified`/`reference` và `needsVerification` hiển thị “Chưa xác minh”;
+  `sourceStatus` suy ra `verified`/`reference`/`unverified`; cả 100 bài giữ
+  `unverified` (chưa đối chiếu bản in), không tự điền sách/tác giả/năm/trang,
+  không trích nguyên văn sách còn bản quyền, chưa dùng `publicDomain`/
+  `permissionGranted`; phát hiện trùng lặp/dị bản bằng
+  `findPrayerLibraryIssues()`/`findIssues()` với 3 bài dị bản giữ riêng
+  (`gia-tien-dip-gio-dong`, `gia-tien-dip-tet-dong`, `mung-mot-dong`), không
+  có trùng ID/tiêu đề/nội dung; màn hình chi tiết hiển thị trạng thái nguồn/
+  biên tập/quyền và ghi rõ tham khảo/không bắt buộc/dị bản vùng miền; tách bạch
+  giấy phép MIT mã nguồn với quyền nội dung văn khấn trong
+  `docs/content/LICENSES.md`; cập nhật `SOURCES.md`, `EDITORIAL_POLICY.md` và
+  `docs/calendar/PRAYER_LIBRARY.md`; nguồn lichngaytot.com là trang tổng hợp
+  do người dùng cung cấp, đã mở xác nhận trang tồn tại nhưng chưa đối chiếu
+  từng bài.
 - Sổ tay ghi chú, tiện ích đổi âm dương, Can Chi, tiết khí, tuổi.
 - Sao lưu JSON, sao lưu mã hóa, kiểm tra toàn vẹn.
 - Đồng bộ E2EE tùy chọn qua Cloudflare Worker + D1 (cần tự triển khai).
@@ -319,7 +335,9 @@
 - iOS build trong CI là bản không mã hóa ký (chưa có certificate/provisioning).
 - Integration test cần thiết bị/emulator; CI chạy unit/widget tests trên Linux.
 - Chưa có người hiệu đính văn hóa/ngôn ngữ và đối chiếu nguồn in cho toàn bộ
-  văn khấn; nguồn lichngaytot.com do người dùng cung cấp chưa được đối chiếu;
-  nhóm Thanh Minh/Đoan Ngọ chưa có bài; chưa kiểm thử đồng bộ bài văn khấn
-  riêng trên thiết bị thật (mới có test đơn vị và test Security Rules trên
-  emulator).
+  văn khấn; đã kiểm chứng cấu trúc/trạng thái/trùng lặp cho 100 bài (3 dị bản
+  giữ riêng, không trùng ID/tiêu đề/nội dung) nhưng nguồn lichngaytot.com do
+  người dùng cung cấp là trang tổng hợp chưa đối chiếu từng bài, chưa xác minh
+  quyền sử dụng hay thư mục sách/tác giả/năm/trang; nhóm Thanh Minh/Đoan Ngọ
+  chưa có bài; chưa kiểm thử đồng bộ bài văn khấn riêng trên thiết bị thật
+  (mới có test đơn vị và test Security Rules trên emulator).
