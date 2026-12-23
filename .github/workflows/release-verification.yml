@@ -288,7 +288,7 @@ jobs:
           retention-days: 14
 
   ios-build:
-    runs-on: macos-latest
+    runs-on: macos-14
     timeout-minutes: 60
     steps:
       - name: Checkout
