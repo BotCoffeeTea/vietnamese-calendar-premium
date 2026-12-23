@@ -2349,7 +2349,8 @@ void main() {
       expect(status.state, FirebaseSyncState.reauthRequired);
       expect(status.label, 'Cần xác thực lại để xóa tài khoản');
       expect(status.message, contains('xác thực lại'));
-      expect((await a.events.getAll()).first.title, 'Giữ khi chưa xác thực lại');
+      expect(
+          (await a.events.getAll()).first.title, 'Giữ khi chưa xác thực lại');
 
       a.gateway.reauthenticateResult = true;
       await a.engine.deleteAccountAndCloudData();
@@ -2495,7 +2496,8 @@ void main() {
       expect(remote.records[key], isNotEmpty);
       expect(await db.query('firebase_sync_records'), isNotEmpty);
       expect(await a.storage.read(key: 'sync_vault_id'), vaultId);
-      expect((await a.engine.status()).state, FirebaseSyncState.waitingForNetwork);
+      expect(
+          (await a.engine.status()).state, FirebaseSyncState.waitingForNetwork);
 
       remote.offline = false;
       await a.engine.deleteAccountAndCloudData();

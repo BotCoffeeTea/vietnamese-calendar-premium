@@ -1192,8 +1192,7 @@ class FirebaseSyncEngine {
         await _persistState(failure.state, failure.message);
         throw FirebaseSyncException(failure.message);
       }
-      const message =
-          'Cần xác thực lại bằng Google gần đây để xóa tài khoản. '
+      const message = 'Cần xác thực lại bằng Google gần đây để xóa tài khoản. '
           'Dữ liệu Firestore và dữ liệu đồng bộ trên máy vẫn giữ nguyên; '
           'hãy thử lại.';
       await _persistState(FirebaseSyncState.reauthRequired, message);
@@ -1227,9 +1226,8 @@ class FirebaseSyncEngine {
     } catch (error) {
       final failure = _translateError(error);
       final needsReauth = _errorCode(error) == 'requires-recent-login';
-      final state = needsReauth
-          ? FirebaseSyncState.reauthRequired
-          : failure.state;
+      final state =
+          needsReauth ? FirebaseSyncState.reauthRequired : failure.state;
       final message = needsReauth
           ? 'Dữ liệu Firestore đã xóa nhưng cần xác thực lại bằng Google gần '
               'đây để xóa tài khoản; dữ liệu trên máy vẫn giữ nguyên. Hãy thử '
