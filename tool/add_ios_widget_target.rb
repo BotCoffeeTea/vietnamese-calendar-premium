@@ -55,6 +55,15 @@ Dir.glob(File.join(root, 'ios', 'WidgetExtension', '*.swift')).sort.each do |pat
   widget_target.add_file_references([file_ref])
 end
 
+# Chia sẻ định nghĩa App Intent cho cả ứng dụng chính (đọc cấu hình widget)
+# và widget extension (dùng AppIntentConfiguration).
+intent_ref = widget_group.files.find do |file|
+  file.path == 'WidgetProfileIntent.swift' || file.display_name == 'WidgetProfileIntent.swift'
+end
+if intent_ref && !runner_target.source_build_phase.files.any? { |file| file.file_ref == intent_ref }
+  runner_target.add_file_references([intent_ref])
+end
+
 unless widget_target.frameworks_build_phase.files_references.any? { |file| file.display_name == 'WidgetKit.framework' }
   widget_target.add_system_framework('WidgetKit')
 end

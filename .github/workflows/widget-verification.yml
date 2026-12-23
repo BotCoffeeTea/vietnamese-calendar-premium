@@ -115,6 +115,9 @@ jobs:
       - name: Verify iOS widget extension sources exist
         run: |
           test -f ios/WidgetExtension/LichVietWidget.swift
+          test -f ios/WidgetExtension/WidgetProfileIntent.swift
+          grep -qF "AppIntentConfiguration" ios/WidgetExtension/LichVietWidget.swift
+          grep -qF "widgetConfigurationIntent(of: WidgetProfileIntent.self)" ios/Runner/AppDelegate.swift
           test -f ios/WidgetExtension/Info.plist
           test -f ios/Runner/Runner.entitlements
           grep -q "LichVietWidgetExtension" ios/Runner.xcodeproj/project.pbxproj

@@ -43,11 +43,11 @@ class _WidgetPreviewStudioScreenState
       final instanceConfigs =
           await ref.read(widgetBridgeProvider).getInstanceConfigs();
       for (final instance in instances) {
-        final profileId = 'instance:${instance.id}';
+        final profileId = _profileIdForInstance(instance);
+        final storedConfig = instanceConfigs[instance.id];
         profiles.putIfAbsent(
           profileId,
-          () =>
-              instanceConfigs[instance.id] ??
+          () => storedConfig?.copyWith(profileId: profileId) ??
               WidgetConfig.defaultsFor(instance.size).copyWith(
                 profileId: profileId,
               ),
@@ -96,7 +96,7 @@ class _WidgetPreviewStudioScreenState
   }
 
   void _selectInstance(WidgetInstanceInfo instance) {
-    final profileId = 'instance:${instance.id}';
+    final profileId = _profileIdForInstance(instance);
     setState(() {
       _profiles = <String, WidgetConfig>{
         ..._profiles,
@@ -107,6 +107,12 @@ class _WidgetPreviewStudioScreenState
       };
       _selectedProfileId = profileId;
     });
+  }
+
+  String _profileIdForInstance(WidgetInstanceInfo instance) {
+    final profileId = instance.profileId?.trim();
+    if (profileId != null && profileId.isNotEmpty) return profileId;
+    return 'instance:${instance.id}';
   }
 
   String? _instanceIdForProfile(String profileId) {

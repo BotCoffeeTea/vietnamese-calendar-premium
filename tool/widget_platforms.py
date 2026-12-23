@@ -1845,7 +1845,8 @@ def patch_android_manifest_widgets() -> None:
 
 
 def _ios_widget_swift() -> str:
-    return r"""import WidgetKit
+    return r"""import AppIntents
+import WidgetKit
 import SwiftUI
 
 private let appGroupId = "__APP_GROUP__"
@@ -1877,10 +1878,15 @@ private func profileSizeId(for family: WidgetFamily) -> String {
     }
 }
 
-private func loadConfig(for family: WidgetFamily) -> [String: Any] {
+private func loadConfig(profileId: String?, for family: WidgetFamily) -> [String: Any] {
+    let profiles = loadProfiles()
+    if let profileId, !profileId.isEmpty,
+       let profile = profiles[profileId] as? [String: Any] {
+        return profile
+    }
     let size = profileSizeId(for: family)
-    if let profiles = loadProfiles()["size:\(size)"] as? [String: Any] {
-        return profiles
+    if let profile = profiles["size:\(size)"] as? [String: Any] {
+        return profile
     }
     return [:]
 }
@@ -1984,7 +1990,7 @@ private struct Provider: TimelineProvider {
             WidgetEntry(
                 date: Date(),
                 payload: loadPayload(),
-                config: loadConfig(for: context.family)
+                config: loadConfig(profileId: nil, for: context.family)
             )
         )
     }
@@ -1992,7 +1998,7 @@ private struct Provider: TimelineProvider {
     func getTimeline(in context: Context, completion: @escaping (Timeline<WidgetEntry>) -> Void) {
         let now = Date()
         let payload = loadPayload()
-        let config = loadConfig(for: context.family)
+        let config = loadConfig(profileId: nil, for: context.family)
         var entries: [WidgetEntry] = []
         for offset in 0..<4 {
             let date = Calendar.current.date(byAdding: .minute, value: offset * 15, to: now) ?? now
@@ -2001,6 +2007,51 @@ private struct Provider: TimelineProvider {
         let refresh = Calendar.current.date(byAdding: .minute, value: 60, to: now)
             ?? now.addingTimeInterval(3600)
         completion(Timeline(entries: entries, policy: .after(refresh)))
+    }
+}
+
+@available(iOSApplicationExtension 17.0, *)
+private struct WidgetIntentProvider: AppIntentTimelineProvider {
+    func placeholder(in context: Context) -> WidgetEntry {
+        WidgetEntry(date: Date(), payload: [:], config: [:])
+    }
+
+    func snapshot(
+        for configuration: WidgetProfileIntent,
+        in context: Context
+    ) async -> WidgetEntry {
+        WidgetEntry(
+            date: Date(),
+            payload: loadPayload(),
+            config: loadConfig(
+                profileId: configuration.profile?.id,
+                for: context.family
+            )
+        )
+    }
+
+    func timeline(
+        for configuration: WidgetProfileIntent,
+        in context: Context
+    ) async -> Timeline<WidgetEntry> {
+        let now = Date()
+        let payload = loadPayload()
+        let config = loadConfig(
+            profileId: configuration.profile?.id,
+            for: context.family
+        )
+        var entries: [WidgetEntry] = []
+        for offset in 0..<4 {
+            let date = Calendar.current.date(
+                byAdding: .minute,
+                value: offset * 15,
+                to: now
+            ) ?? now
+            entries.append(WidgetEntry(date: date, payload: payload, config: config))
+        }
+        let refresh = Calendar.current.date(byAdding: .minute, value: 60, to: now)
+            ?? now.addingTimeInterval(3600)
+        return Timeline(entries: entries, policy: .after(refresh))
     }
 }
 
@@ -2508,14 +2559,152 @@ struct LichVietWidgetBundle: WidgetBundle {
 struct LichVietWidget: Widget {
     let kind = "LichVietWidget"
 
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: kind, provider: Provider()) { entry in
-            LichVietWidgetView(entry: entry)
+    func makeWidgetConfiguration() -> some WidgetConfiguration {
+        if #available(iOSApplicationExtension 17.0, *) {
+            return AppIntentConfiguration(
+                kind: kind,
+                intent: WidgetProfileIntent.self,
+                provider: WidgetIntentProvider()
+            ) { entry in
+                LichVietWidgetView(entry: entry)
+            }
+        } else {
+            return StaticConfiguration(kind: kind, provider: Provider()) { entry in
+                LichVietWidgetView(entry: entry)
+            }
         }
-        .configurationDisplayName("Lịch Việt Nam")
-        .description("Đồng hồ, lịch âm dương và sự kiện sắp tới.")
-        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
+
+    var body: some WidgetConfiguration {
+        makeWidgetConfiguration()
+            .configurationDisplayName("Lịch Việt Nam")
+            .description("Đồng hồ, lịch âm dương và sự kiện sắp tới.")
+            .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+    }
+}
+"""
+
+
+def _ios_widget_profile_intent_swift() -> str:
+    return r"""import AppIntents
+import Foundation
+
+private let widgetProfileAppGroupId = "__APP_GROUP__"
+
+private let standardWidgetProfileIds = [
+    "size:1x1",
+    "size:2x2",
+    "size:2x4",
+    "size:4x4",
+]
+
+func widgetProfileMap() -> [String: Any] {
+    let store = UserDefaults(suiteName: widgetProfileAppGroupId) ?? UserDefaults.standard
+    let raw = store.string(forKey: "profiles") ?? ""
+    guard let data = raw.data(using: .utf8),
+          let decoded = try? JSONSerialization.jsonObject(with: data),
+          let map = decoded as? [String: Any] else {
+        return [:]
+    }
+    return map
+}
+
+private func widgetSizeLabel(_ size: String) -> String {
+    switch size {
+    case "1x1": return "1×1"
+    case "2x2": return "2×2"
+    case "2x4": return "2×4"
+    case "4x4": return "4×4"
+    default: return size
+    }
+}
+
+private func widgetColorLabel(_ theme: String) -> String {
+    switch theme {
+    case "ivory": return "Trắng ngà"
+    case "champagne": return "Vàng champagne"
+    case "jade": return "Xanh ngọc"
+    default: return theme
+    }
+}
+
+func widgetProfileDisplayName(_ id: String, _ config: [String: Any]?) -> String {
+    var parts: [String] = []
+    if let size = config?["size"] as? String, !size.isEmpty {
+        parts.append(widgetSizeLabel(size))
+    } else if id.hasPrefix("size:") {
+        parts.append(widgetSizeLabel(String(id.dropFirst("size:".count))))
+    } else if !id.isEmpty {
+        parts.append(id)
+    }
+    if let theme = config?["colorTheme"] as? String, !theme.isEmpty {
+        parts.append(widgetColorLabel(theme))
+    }
+    return parts.joined(separator: " • ")
+}
+
+@available(iOS 17.0, iOSApplicationExtension 17.0, *)
+struct WidgetProfileEntity: AppEntity {
+    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Hồ sơ widget")
+    static var defaultQuery = WidgetProfileEntityQuery()
+
+    let id: String
+    let name: String
+
+    init(id: String, name: String) {
+        self.id = id
+        self.name = name
+    }
+
+    var displayRepresentation: DisplayRepresentation {
+        DisplayRepresentation(title: "\(name)", subtitle: "\(id)")
+    }
+}
+
+@available(iOS 17.0, iOSApplicationExtension 17.0, *)
+struct WidgetProfileEntityQuery: EntityQuery {
+    func entities(for identifiers: [String]) async throws -> [WidgetProfileEntity] {
+        let profiles = widgetProfileMap()
+        return identifiers.compactMap { rawId in
+            let id = rawId.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !id.isEmpty else { return nil }
+            return entity(for: id, profiles: profiles)
+        }
+    }
+
+    func suggestedEntities() async throws -> [WidgetProfileEntity] {
+        let profiles = widgetProfileMap()
+        let ids = Set(profiles.keys).union(standardWidgetProfileIds)
+        return ids.sorted().map { entity(for: $0, profiles: profiles) }
+    }
+
+    func defaultResult() async -> WidgetProfileEntity? {
+        let profiles = widgetProfileMap()
+        let ids = Set(profiles.keys)
+        let id = standardWidgetProfileIds.first(where: { ids.contains($0) })
+            ?? ids.sorted().first
+        guard let id else { return nil }
+        return entity(for: id, profiles: profiles)
+    }
+
+    private func entity(
+        for id: String,
+        profiles: [String: Any]
+    ) -> WidgetProfileEntity {
+        let name = widgetProfileDisplayName(id, profiles[id] as? [String: Any])
+        return WidgetProfileEntity(id: id, name: name.isEmpty ? id : name)
+    }
+}
+
+@available(iOS 17.0, iOSApplicationExtension 17.0, *)
+struct WidgetProfileIntent: WidgetConfigurationIntent {
+    static var title: LocalizedStringResource = "Cấu hình Lịch Việt"
+    static var description = IntentDescription("Chọn hồ sơ cấu hình cho widget.")
+
+    @Parameter(title: "Hồ sơ")
+    var profile: WidgetProfileEntity?
+
+    init() {}
 }
 """
 
@@ -2614,7 +2803,12 @@ class WidgetBridgePlugin: NSObject, FlutterPlugin {{
             let config = args["config"] as? String ?? ""
             if !id.isEmpty {{
                 store.set(config, forKey: "instance_\\(id)_config")
-                if let size = sizeIdFromInstanceId(id) {{
+                if #available(iOS 17.0, *) {{
+                    let profileId = store.string(forKey: "instance_\\(id)_profile_id") ?? ""
+                    if !profileId.isEmpty {{
+                        updateProfile(profileId: profileId, config: config, store: store)
+                    }}
+                }} else if let size = sizeIdFromInstanceId(id) {{
                     updateProfile(size: size, config: config, store: store)
                 }}
                 WidgetCenter.shared.reloadAllTimelines()
@@ -2637,18 +2831,44 @@ class WidgetBridgePlugin: NSObject, FlutterPlugin {{
     }}
 
     private func updateProfile(size: String, config: String, store: UserDefaults) {{
+        updateProfile(profileId: "size:\\(size)", config: config, store: store)
+    }}
+
+    private func updateProfile(profileId: String, config: String, store: UserDefaults) {{
         let raw = store.string(forKey: "profiles") ?? ""
         guard let data = raw.data(using: .utf8),
               let decoded = try? JSONSerialization.jsonObject(with: data),
               var profiles = decoded as? [String: Any] else {{ return }}
         if let configData = config.data(using: .utf8),
            let profile = try? JSONSerialization.jsonObject(with: configData) as? [String: Any] {{
-            profiles["size:\\(size)"] = profile
+            profiles[profileId] = profile
             if let encoded = try? JSONSerialization.data(withJSONObject: profiles),
                let string = String(data: encoded, encoding: .utf8) {{
                 store.set(string, forKey: "profiles")
             }}
         }}
+    }}
+
+    private func resolveProfileId(
+        for info: WidgetInfo,
+        id: String,
+        size: String,
+        store: UserDefaults
+    ) -> String {{
+        var selected = ""
+        if #available(iOS 17.0, *) {{
+            if let intent = info.widgetConfigurationIntent(of: WidgetProfileIntent.self),
+               let profile = intent.profile,
+               !profile.id.isEmpty {{
+                selected = profile.id
+            }} else {{
+                selected = "size:\\(size)"
+            }}
+        }} else {{
+            selected = "instance:\\(id)"
+        }}
+        store.set(selected, forKey: "instance_\\(id)_profile_id")
+        return selected
     }}
 
     private func getInstances(result: @escaping FlutterResult) {{
@@ -2661,6 +2881,7 @@ class WidgetBridgePlugin: NSObject, FlutterPlugin {{
                 list = []
             }}
             var output: [[String: Any]] = []
+            let store = self.defaults()
             for (index, info) in list.enumerated() {{
                 let size: String
                 switch info.family {{
@@ -2669,10 +2890,16 @@ class WidgetBridgePlugin: NSObject, FlutterPlugin {{
                 default: size = "4x4"
                 }}
                 let id = "ios:\\(info.kind):\\(index)"
+                let profileId = resolveProfileId(
+                    for: info,
+                    id: id,
+                    size: size,
+                    store: store
+                )
                 output.append([
                     "id": id,
                     "size": size,
-                    "profileId": "instance:\\(id)",
+                    "profileId": profileId,
                 ])
             }}
             DispatchQueue.main.async {{
@@ -2701,21 +2928,36 @@ class WidgetBridgePlugin: NSObject, FlutterPlugin {{
             var output: [String: String] = [:]
             for (index, info) in list.enumerated() {{
                 let id = "ios:\\(info.kind):\\(index)"
-                let stored = store.string(forKey: "instance_\\(id)_config") ?? ""
-                if !stored.isEmpty {{
-                    output[id] = stored
-                }} else {{
-                    let size: String
-                    switch info.family {{
-                    case .systemSmall: size = "2x2"
-                    case .systemMedium: size = "2x4"
-                    default: size = "4x4"
-                    }}
-                    if let profile = profiles["size:\\(size)"],
-                       let data = try? JSONSerialization.data(withJSONObject: profile),
-                       let string = String(data: data, encoding: .utf8) {{
-                        output[id] = string
-                    }}
+                let size: String
+                switch info.family {{
+                case .systemSmall: size = "2x2"
+                case .systemMedium: size = "2x4"
+                default: size = "4x4"
+                }}
+                let profileId = resolveProfileId(
+                    for: info,
+                    id: id,
+                    size: size,
+                    store: store
+                )
+                var resolved = ""
+                if #available(iOS 17.0, *),
+                   let profile = profiles[profileId],
+                   let data = try? JSONSerialization.data(withJSONObject: profile),
+                   let string = String(data: data, encoding: .utf8) {{
+                    resolved = string
+                }}
+                if resolved.isEmpty {{
+                    resolved = store.string(forKey: "instance_\\(id)_config") ?? ""
+                }}
+                if resolved.isEmpty,
+                   let profile = profiles["size:\\(size)"],
+                   let data = try? JSONSerialization.data(withJSONObject: profile),
+                   let string = String(data: data, encoding: .utf8) {{
+                    resolved = string
+                }}
+                if !resolved.isEmpty {{
+                    output[id] = resolved
                 }}
             }}
             DispatchQueue.main.async {{
@@ -2736,6 +2978,10 @@ def patch_ios_widgets() -> None:
     write(
         extension / "LichVietWidget.swift",
         _ios_widget_swift().replace("__APP_GROUP__", APP_GROUP_ID),
+    )
+    write(
+        extension / "WidgetProfileIntent.swift",
+        _ios_widget_profile_intent_swift().replace("__APP_GROUP__", APP_GROUP_ID),
     )
     write(extension / "Info.plist", _ios_info_plist())
     write(extension / "WidgetExtension.entitlements", _ios_entitlements())

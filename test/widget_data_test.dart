@@ -49,6 +49,7 @@ class _FakeWidgetBridge implements WidgetBridge {
   WidgetPayload? payload;
   int updateRequests = 0;
   final Map<String, WidgetConfig> instanceConfigs = <String, WidgetConfig>{};
+  List<WidgetInstanceInfo> instances = const <WidgetInstanceInfo>[];
 
   @override
   Future<void> writeProfiles(Map<String, WidgetConfig> profiles) async {
@@ -75,12 +76,12 @@ class _FakeWidgetBridge implements WidgetBridge {
 
   @override
   Future<List<WidgetInstanceInfo>> getInstances() async {
-    return const <WidgetInstanceInfo>[];
+    return instances;
   }
 
   @override
   Future<Map<String, WidgetConfig>> getInstanceConfigs() async {
-    return const <String, WidgetConfig>{};
+    return Map<String, WidgetConfig>.from(instanceConfigs);
   }
 }
 
@@ -394,6 +395,23 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
     }
 
+    test('WidgetInstanceInfo đọc profileId theo từng instance', () {
+      final info = WidgetInstanceInfo.fromJson(<String, Object?>{
+        'id': 'ios:LichVietWidget:0',
+        'size': '2x2',
+        'profileId': 'size:2x2',
+      });
+      expect(info.id, 'ios:LichVietWidget:0');
+      expect(info.size, WidgetSize.medium);
+      expect(info.profileId, 'size:2x2');
+
+      final noProfile = WidgetInstanceInfo.fromJson(<String, Object?>{
+        'id': 'android:42',
+        'size': '4x4',
+      });
+      expect(noProfile.profileId, isNull);
+    });
+
     testWidgets('hiển thị bốn kích thước, đổi tùy chọn và lưu cấu hình', (
       tester,
     ) async {
@@ -561,6 +579,104 @@ void main() {
         tester.widget<MediaQuery>(mediaQuery).data.textScaler.scale(10),
         closeTo(11.5, 0.001),
       );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Preview Studio hiển thị và sửa hồ sơ theo instance', (
+      tester,
+    ) async {
+      final instance = const WidgetInstanceInfo(
+        id: 'ios:LichVietWidget:0',
+        size: WidgetSize.medium,
+        profileId: 'instance:ios:LichVietWidget:0',
+      );
+      final baseConfig = WidgetConfig.defaultsFor(WidgetSize.medium);
+      final instanceConfig = baseConfig.copyWith(
+        profileId: instance.profileId,
+        colorTheme: WidgetColorTheme.champagne,
+      );
+      final bridge = _FakeWidgetBridge()
+        ..instances = <WidgetInstanceInfo>[instance];
+      bridge.instanceConfigs[instance.id] = instanceConfig;
+      await pumpStudio(tester, bridge: bridge, events: const <AppEvent>[]);
+
+      final chip = find.text('2×2 • ios:LichVietWidget:0');
+      await tester.scrollUntilVisible(
+        chip,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(chip);
+      await tester.pump();
+      expect(
+        find.textContaining('Widget 2×2 • Vàng champagne'),
+        findsOneWidget,
+      );
+
+      final darkOption = find.text('Tối');
+      await tester.scrollUntilVisible(
+        darkOption,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(darkOption);
+      await tester.pump();
+
+      final saveButton = find.text('Lưu cấu hình');
+      await tester.scrollUntilVisible(
+        saveButton,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(saveButton);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(
+        bridge.instanceConfigs[instance.id]?.themeMode,
+        WidgetThemeMode.dark,
+      );
+      final stored = await SharedPreferences.getInstance();
+      expect(
+        stored.getString(WidgetConfigStore.prefsKey),
+        contains('instance:ios:LichVietWidget:0'),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Preview Studio dùng profileId của widget đã chọn', (
+      tester,
+    ) async {
+      final store = WidgetConfigStore();
+      final mediumId = WidgetConfig.profileIdForSize(WidgetSize.medium);
+      await store.saveProfile(
+        WidgetConfig.defaultsFor(WidgetSize.medium).copyWith(
+          colorTheme: WidgetColorTheme.ivory,
+        ),
+      );
+      final bridge = _FakeWidgetBridge()
+        ..instances = const <WidgetInstanceInfo>[
+          WidgetInstanceInfo(
+            id: 'ios:LichVietWidget:1',
+            size: WidgetSize.medium,
+            profileId: 'size:2x2',
+          ),
+        ];
+      await pumpStudio(tester, bridge: bridge, events: const <AppEvent>[]);
+
+      final chip = find.text('2×2 • ios:LichVietWidget:1');
+      await tester.scrollUntilVisible(
+        chip,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(chip);
+      await tester.pump();
+      expect(
+        find.textContaining('Widget 2×2 • Trắng ngà'),
+        findsOneWidget,
+      );
+      final reloaded = await store.loadAll();
+      expect(reloaded[mediumId]?.colorTheme, WidgetColorTheme.ivory);
       expect(tester.takeException(), isNull);
     });
 
