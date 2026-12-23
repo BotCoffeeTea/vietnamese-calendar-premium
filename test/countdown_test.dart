@@ -299,6 +299,7 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
+          key: const ValueKey<String>('events-tab-scope'),
           overrides: <Override>[
             eventsProvider.overrideWith((ref) async => <AppEvent>[upcoming]),
             upcomingEventsProvider.overrideWith(
