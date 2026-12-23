@@ -60,29 +60,9 @@ jobs:
                   if event.get("result") != "success" and not event.get("hidden"):
                       failed.append(event.get("testID"))
           print("A11Y FAILURES: " + str(len(failed)))
-          compact = []
           for tid in failed:
               print("--- " + str(names.get(tid)))
-              for err in errors.get(tid, [])[:2]:
-                  first = err.splitlines()[0] if err.splitlines() else err
-                  print("ERR: " + first[:500])
-              sources = list(prints.get(tid, [])) + list(errors.get(tid, []))
-              for message in sources:
-                  for raw in message.splitlines():
-                      text = raw.strip()
-                      if (
-                          "overflowed" in text
-                          or "creator:" in text
-                          or "constraints:" in text
-                          or text.startswith("Row")
-                          or text.startswith("Column")
-                          or text.startswith("Flex")
-                          or "parentData:" in text
-                          or text.startswith("size:")
-                      ):
-                          compact.append(text[:300])
-          print("COMPACT OVERFLOWS:")
-          for item in compact[:80]:
-              print(item)
+              for index, err in enumerate(errors.get(tid, [])[:5]):
+                  print("ERR%d: %s" % (index, err[:2000].replace("\n", " | ")))
           PY
           exit $status
