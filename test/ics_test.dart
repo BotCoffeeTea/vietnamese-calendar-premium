@@ -161,9 +161,11 @@ void main() {
     expect(ics, contains('X-LICHVIET-LUNAR-DAY:15'));
     expect(ics, contains('X-LICHVIET-LEAP-POLICY:both'));
     expect(ics, contains('RRULE:FREQ=YEARLY'));
+    await source.db.close();
 
     final target = await setup();
     addTearDown(target.db.close);
+    expect(await target.events.getAll(), isEmpty);
     final result = await target.ics.importIcs(ics);
     expect(result.added, 1);
     expect(result.skipped, 0);
@@ -294,13 +296,16 @@ void main() {
     expect(find.text('Xuất lịch .ics'), findsOneWidget);
     expect(find.text('Nhập lịch .ics'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Xuất lịch .ics'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Xuất lịch .ics'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle();
     expect(find.text('Lịch .ics đã xuất'), findsOneWidget);
     await tester.tap(find.text('Đóng'));
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Nhập lịch .ics'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Nhập lịch .ics'));
     await tester.pump();
     expect(find.text('Vui lòng dán nội dung .ics.'), findsOneWidget);
