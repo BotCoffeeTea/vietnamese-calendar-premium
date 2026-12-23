@@ -460,8 +460,7 @@ void main() {
       final info = LichPhapDayInfo.compute(solar: today, catalog: catalog);
       expect(info.thanNgay, isNotNull);
       final status = info.isHoangDao ? 'hoàng đạo' : 'hắc đạo';
-      final expected =
-          'Thần ngày: ${info.thanNgay!.name} • Ngày $status';
+      final expected = 'Thần ngày: ${info.thanNgay!.name} • Ngày $status';
       final bridge = _FakeWidgetBridge();
       await pumpStudio(tester, bridge: bridge, events: const <AppEvent>[]);
       await tester.tap(find.text('4×4'));
