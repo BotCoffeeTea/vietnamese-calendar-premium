@@ -323,14 +323,14 @@ void main() {
         const ProviderScope(
           child: MaterialApp(
             home: LunarYearScreen(
-              key: ValueKey<int>(2034),
-              initialLunarYear: 2034,
+              key: ValueKey<int>(2033),
+              initialLunarYear: 2033,
             ),
           ),
         ),
       );
       await tester.pump();
-      expect(find.text('Năm âm 2034'), findsOneWidget);
+      expect(find.text('Năm âm 2033'), findsOneWidget);
       expect(find.text('Tháng Mười một nhuận'), findsOneWidget);
     });
 
