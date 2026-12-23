@@ -51,8 +51,7 @@ class _FirebaseSyncAutoSyncState extends ConsumerState<FirebaseSyncAutoSync>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _changeSubscription =
-        LocalDataChangeNotifier.instance.stream.listen((_) {
+    _changeSubscription = LocalDataChangeNotifier.instance.stream.listen((_) {
       _scheduleDebouncedSync();
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {

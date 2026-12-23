@@ -804,9 +804,7 @@ class _ScriptedAutoSyncEngine extends FirebaseSyncEngine {
         gate = null;
         await currentGate.future;
       }
-      final state = constantState ??
-          nextState ??
-          FirebaseSyncState.synced;
+      final state = constantState ?? nextState ?? FirebaseSyncState.synced;
       if (constantState == null) nextState = null;
       return FirebaseSyncStatus(
         state: state,
