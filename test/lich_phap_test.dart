@@ -80,7 +80,8 @@ void main() {
         catalog.sources.any((source) => source.url != null),
         isTrue,
       );
-      expect(catalog.truc.every((entry) => entry.hasImplementedFormula), isTrue);
+      expect(
+          catalog.truc.every((entry) => entry.hasImplementedFormula), isTrue);
       expect(catalog.truc.first.formula, 'truc_by_tiet_khi');
       expect(
         LichPhapEngine.knownFormulas,
@@ -419,12 +420,14 @@ void main() {
       final wikipedia = catalog.sourceById('wikipedia_nhi_thap_bat_tu')!;
       expect(wikipedia.url, startsWith('https://vi.wikipedia.org/'));
       expect(wikipedia.author, isNotNull);
-      expect(wikipedia.verificationStatus, LichPhapVerificationStatus.reference);
+      expect(
+          wikipedia.verificationStatus, LichPhapVerificationStatus.reference);
       for (final source in catalog.sources) {
         expect(source.title.trim(), isNotEmpty, reason: source.id);
         expect(source.note.trim(), isNotEmpty, reason: source.id);
         if (source.id == 'wikipedia_nhi_thap_bat_tu') continue;
-        expect(source.verificationStatus, LichPhapVerificationStatus.unverified);
+        expect(
+            source.verificationStatus, LichPhapVerificationStatus.unverified);
         expect(source.url, isNull, reason: source.id);
         expect(source.author, isNull, reason: source.id);
         expect(source.year, isNull, reason: source.id);
