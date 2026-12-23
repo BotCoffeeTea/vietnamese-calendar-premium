@@ -365,13 +365,13 @@ void main() {
       await pumpStudio(tester, bridge: bridge, events: events);
 
       expect(find.text('Preview Studio'), findsOneWidget);
-      expect(find.text('Widget 1×1'), findsOneWidget);
+      expect(find.textContaining('Widget 1×1'), findsOneWidget);
       expect(find.text('Sự kiện'), findsOneWidget);
       expect(find.text('Sinh nhật Minh'), findsNothing);
 
       await tester.tap(find.text('2×2'));
       await tester.pump();
-      expect(find.text('Widget 2×2'), findsOneWidget);
+      expect(find.textContaining('Widget 2×2'), findsOneWidget);
       expect(find.textContaining('Sinh nhật Minh'), findsWidgets);
 
       await tester.tap(find.text('Vàng champagne'));
@@ -394,12 +394,20 @@ void main() {
         SwitchListTile,
         'Ẩn tên sự kiện',
       );
-      await tester.scrollUntilVisible(hideTile, 400);
+      await tester.scrollUntilVisible(
+        hideTile,
+        400,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.tap(hideTile);
       await tester.pump();
 
       final saveButton = find.text('Lưu cấu hình');
-      await tester.scrollUntilVisible(saveButton, 400);
+      await tester.scrollUntilVisible(
+        saveButton,
+        400,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.tap(saveButton);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
@@ -416,7 +424,11 @@ void main() {
         SwitchListTile,
         'Dùng dữ liệu mẫu',
       );
-      await tester.scrollUntilVisible(sampleSwitch, 300);
+      await tester.scrollUntilVisible(
+        sampleSwitch,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.tap(sampleSwitch);
       await tester.pump();
       expect(find.text('Dữ liệu mẫu'), findsWidgets);

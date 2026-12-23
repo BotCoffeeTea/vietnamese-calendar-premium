@@ -109,21 +109,48 @@ class _LichVietAppState extends ConsumerState<LichVietApp>
 
   Route<dynamic>? _onGenerateRoute(RouteSettings settings) {
     final link = WidgetDeepLink.parse(settings.name);
-    if (link != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _openWidgetDeepLink(link);
-      });
+    if (link == null) {
+      return MaterialPageRoute<void>(
+        builder: (_) => const AppShell(),
+        settings: settings,
+      );
     }
-    return MaterialPageRoute<void>(
-      builder: (_) => const AppShell(),
-      settings: settings,
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _applyWidgetDeepLinkState(link);
+    });
+    switch (link.kind) {
+      case WidgetDeepLinkKind.day:
+        final date = link.date;
+        if (date == null) {
+          return MaterialPageRoute<void>(
+            builder: (_) => const AppShell(),
+            settings: settings,
+          );
+        }
+        return MaterialPageRoute<void>(
+          builder: (_) => DayDetailScreen(date: date),
+          settings: settings,
+        );
+      case WidgetDeepLinkKind.preview:
+        return MaterialPageRoute<void>(
+          builder: (_) => const WidgetPreviewStudioScreen(),
+          settings: settings,
+        );
+      case WidgetDeepLinkKind.events:
+      case WidgetDeepLinkKind.month:
+        return PageRouteBuilder<void>(
+          opaque: false,
+          transitionDuration: Duration.zero,
+          reverseTransitionDuration: Duration.zero,
+          pageBuilder: (_, __, ___) => const SizedBox.shrink(),
+          settings: settings,
+        );
+    }
   }
 
-  Future<void> _openWidgetDeepLink(WidgetDeepLink link) async {
+  void _applyWidgetDeepLinkState(WidgetDeepLink link) {
     if (!mounted) return;
     final navigator = _navigatorKey.currentState;
-    if (navigator == null) return;
     switch (link.kind) {
       case WidgetDeepLinkKind.day:
         final date = link.date;
@@ -132,15 +159,10 @@ class _LichVietAppState extends ConsumerState<LichVietApp>
         ref.read(appTabIndexProvider.notifier).state = 0;
         ref.read(calendarViewModeProvider.notifier).state =
             CalendarViewMode.month;
-        await navigator.push<void>(
-          MaterialPageRoute<void>(
-            builder: (_) => DayDetailScreen(date: date),
-          ),
-        );
         break;
       case WidgetDeepLinkKind.events:
         ref.read(appTabIndexProvider.notifier).state = 1;
-        navigator.popUntil((route) => route.isFirst);
+        navigator?.popUntil((route) => route.isFirst);
         break;
       case WidgetDeepLinkKind.month:
         final date = link.date ?? SolarDate.fromDateTime(DateTime.now());
@@ -149,14 +171,9 @@ class _LichVietAppState extends ConsumerState<LichVietApp>
         ref.read(calendarViewModeProvider.notifier).state =
             CalendarViewMode.month;
         ref.read(appTabIndexProvider.notifier).state = 0;
-        navigator.popUntil((route) => route.isFirst);
+        navigator?.popUntil((route) => route.isFirst);
         break;
       case WidgetDeepLinkKind.preview:
-        await navigator.push<void>(
-          MaterialPageRoute<void>(
-            builder: (_) => const WidgetPreviewStudioScreen(),
-          ),
-        );
         break;
     }
   }
