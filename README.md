@@ -7,20 +7,16 @@ nhắc lịch, văn khấn, thời tiết miễn phí và đồng bộ mã hóa 
 > Trạng thái triển khai, kết quả kiểm thử và các phần còn dang dở được ghi
 > trung thực trong [docs/release/STATUS.md](docs/release/STATUS.md).
 >
-> Đã xác minh trên GitHub Actions tại commit `7b8f00d`: CI `#167` xanh (216
-> test Flutter, gồm 1 test mới khôi phục backup mã hóa trên DB trống như thiết
-> bị mới, 12 test trợ năng và 13 test backend, Format check bắt buộc), Security
-> Audit `#127` xanh (secret, phụ thuộc, giấy phép, `npm audit`), Firebase
-> Emulator `#135` xanh (smoke test Auth + Firestore và 29 test Security Rules,
-> gồm bài văn khấn riêng `recordType = prayer`). Release Verification `#7`
-> (<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51275998334>)
-> xanh: analyze, 216 unit/widget tests, integration test trên Android emulator
-> API 34, 6 calendar golden tests, 58 E2EE security tests, 4 test backup mã hóa
-> trên DB trống, 13 backend tests, source/dependency audit, build APK/AAB và
-> build iOS không mã hóa ký (iOS dùng Flutter 3.38.10 cho UIScene API, `intl`
-> cho phép 0.19–0.20 và deployment target iOS 15.0 cho `cloud_firestore`). Báo
-> cáo chi tiết ở [docs/release/RELEASE_REPORT.md](docs/release/RELEASE_REPORT.md).
-> Cấu hình
+> Đã xác minh trên GitHub Actions tại commit `80c7d5c`: CI `#175` xanh (222
+> test Flutter, gồm 6 test mới cho xuất/nhập .ics, 12 test trợ năng, 1 test
+> khôi phục backup mã hóa trên DB trống và 13 test backend, Format check bắt
+> buộc), Security Audit `#135` xanh (secret, phụ thuộc, giấy phép, `npm audit`),
+> Firebase Emulator `#143` xanh (smoke test Auth + Firestore và 29 test Security
+> Rules, gồm bài văn khấn riêng `recordType = prayer`). Báo cáo kiểm thử phát
+> hành, APK/AAB và iOS không mã hóa ký ở Release Verification `#7` trên
+> `7b8f00d`:
+> <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51275998334>
+> và [docs/release/RELEASE_REPORT.md](docs/release/RELEASE_REPORT.md). Cấu hình
 > Firebase thật, `GIDClientID`/URL scheme iOS, package/bundle ID, chép
 > `google-services.json`/`GoogleService-Info.plist`, đường chưa/có cấu hình và
 > sinh `pubspec.lock` đã được kiểm tra trên CI bằng workflow tạm `#1` trên
@@ -36,6 +32,11 @@ nhắc lịch, văn khấn, thời tiết miễn phí và đồng bộ mã hóa 
 - Quy tắc múi giờ lịch sử theo đặc tả dự án: UTC+8 trước 1968, UTC+7 từ 1968.
 - Canonical lunar core, astronomy helpers, Can Chi, 24 tiết khí và lịch vạn niên.
 - Offline-first: SQLite + SharedPreferences; mọi tính năng cốt lõi chạy không cần Internet.
+- Xuất/nhập lịch .ics: xuất sự kiện, giỗ, sinh nhật, nhắc việc thành tệp
+  iCalendar (VEVENT có UID, DTSTART/DTEND, RRULE lặp năm/năm nhuận, VALARM) và
+  nhập .ics tạo sự kiện mới, bỏ qua trùng theo UID hoặc tiêu đề + ngày, báo số
+  đã thêm/bỏ qua/lỗi, không ghi đè dữ liệu khi tệp lỗi; hoạt động offline,
+  không thêm phụ thuộc.
 - Giao diện Material 3 tùy biến, sáng/tối, tiếng Việt rõ ràng.
 - Thư viện văn khấn 100 bài có metadata nguồn/quyền sử dụng rõ ràng.
 - Đồng bộ E2EE tùy chọn qua Firebase Authentication + Cloud Firestore (gói

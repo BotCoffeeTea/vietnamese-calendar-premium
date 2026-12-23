@@ -204,6 +204,13 @@
   AppBar/bảng chọn/lưới Tiện ích/ô lịch/tháng/năm tự co giãn hoặc cuộn ngang để
   không tràn hay chồng chữ ở cỡ chữ 2.0 trên màn hình 320dp; có 12 test widget
   trợ năng mới (kể cả độ tương phản sáng/tối).
+- Xuất và nhập lịch .ics: xuất sự kiện, giỗ, sinh nhật và nhắc việc hiện có
+  thành tệp iCalendar (VEVENT có UID, DTSTART/DTEND, RRULE lặp năm/năm nhuận,
+  VALARM nếu có nhắc; thuộc tính mở rộng giữ lịch âm/chính sách nhuận) và nhập
+  từ .ics tạo sự kiện mới, bỏ qua trùng theo UID hoặc tiêu đề + ngày, báo số đã
+  thêm/bỏ qua/lỗi, không ghi đè dữ liệu khi tệp lỗi; hoạt động offline, không
+  thêm phụ thuộc, thao tác trong Cài đặt → Dữ liệu & quyền riêng tư → Sao lưu &
+  khôi phục.
 - Kiểm thử phát hành và APK thử nghiệm: thêm workflow
   `release-verification.yml` chạy analyze/format, 216 unit/widget tests,
   integration test trên Android emulator API 34, 6 calendar golden tests, 58
@@ -365,6 +372,10 @@
   `TextScaler.linear(2.0)` trên màn hình 320dp; chưa kiểm thử thủ công trên
   thiết bị thật hay trình đọc màn hình thật (TalkBack/VoiceOver). Không đổi
   chức năng/hành vi và không thêm phụ thuộc.
+- Xuất/nhập .ics dùng dán/sao chép qua clipboard (chưa có trình chọn tệp hệ
+  thống), chỉ hỗ trợ RRULE lặp năm (chưa lặp tuần/tháng), chưa chuyển múi giờ
+  TZID phức tạp; sự kiện nhập được lưu local như mọi sự kiện khác và có thể
+  được Sync Engine đồng bộ nếu người dùng đã bật đồng bộ.
 - Bản APK/AAB và iOS build từ đợt kiểm thử phát hành là bản thử nghiệm: Android
   dùng debug signing (chưa có keystore phát hành), iOS không mã hóa ký (chưa có
   certificate/provisioning), chưa chạy với Firebase project thật hay đồng bộ hai
