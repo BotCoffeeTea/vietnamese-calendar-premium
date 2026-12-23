@@ -194,6 +194,9 @@ class _EventYearRow extends StatelessWidget {
     final lunar = occurrence.lunarDate;
     return SurfaceCard(
       padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+      semanticLabel:
+          '${event.title}, ${date.display}, âm lịch ${lunar.display}; '
+          'sửa sự kiện',
       onTap: onTap,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -207,19 +210,25 @@ class _EventYearRow extends StatelessWidget {
             ),
             child: Column(
               children: [
-                Text(
-                  '${date.day}',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    color: scheme.onPrimaryContainer,
-                    fontWeight: FontWeight.w800,
-                    height: 1.05,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    '${date.day}',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      color: scheme.onPrimaryContainer,
+                      fontWeight: FontWeight.w800,
+                      height: 1.05,
+                    ),
                   ),
                 ),
-                Text(
-                  'T${date.month}',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: scheme.onPrimaryContainer,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    'T${date.month}',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: scheme.onPrimaryContainer,
+                    ),
                   ),
                 ),
               ],

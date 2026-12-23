@@ -10,6 +10,7 @@ class SurfaceCard extends StatelessWidget {
     this.onTap,
     this.backgroundColor,
     this.borderColor,
+    this.semanticLabel,
   });
 
   final Widget child;
@@ -17,6 +18,9 @@ class SurfaceCard extends StatelessWidget {
   final VoidCallback? onTap;
   final Color? backgroundColor;
   final Color? borderColor;
+
+  /// Nhãn trợ năng cho thẻ có thể chạm; không thay đổi nội dung hiển thị.
+  final String? semanticLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -42,13 +46,20 @@ class SurfaceCard extends StatelessWidget {
     );
 
     if (onTap == null) return content;
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(22),
-      child: InkWell(
+    return Semantics(
+      button: true,
+      label: semanticLabel,
+      child: Material(
+        color: Colors.transparent,
         borderRadius: BorderRadius.circular(22),
-        onTap: onTap,
-        child: content,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            child: content,
+          ),
+        ),
       ),
     );
   }

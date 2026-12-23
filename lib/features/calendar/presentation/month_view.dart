@@ -57,6 +57,8 @@ class MonthView extends ConsumerWidget {
         eventDates.add(occurrence.iso);
       }
     }
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+    final cellExtent = 48 * textScale.clamp(1.0, 2.0);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -128,11 +130,11 @@ class MonthView extends ConsumerWidget {
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: totalCells,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 7,
                   mainAxisSpacing: 6,
                   crossAxisSpacing: 6,
-                  childAspectRatio: 0.78,
+                  mainAxisExtent: cellExtent,
                 ),
                 itemBuilder: (context, index) {
                   final date = firstCell.addDays(index);
@@ -187,19 +189,22 @@ class MonthView extends ConsumerWidget {
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Text(
-                                '${date.day}',
-                                style: theme.textTheme.titleSmall?.copyWith(
-                                  color: isSelected
-                                      ? scheme.onPrimary
-                                      : inCurrentMonth
-                                          ? scheme.onSurface
-                                          : scheme.onSurface.withValues(
-                                              alpha: 0.35,
-                                            ),
-                                  fontWeight: isToday || isSelected
-                                      ? FontWeight.w800
-                                      : FontWeight.w600,
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  '${date.day}',
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    color: isSelected
+                                        ? scheme.onPrimary
+                                        : inCurrentMonth
+                                            ? scheme.onSurface
+                                            : scheme.onSurface.withValues(
+                                                alpha: 0.35,
+                                              ),
+                                    fontWeight: isToday || isSelected
+                                        ? FontWeight.w800
+                                        : FontWeight.w600,
+                                  ),
                                 ),
                               ),
                               const SizedBox(height: 2),

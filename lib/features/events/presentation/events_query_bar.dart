@@ -63,19 +63,22 @@ class EventsQueryBar extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 4),
-          SegmentedButton<EventListSort>(
-            showSelectedIcon: false,
-            segments: <ButtonSegment<EventListSort>>[
-              for (final sort in EventListSort.values)
-                ButtonSegment<EventListSort>(
-                  value: sort,
-                  label: Text(sort.label),
-                ),
-            ],
-            selected: <EventListSort>{query.sort},
-            onSelectionChanged: (values) {
-              controller.setSort(values.first);
-            },
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SegmentedButton<EventListSort>(
+              showSelectedIcon: false,
+              segments: <ButtonSegment<EventListSort>>[
+                for (final sort in EventListSort.values)
+                  ButtonSegment<EventListSort>(
+                    value: sort,
+                    label: Text(sort.label),
+                  ),
+              ],
+              selected: <EventListSort>{query.sort},
+              onSelectionChanged: (values) {
+                controller.setSort(values.first);
+              },
+            ),
           ),
           const SizedBox(height: 10),
           _FilterChipGroup(
@@ -127,8 +130,7 @@ class EventsQueryBar extends ConsumerWidget {
       label: Text(label),
       selected: selected,
       onSelected: (_) => onSelected(),
-      visualDensity: VisualDensity.compact,
-      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      materialTapTargetSize: MaterialTapTargetSize.padded,
     );
   }
 }

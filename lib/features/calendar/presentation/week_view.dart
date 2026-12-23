@@ -158,6 +158,7 @@ class _WeekDayCard extends StatelessWidget {
 
     return SurfaceCard(
       onTap: onTap,
+      semanticLabel: 'Ngày ${date.display}, âm lịch ${lunar.display}',
       backgroundColor: selected ? scheme.primaryContainer : null,
       borderColor: selected ? scheme.primary : null,
       padding: const EdgeInsets.all(14),
@@ -179,19 +180,25 @@ class _WeekDayCard extends StatelessWidget {
               ),
               child: Column(
                 children: [
-                  Text(
-                    '${date.day}',
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      color: selected ? scheme.onPrimary : scheme.onSurface,
-                      fontWeight: FontWeight.w800,
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '${date.day}',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        color: selected ? scheme.onPrimary : scheme.onSurface,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
-                  Text(
-                    'T${date.month}',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: selected
-                          ? scheme.onPrimary.withValues(alpha: 0.9)
-                          : scheme.onSurfaceVariant,
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'T${date.month}',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: selected
+                            ? scheme.onPrimary.withValues(alpha: 0.9)
+                            : scheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 ],
@@ -202,20 +209,21 @@ class _WeekDayCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
                         VietnamCalendarEngine.weekdayLabel(date.weekday),
                         style: theme.textTheme.titleMedium,
                       ),
-                      if (today) ...[
-                        const SizedBox(width: 8),
+                      if (today)
                         _TinyChip(
                           label: 'Hôm nay',
                           color: scheme.secondaryContainer,
                           foreground: scheme.onSecondaryContainer,
                         ),
-                      ],
                     ],
                   ),
                   const SizedBox(height: 3),

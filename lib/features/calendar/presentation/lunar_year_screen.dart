@@ -145,6 +145,9 @@ class _LunarMonthCard extends StatelessWidget {
     return SurfaceCard(
       padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
       onTap: onTap,
+      semanticLabel:
+          '${month.name}, dương lịch ${month.start.display} – '
+          '${month.end.display}, ${month.days} ngày',
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -157,20 +160,26 @@ class _LunarMonthCard extends StatelessWidget {
             ),
             child: Column(
               children: [
-                Text(
-                  '${month.month}',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    color: accentForeground,
-                    fontWeight: FontWeight.w800,
-                    height: 1.05,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    '${month.month}',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      color: accentForeground,
+                      fontWeight: FontWeight.w800,
+                      height: 1.05,
+                    ),
                   ),
                 ),
                 if (month.isLeap)
-                  Text(
-                    'nhuận',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: accentForeground,
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'nhuận',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: accentForeground,
+                      ),
                     ),
                   ),
               ],

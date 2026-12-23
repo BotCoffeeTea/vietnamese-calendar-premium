@@ -19,18 +19,22 @@ class PickerField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: InputDecorator(
-          decoration: InputDecoration(
-            labelText: label,
-            helperText: helper,
-            prefixIcon: Icon(icon),
+    return Semantics(
+      button: true,
+      label: '$label: $value',
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: InputDecorator(
+            decoration: InputDecoration(
+              labelText: label,
+              helperText: helper,
+              prefixIcon: Icon(icon),
+            ),
+            child: Text(value, style: theme.textTheme.bodyLarge),
           ),
-          child: Text(value, style: theme.textTheme.bodyLarge),
         ),
       ),
     );

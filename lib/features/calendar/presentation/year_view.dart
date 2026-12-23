@@ -180,6 +180,9 @@ class _MonthSummaryCard extends StatelessWidget {
 
     return SurfaceCard(
       onTap: onTap,
+      semanticLabel:
+          'Tháng $month/$year, $lunarRange, '
+          '${SolarDate.daysInMonth(year, month)} ngày dương',
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Row(
         children: [
@@ -191,10 +194,13 @@ class _MonthSummaryCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(14),
             ),
             alignment: Alignment.center,
-            child: Text(
-              '${month.toString().padLeft(2, '0')}',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '${month.toString().padLeft(2, '0')}',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
           ),

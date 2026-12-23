@@ -171,20 +171,23 @@ class _ViewModeSelector extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final mode = ref.watch(calendarViewModeProvider);
-    return SegmentedButton<CalendarViewMode>(
-      showSelectedIcon: false,
-      segments: CalendarViewMode.values
-          .map(
-            (value) => ButtonSegment<CalendarViewMode>(
-              value: value,
-              label: Text(value.label),
-            ),
-          )
-          .toList(growable: false),
-      selected: <CalendarViewMode>{mode},
-      onSelectionChanged: (values) {
-        ref.read(calendarViewModeProvider.notifier).state = values.first;
-      },
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: SegmentedButton<CalendarViewMode>(
+        showSelectedIcon: false,
+        segments: CalendarViewMode.values
+            .map(
+              (value) => ButtonSegment<CalendarViewMode>(
+                value: value,
+                label: Text(value.label),
+              ),
+            )
+            .toList(growable: false),
+        selected: <CalendarViewMode>{mode},
+        onSelectionChanged: (values) {
+          ref.read(calendarViewModeProvider.notifier).state = values.first;
+        },
+      ),
     );
   }
 }
@@ -212,9 +215,11 @@ class _WeatherStrip extends ConsumerWidget {
               child: CircularProgressIndicator(strokeWidth: 2.2),
             ),
             const SizedBox(width: 12),
-            Text(
-              'Đang tải thời tiết cho ${settings.weatherLocationName}…',
-              style: theme.textTheme.bodyMedium,
+            Expanded(
+              child: Text(
+                'Đang tải thời tiết cho ${settings.weatherLocationName}…',
+                style: theme.textTheme.bodyMedium,
+              ),
             ),
           ],
         ),
@@ -245,6 +250,10 @@ class _WeatherStrip extends ConsumerWidget {
         if (data == null) return const SizedBox.shrink();
         return SurfaceCard(
           padding: const EdgeInsets.all(16),
+          semanticLabel:
+              'Thời tiết ${data.locationName}, '
+              '${data.current.temperatureC.round()} độ C, '
+              '${data.current.description}; mở chi tiết thời tiết',
           onTap: () {
             Navigator.of(context).push<void>(
               MaterialPageRoute<void>(builder: (_) => const WeatherScreen()),
@@ -357,6 +366,8 @@ class _SelectedDaySummary extends ConsumerWidget {
         .length;
 
     return SurfaceCard(
+      semanticLabel:
+          'Xem chi tiết ngày ${date.display}, âm lịch ${lunar.display}',
       onTap: () {
         Navigator.of(context).push<void>(
           MaterialPageRoute<void>(builder: (_) => DayDetailScreen(date: date)),
@@ -374,17 +385,23 @@ class _SelectedDaySummary extends ConsumerWidget {
             ),
             child: Column(
               children: [
-                Text(
-                  '${date.day}',
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    color: scheme.onPrimaryContainer,
-                    fontWeight: FontWeight.w800,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    '${date.day}',
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      color: scheme.onPrimaryContainer,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
-                Text(
-                  'T${date.month}',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: scheme.onPrimaryContainer,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    'T${date.month}',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: scheme.onPrimaryContainer,
+                    ),
                   ),
                 ),
               ],
@@ -518,6 +535,9 @@ class _UpcomingPreview extends ConsumerWidget {
               children: [
                 for (final occurrence in preview) ...[
                   SurfaceCard(
+                    semanticLabel:
+                        'Sửa sự kiện ${occurrence.event.title}, '
+                        '${occurrence.date.display}',
                     onTap: () async {
                       await Navigator.of(context).push<bool>(
                         MaterialPageRoute<bool>(
@@ -538,17 +558,25 @@ class _UpcomingPreview extends ConsumerWidget {
                           ),
                           child: Column(
                             children: [
-                              Text(
-                                '${occurrence.date.day}',
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  color: theme.colorScheme.onSecondaryContainer,
-                                  fontWeight: FontWeight.w800,
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  '${occurrence.date.day}',
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    color:
+                                        theme.colorScheme.onSecondaryContainer,
+                                    fontWeight: FontWeight.w800,
+                                  ),
                                 ),
                               ),
-                              Text(
-                                'T${occurrence.date.month}',
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: theme.colorScheme.onSecondaryContainer,
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  'T${occurrence.date.month}',
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color:
+                                        theme.colorScheme.onSecondaryContainer,
+                                  ),
                                 ),
                               ),
                             ],

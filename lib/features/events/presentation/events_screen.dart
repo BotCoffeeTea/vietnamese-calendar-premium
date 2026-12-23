@@ -81,23 +81,29 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                     onChanged: (value) => setState(() => _query = value),
                   ),
                   const SizedBox(height: 12),
-                  SegmentedButton<bool>(
-                    segments: const <ButtonSegment<bool>>[
-                      ButtonSegment<bool>(
-                        value: true,
-                        label: Text('Sắp tới'),
-                        icon: Icon(Icons.upcoming_outlined),
+                  SizedBox(
+                    width: double.infinity,
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: SegmentedButton<bool>(
+                        segments: const <ButtonSegment<bool>>[
+                          ButtonSegment<bool>(
+                            value: true,
+                            label: Text('Sắp tới'),
+                            icon: Icon(Icons.upcoming_outlined),
+                          ),
+                          ButtonSegment<bool>(
+                            value: false,
+                            label: Text('Tất cả'),
+                            icon: Icon(Icons.list_alt_rounded),
+                          ),
+                        ],
+                        selected: <bool>{_showUpcoming},
+                        onSelectionChanged: (values) {
+                          setState(() => _showUpcoming = values.first);
+                        },
                       ),
-                      ButtonSegment<bool>(
-                        value: false,
-                        label: Text('Tất cả'),
-                        icon: Icon(Icons.list_alt_rounded),
-                      ),
-                    ],
-                    selected: <bool>{_showUpcoming},
-                    onSelectionChanged: (values) {
-                      setState(() => _showUpcoming = values.first);
-                    },
+                    ),
                   ),
                   const SizedBox(height: 12),
                   EventsQueryBar(matchingCount: matchingCount),
@@ -202,6 +208,9 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
           final event = occurrence.event;
           final lunar = occurrence.lunarDate;
           return SurfaceCard(
+            semanticLabel:
+                '${event.title}, ${event.kind.label}, ${event.category.label}, '
+                'âm lịch ${lunar.display}; sửa sự kiện',
             onTap: () => _openEditor(existing: event),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -300,6 +309,9 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
           final event = filtered[index];
           final next = EventRecurrence.nextOccurrence(event, today);
           return SurfaceCard(
+            semanticLabel:
+                '${event.title}, ${next == null ? 'không còn lần lặp' : 'lần tới ${next.display}'}; '
+                'sửa sự kiện',
             onTap: () => _openEditor(existing: event),
             child: Row(
               children: [
@@ -407,17 +419,23 @@ class _DateBadge extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Text(
-            '${occurrence.date.day}',
-            style: theme.textTheme.titleLarge?.copyWith(
-              color: theme.colorScheme.onPrimaryContainer,
-              fontWeight: FontWeight.w800,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              '${occurrence.date.day}',
+              style: theme.textTheme.titleLarge?.copyWith(
+                color: theme.colorScheme.onPrimaryContainer,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ),
-          Text(
-            'T${occurrence.date.month}',
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.onPrimaryContainer,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              'T${occurrence.date.month}',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onPrimaryContainer,
+              ),
             ),
           ),
         ],

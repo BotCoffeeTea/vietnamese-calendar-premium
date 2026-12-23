@@ -84,53 +84,62 @@ class UtilitiesScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: tools.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: 0.95,
-              ),
-              itemBuilder: (context, index) {
-                final tool = tools[index];
-                return SurfaceCard(
-                  padding: const EdgeInsets.all(14),
-                  onTap: () {
-                    Navigator.of(context).push<void>(
-                      MaterialPageRoute<void>(builder: tool.builder),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final textScale =
+                    MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
+                final cellWidth = (constraints.maxWidth - 12) / 2;
+                final cellExtent = (cellWidth / 0.95) + (textScale - 1) * 130;
+                return GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: tools.length,
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    mainAxisSpacing: 12,
+                    crossAxisSpacing: 12,
+                    mainAxisExtent: cellExtent,
+                  ),
+                  itemBuilder: (context, index) {
+                    final tool = tools[index];
+                    return SurfaceCard(
+                      padding: const EdgeInsets.all(14),
+                      semanticLabel: '${tool.title}, ${tool.subtitle}',
+                      onTap: () {
+                        Navigator.of(context).push<void>(
+                          MaterialPageRoute<void>(builder: tool.builder),
+                        );
+                      },
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.primaryContainer,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Icon(
+                              tool.icon,
+                              color: theme.colorScheme.onPrimaryContainer,
+                            ),
+                          ),
+                          const Spacer(),
+                          Text(tool.title, style: theme.textTheme.titleMedium),
+                          const SizedBox(height: 4),
+                          Text(
+                            tool.subtitle,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
                     );
                   },
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.primaryContainer,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Icon(
-                          tool.icon,
-                          color: theme.colorScheme.onPrimaryContainer,
-                        ),
-                      ),
-                      const Spacer(),
-                      Text(tool.title, style: theme.textTheme.titleMedium),
-                      const SizedBox(height: 4),
-                      Text(
-                        tool.subtitle,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
                 );
               },
             ),

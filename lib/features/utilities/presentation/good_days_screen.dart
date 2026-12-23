@@ -99,9 +99,6 @@ class _GoodDaysScreenState extends ConsumerState<GoodDaysScreen> {
                               onSelected: (_) {
                                 setState(() => _purpose = purpose);
                               },
-                              visualDensity: VisualDensity.compact,
-                              materialTapTargetSize:
-                                  MaterialTapTargetSize.shrinkWrap,
                             ),
                         ],
                       ),
@@ -114,19 +111,22 @@ class _GoodDaysScreenState extends ConsumerState<GoodDaysScreen> {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      SegmentedButton<int>(
-                        showSelectedIcon: false,
-                        segments: <ButtonSegment<int>>[
-                          for (final days in _rangeOptions)
-                            ButtonSegment<int>(
-                              value: days,
-                              label: Text('$days ngày'),
-                            ),
-                        ],
-                        selected: <int>{_days},
-                        onSelectionChanged: (values) {
-                          setState(() => _days = values.first);
-                        },
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: SegmentedButton<int>(
+                          showSelectedIcon: false,
+                          segments: <ButtonSegment<int>>[
+                            for (final days in _rangeOptions)
+                              ButtonSegment<int>(
+                                value: days,
+                                label: Text('$days ngày'),
+                              ),
+                          ],
+                          selected: <int>{_days},
+                          onSelectionChanged: (values) {
+                            setState(() => _days = values.first);
+                          },
+                        ),
                       ),
                       const SizedBox(height: 10),
                       Row(
@@ -266,6 +266,8 @@ class _GoodDayCard extends StatelessWidget {
 
     return SurfaceCard(
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+      semanticLabel:
+          'Ngày ${solar.display}, $tagLabel, xem chi tiết ngày',
       onTap: () {
         Navigator.of(context).push<void>(
           MaterialPageRoute<void>(
@@ -288,19 +290,25 @@ class _GoodDayCard extends StatelessWidget {
                 ),
                 child: Column(
                   children: [
-                    Text(
-                      '${solar.day}',
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        color: scheme.onPrimaryContainer,
-                        fontWeight: FontWeight.w800,
-                        height: 1.05,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        '${solar.day}',
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          color: scheme.onPrimaryContainer,
+                          fontWeight: FontWeight.w800,
+                          height: 1.05,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Text(
-                      '${solar.month}/${solar.year}',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: scheme.onPrimaryContainer,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        '${solar.month}/${solar.year}',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: scheme.onPrimaryContainer,
+                        ),
                       ),
                     ),
                   ],
@@ -311,20 +319,19 @@ class _GoodDayCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: Text(
-                              '${VietnamCalendarEngine.weekdayLabel(solar.weekday)}, '
-                              '${solar.display}',
-                              style: theme.textTheme.titleMedium,
-                            ),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(
+                            '${VietnamCalendarEngine.weekdayLabel(solar.weekday)}, '
+                            '${solar.display}',
+                            style: theme.textTheme.titleMedium,
                           ),
                         ),
-                        const SizedBox(width: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 10,

@@ -103,8 +103,7 @@ class CalendarEventFilterBar extends ConsumerWidget {
       label: Text(label),
       selected: selected,
       onSelected: (_) => onSelected(),
-      visualDensity: VisualDensity.compact,
-      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      materialTapTargetSize: MaterialTapTargetSize.padded,
     );
   }
 }

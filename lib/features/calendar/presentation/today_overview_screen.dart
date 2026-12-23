@@ -365,25 +365,27 @@ class _TodayHeroCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 14),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Tháng ${date.month}, ${date.year}',
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        color: onHero,
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Tháng ${date.month}, ${date.year}',
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          color: onHero,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Dương lịch',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: onHero.withValues(alpha: 0.85),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Dương lịch',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: onHero.withValues(alpha: 0.85),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -687,6 +689,10 @@ class _WeatherOverviewCard extends StatelessWidget {
         }
         return SurfaceCard(
           padding: const EdgeInsets.all(16),
+          semanticLabel:
+              'Thời tiết ${data.locationName}, '
+              '${data.current.temperatureC.round()} độ C, '
+              '${data.current.description}; mở chi tiết thời tiết',
           onTap: () {
             Navigator.of(context).push<void>(
               MaterialPageRoute<void>(builder: (_) => const WeatherScreen()),
@@ -873,6 +879,8 @@ class _SuggestedPrayerCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return SurfaceCard(
+      semanticLabel:
+          'Bài gợi ý: ${article.title}, ${article.category}; mở chi tiết',
       onTap: () {
         Navigator.of(context).push<void>(
           MaterialPageRoute<void>(

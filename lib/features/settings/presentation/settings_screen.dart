@@ -49,29 +49,32 @@ class SettingsScreen extends ConsumerWidget {
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     const SizedBox(height: 10),
-                    SegmentedButton<ThemeMode>(
-                      showSelectedIcon: false,
-                      segments: const <ButtonSegment<ThemeMode>>[
-                        ButtonSegment<ThemeMode>(
-                          value: ThemeMode.system,
-                          label: Text('Theo máy'),
-                        ),
-                        ButtonSegment<ThemeMode>(
-                          value: ThemeMode.light,
-                          label: Text('Sáng'),
-                        ),
-                        ButtonSegment<ThemeMode>(
-                          value: ThemeMode.dark,
-                          label: Text('Tối'),
-                        ),
-                      ],
-                      selected: <ThemeMode>{settings.themeMode},
-                      onSelectionChanged: (values) {
-                        _update(
-                          ref,
-                          settings.copyWith(themeMode: values.first),
-                        );
-                      },
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: SegmentedButton<ThemeMode>(
+                        showSelectedIcon: false,
+                        segments: const <ButtonSegment<ThemeMode>>[
+                          ButtonSegment<ThemeMode>(
+                            value: ThemeMode.system,
+                            label: Text('Theo máy'),
+                          ),
+                          ButtonSegment<ThemeMode>(
+                            value: ThemeMode.light,
+                            label: Text('Sáng'),
+                          ),
+                          ButtonSegment<ThemeMode>(
+                            value: ThemeMode.dark,
+                            label: Text('Tối'),
+                          ),
+                        ],
+                        selected: <ThemeMode>{settings.themeMode},
+                        onSelectionChanged: (values) {
+                          _update(
+                            ref,
+                            settings.copyWith(themeMode: values.first),
+                          );
+                        },
+                      ),
                     ),
                   ],
                 ),
@@ -154,22 +157,25 @@ class SettingsScreen extends ConsumerWidget {
                     ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-                      child: SegmentedButton<ReminderTimezoneMode>(
-                        showSelectedIcon: false,
-                        segments: const <ButtonSegment<ReminderTimezoneMode>>[
-                          ButtonSegment<ReminderTimezoneMode>(
-                            value: ReminderTimezoneMode.vietnam,
-                            label: Text('Giờ Việt Nam'),
-                          ),
-                          ButtonSegment<ReminderTimezoneMode>(
-                            value: ReminderTimezoneMode.device,
-                            label: Text('Giờ thiết bị'),
-                          ),
-                        ],
-                        selected: <ReminderTimezoneMode>{timezoneMode},
-                        onSelectionChanged: (values) {
-                          _setReminderTimezone(ref, settings, values.first);
-                        },
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: SegmentedButton<ReminderTimezoneMode>(
+                          showSelectedIcon: false,
+                          segments: const <ButtonSegment<ReminderTimezoneMode>>[
+                            ButtonSegment<ReminderTimezoneMode>(
+                              value: ReminderTimezoneMode.vietnam,
+                              label: Text('Giờ Việt Nam'),
+                            ),
+                            ButtonSegment<ReminderTimezoneMode>(
+                              value: ReminderTimezoneMode.device,
+                              label: Text('Giờ thiết bị'),
+                            ),
+                          ],
+                          selected: <ReminderTimezoneMode>{timezoneMode},
+                          onSelectionChanged: (values) {
+                            _setReminderTimezone(ref, settings, values.first);
+                          },
+                        ),
                       ),
                     ),
                     Padding(

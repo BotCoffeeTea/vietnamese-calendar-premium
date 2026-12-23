@@ -90,37 +90,40 @@ class _PrayerListScreenState extends ConsumerState<PrayerListScreen> {
                         onChanged: (value) => setState(() => _query = value),
                       ),
                       const SizedBox(height: 12),
-                      SegmentedButton<_PrayerFilter>(
-                        showSelectedIcon: false,
-                        segments: const <ButtonSegment<_PrayerFilter>>[
-                          ButtonSegment<_PrayerFilter>(
-                            value: _PrayerFilter.all,
-                            label: Text('Tất cả'),
-                          ),
-                          ButtonSegment<_PrayerFilter>(
-                            value: _PrayerFilter.favorites,
-                            label: Text('Yêu thích'),
-                          ),
-                          ButtonSegment<_PrayerFilter>(
-                            value: _PrayerFilter.recent,
-                            label: Text('Đã đọc'),
-                          ),
-                          ButtonSegment<_PrayerFilter>(
-                            value: _PrayerFilter.personal,
-                            label: Text('Của tôi'),
-                          ),
-                        ],
-                        selected: <_PrayerFilter>{_filter},
-                        onSelectionChanged: (values) {
-                          setState(() {
-                            _filter = values.first;
-                            if (_filter != _PrayerFilter.all &&
-                                _filter != _PrayerFilter.personal) {
-                              _category = null;
-                              _groupId = null;
-                            }
-                          });
-                        },
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: SegmentedButton<_PrayerFilter>(
+                          showSelectedIcon: false,
+                          segments: const <ButtonSegment<_PrayerFilter>>[
+                            ButtonSegment<_PrayerFilter>(
+                              value: _PrayerFilter.all,
+                              label: Text('Tất cả'),
+                            ),
+                            ButtonSegment<_PrayerFilter>(
+                              value: _PrayerFilter.favorites,
+                              label: Text('Yêu thích'),
+                            ),
+                            ButtonSegment<_PrayerFilter>(
+                              value: _PrayerFilter.recent,
+                              label: Text('Đã đọc'),
+                            ),
+                            ButtonSegment<_PrayerFilter>(
+                              value: _PrayerFilter.personal,
+                              label: Text('Của tôi'),
+                            ),
+                          ],
+                          selected: <_PrayerFilter>{_filter},
+                          onSelectionChanged: (values) {
+                            setState(() {
+                              _filter = values.first;
+                              if (_filter != _PrayerFilter.all &&
+                                  _filter != _PrayerFilter.personal) {
+                                _category = null;
+                                _groupId = null;
+                              }
+                            });
+                          },
+                        ),
                       ),
                       if (showScopeFilters) ...[
                         const SizedBox(height: 12),
@@ -131,10 +134,9 @@ class _PrayerListScreenState extends ConsumerState<PrayerListScreen> {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        SizedBox(
-                          height: 40,
-                          child: ListView(
-                            scrollDirection: Axis.horizontal,
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
                             children: [
                               Padding(
                                 padding: const EdgeInsets.only(right: 8),
@@ -171,10 +173,9 @@ class _PrayerListScreenState extends ConsumerState<PrayerListScreen> {
                             ),
                           ),
                           const SizedBox(height: 6),
-                          SizedBox(
-                            height: 40,
-                            child: ListView(
-                              scrollDirection: Axis.horizontal,
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
                               children: [
                                 Padding(
                                   padding: const EdgeInsets.only(right: 8),
@@ -224,6 +225,10 @@ class _PrayerListScreenState extends ConsumerState<PrayerListScreen> {
                             final article = filtered[index];
                             final isFavorite = favorites.contains(article.id);
                             return SurfaceCard(
+                              semanticLabel:
+                                  '${article.title}, ${article.category}'
+                                  '${article.isPersonal ? ', bài riêng' : ''}; '
+                                  'mở chi tiết bài văn khấn',
                               onTap: () => _openArticle(article),
                               padding: const EdgeInsets.all(16),
                               child: Row(
