@@ -226,9 +226,7 @@ class _NoteCard extends StatelessWidget {
                 ),
               ),
               IconButton(
-                tooltip: note.pinned
-                    ? 'Bỏ ghim ghi chú'
-                    : 'Ghim ghi chú',
+                tooltip: note.pinned ? 'Bỏ ghim ghi chú' : 'Ghim ghi chú',
                 onPressed: onTogglePin,
                 icon: Icon(
                   note.pinned
@@ -455,9 +453,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
                 shape: BoxShape.circle,
               ),
             ),
-      onSelected: _saving
-          ? null
-          : (_) => setState(() => _label = label),
+      onSelected: _saving ? null : (_) => setState(() => _label = label),
     );
   }
 

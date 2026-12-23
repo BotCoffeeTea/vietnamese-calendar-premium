@@ -149,11 +149,13 @@ void main() {
         isEmpty,
       );
       expect(const NoteQuery(search: ' ', label: null).isActive, isFalse);
-      expect(const NoteQuery(search: 'a', label: NoteLabel.work).isActive, isTrue);
+      expect(
+          const NoteQuery(search: 'a', label: NoteLabel.work).isActive, isTrue);
     });
   });
 
-  test('lưu và đọc lại ghim/nhãn cùng ghi chú, tương thích dữ liệu cũ', () async {
+  test('lưu và đọc lại ghim/nhãn cùng ghi chú, tương thích dữ liệu cũ',
+      () async {
     final appDb = AppDatabase(
       databasePath: ':memory:',
       databaseFactoryOverride: databaseFactoryFfi,
