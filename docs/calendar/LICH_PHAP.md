@@ -142,7 +142,8 @@ Quy tắc hiển thị và ưu tiên (không cộng điểm):
     Chạp 1967) và ngày liền sau (mùng 2 Tết 1968).
   - 1800–2199: round-trip dương ↔ âm cho ngày đầu/cuối mỗi năm và mọi tháng âm
     (ngày 1, kể cả tháng nhuận), tháng đủ 12 tháng, tối đa một tháng nhuận/năm;
-    mỗi năm có 24 tiết khí đúng thứ tự (Tiểu Hàn đầu năm, Đông Chí cuối năm).
+    mỗi năm có 24 tiết khí đúng thứ tự (Tiểu Hàn đầu năm, Đông Chí cuối năm);
+    không còn khác biệt tháng nhuận nội bộ sau khi sửa `monthsInLunarYear`.
   - Tiết khí 2024: kiểm tra Lập Xuân, Xuân Phân, Hạ Chí, Thu Phân, Đông Chí
     với sai số một ngày.
 - `test/lich_phap_test.dart`: kiểm tra kho dữ liệu (đủ 12/28/22/20/12 bản ghi,
@@ -170,10 +171,12 @@ Quy tắc hiển thị và ưu tiên (không cộng điểm):
 
 - Tên Trực thứ 10: kho dữ liệu và ứng dụng dùng “Thu” (chữ Hán 收) và ghi “Thâu”
   là tên dị bản.
-- Golden test 1800–2199 phát hiện Calendar Engine có năm tháng nhuận sát tháng
-  11 bị `lunarToSolar` từ chối (ví dụ “năm 2034 không có tháng nhuận”) trong khi
-  `monthsInLunarYear` vẫn liệt kê tháng nhuận đó; test ghi lại các trường hợp
-  này (tối đa 2 tháng nhuận ở tháng 11/12) thay vì bỏ qua. Chưa sửa thuật toán
-  tháng nhuận trong bước này.
+- Đã sửa lỗi gán tháng nhuận sát tháng 11/12 sang năm kế tiếp: 2033 và 2128 có
+  tháng 11 nhuận, 2034 và 2129 không có; golden test 1800–2199 không còn khác
+  biệt tháng nhuận nội bộ. Các sai lệch còn lại so với bảng công bố Hồ Ngọc Đức
+  (5 năm tháng nhuận lịch sử 1800–1811, 38 mốc ngày đầu tháng trước 1968 và 35
+  mốc sau 1968 lệch 1 ngày) được ghi đầy đủ kèm nguồn tại
+  `docs/calendar/CALENDAR_VERIFICATION.md`.
 - Tết Mậu Thân 1968: các nguồn ghi 29/1, 30/1 và 31/1/1968; golden test lưu cả
-  ba mốc và chỉ yêu cầu Calendar Engine chọn một trong các mốc đó.
+  ba mốc và chỉ yêu cầu Calendar Engine chọn một trong các mốc đó (hiện 29/1 theo
+  quy tắc UTC+7 từ 1968).

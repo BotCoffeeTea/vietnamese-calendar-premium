@@ -136,6 +136,17 @@
   (không thêm index); chi phí đọc tăng dần gồm bản ghi đổi/tombstone và một
   lượt đọc metadata mỗi thiết bị, còn đọc đầy đủ đọc toàn bộ bản ghi của vault
   khi chưa có mốc, lệch đồng hồ, thiếu bản đồ revision hoặc đến kỳ.
+- Đối chiếu độc lập lịch âm 1800–2199: thêm bộ test so toàn bộ Tết, tháng nhuận,
+  ngày đầu/số ngày mọi tháng, round-trip/liên tục từng ngày, Can Chi
+  ngày/tháng/năm, tiết khí 400 năm, biên 1800/2199 và mốc chuyển múi giờ
+  1967–1968 với bảng tính sẵn Hồ Ngọc Đức (`amlich-hnd.js`) và đối chiếu chéo
+  agereckoner 1901–2099; sửa 3 lỗi gốc: tháng nhuận sát tháng 11 bị gán nhầm
+  năm (2034/2129 → 2033/2128), `solarToLunar` trả ngày 0 ở 22/3/1947,
+  22/2/1955, 9/4/2062, và tháng 12/1967 tính sai múi giờ ngày kết thúc; golden
+  test 1800–2199 không còn khác biệt tháng nhuận nội bộ. Còn ghi nhận đúng sai
+  lệch so với bảng công bố: 5 năm tháng nhuận lịch sử 1800–1811, 38 mốc ngày đầu
+  tháng trước 1968 (UTC+8/UTC+7/lịch sử), 35 mốc sau 1968 lệch 1 ngày (thuật
+  toán rút gọn) — danh sách đầy đủ và nguồn ở `docs/calendar/CALENDAR_VERIFICATION.md`.
 - Tự đồng bộ sau thay đổi local: lưu/sửa/xóa sự kiện, ghi chú, nhắc, bài văn
   khấn riêng, yêu thích, lịch sử hoặc cài đặt phát tín hiệu trong bộ nhớ và được
   gộp bằng debounce 1,5 giây trước khi đồng bộ; mở ứng dụng/trở lại foreground
@@ -228,9 +239,12 @@
   vị và widget test trên Linux, chưa kiểm thử trên thiết bị thật; kết quả chỉ
   mang tính tham khảo theo dữ liệu lịch pháp chưa đối chiếu bản in. Xem lịch âm
   cả năm mới có test đơn vị và widget test trên Linux, chưa kiểm thử trên thiết
-  bị thật; ngày đặc biệt dùng danh sách ngày lễ hiện có chưa đối chiếu bản in và
-  năm có dị bản tháng nhuận sát tháng 11 (2034, 2129) chỉ hiển thị theo
-  `solarToLunar` mà không sửa thuật toán lịch âm. Sự kiện trong năm mới có test
+  bị thật; ngày đặc biệt dùng danh sách ngày lễ hiện có chưa đối chiếu bản in;
+  tháng nhuận sát tháng 11 đã được sửa gốc (2033/2128 có tháng 11 nhuận,
+  2034/2129 không có) và đối chiếu độc lập 1800–2199 đã chạy trong CI, nhưng
+  còn sai lệch ghi lại so với bảng công bố (5 năm tháng nhuận lịch sử 1800–1811,
+  38 mốc trước 1968 do UTC+8/lịch sử, 35 mốc sau 1968 lệch 1 ngày do thuật toán
+  rút gọn) và chưa đối chiếu từng trang lịch in chính thức. Sự kiện trong năm mới có test
   đơn vị và widget test trên Linux, chưa kiểm thử trên thiết bị thật; sự kiện
   được tính lại từ dữ liệu trên thiết bị theo quy tắc lặp lại hiện có, không
   sửa dữ liệu hay đồng bộ.

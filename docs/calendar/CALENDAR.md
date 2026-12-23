@@ -49,12 +49,39 @@ Các mốc đã đối chiếu:
 - 29/01/1968 = 1/1/1968 (Mậu Thân) theo quy tắc UTC+7 từ 1968.
 - 23/05/2020, 22/03/2023, 2025 tháng 6 nhuận, 2024 không nhuận.
 - Tiết khí 2024: Lập Xuân 04/02, Xuân Phân 20/03, Hạ Chí 21/06,
-  Thu Phân 22/09, Đông Chí 21/12.
+  Thu Phân 22/09, Đông Chí 21/12 (đối chiếu công bố, sai số một ngày).
+
+Đối chiếu độc lập toàn bộ 1800–2199 nằm trong
+`test/calendar_independent_verification_test.dart`, dùng bảng năm âm lịch tính
+sẵn của Hồ Ngọc Đức (`amlich-hnd.js`) làm nguồn công bố độc lập, đối chiếu chéo
+agereckoner 1901–2099; chi tiết nguồn, lỗi thuật toán đã sửa và danh sách sai
+lệch còn lại (kèm nguồn) ở `docs/calendar/CALENDAR_VERIFICATION.md`.
+
+## Đã sửa trong bước đối chiếu độc lập
+
+- `monthsInLunarYear`: tháng nhuận sát tháng 11/12 (2033, 2128) bị gán nhầm
+  sang năm kế tiếp (2034, 2129); đã sửa để 2033/2128 có tháng 11 nhuận và
+  2034/2129 có 12 tháng; bỏ nhánh dò trong `LunarYearOverview`.
+- `solarToLunar`: ước lượng tháng Sóc có thể lệch một tháng ở sát điểm Sóc
+  (22/3/1947, 22/2/1955, 9/4/2062…), trả ngày 0; đã sửa để lùi tới ngày đầu
+  tháng không lớn hơn ngày đang xét.
+- `daysInLunarMonth`: tháng 12 âm 1967 dùng UTC+8 cho ngày đầu tháng 1/1968
+  (phải UTC+7), lệch 1 ngày; đã sửa múi giờ cho tháng kế tiếp tại mốc 1968.
+
+## Sai lệch còn lại so với bảng công bố
+
+- Trước 1968: 5 năm (1800, 1803, 1805, 1808, 1811) có tháng nhuận khác lịch sử
+  và 38 mốc ngày đầu tháng lệch 1 ngày do sản phẩm dùng UTC+8 theo đặc tả còn
+  bảng công bố dùng UTC+7/lịch sử.
+- Từ 1968: 35 mốc ngày đầu tháng lệch 1 ngày do thuật toán Sóc/kinh độ mặt trời
+  rút gọn so với bảng tính sẵn chính xác hơn.
+- Danh sách đầy đủ từng mốc và nguồn ở
+  `docs/calendar/CALENDAR_VERIFICATION.md`.
 
 ## Quyết định chưa được xác minh
 
-- Chưa đối chiếu toàn bộ 400 năm với một bộ lịch chuẩn in sẵn; mới kiểm thử các
-  mốc đại diện và round-trip âm ↔ dương.
-- Chưa có bảng đối chiếu chính thức cho các năm trước 1968 dưới múi giờ UTC+8.
-- Nếu cần dùng cho mục đích pháp lý, nên bổ sung bộ golden test từ nguồn chính
-  thức.
+- Chưa đối chiếu từng trang lịch in chính thức; dùng cho mốc pháp lý vẫn nên
+  đối chiếu lịch công bố chính thức.
+- Chưa đối chiếu tiết khí 1800–2199 với bảng thiên văn độ chính xác cao
+  (JPL/NASA) hoặc bảng in; test hiện so với công thức công bố trong
+  `calrules.html` và giữ sai số một ngày cho mốc 2024.
