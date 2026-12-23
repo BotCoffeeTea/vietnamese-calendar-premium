@@ -47,6 +47,12 @@ nhắc lịch, văn khấn, thời tiết miễn phí và đồng bộ mã hóa 
   hiển thị tên sự kiện, ngày sắp tới và số ngày còn lại (gồm hôm nay), sắp theo
   thời gian gần nhất và bỏ qua sự kiện đã qua; dữ liệu lấy từ sự kiện hiện có,
   không sửa dữ liệu hay đồng bộ, không thêm phụ thuộc.
+- Widget màn hình chính: bốn kích thước 1×1, 2×2, 2×4, 4×4 bằng dữ liệu Calendar
+  Engine, sự kiện SQLite, ngày lễ và lịch pháp hiện có; Android AppWidget
+  (RemoteViews, resize, nhiều instance, cập nhật theo sự kiện/ngày/múi giờ, deep
+  link) và iOS WidgetKit qua App Group; Preview Studio và trang quản lý cấu hình
+  riêng cho từng kích thước/widget trong Cài đặt; hoạt động offline, không thêm
+  phụ thuộc, tài liệu ở `docs/widget/WIDGET_SYSTEM.md`.
 - Đồng bộ E2EE tùy chọn qua Firebase Authentication + Cloud Firestore (gói
   Spark miễn phí, không bật billing); Cloudflare Worker + D1 chỉ còn là mã cũ để
   nhập vault Cloudflare cũ.

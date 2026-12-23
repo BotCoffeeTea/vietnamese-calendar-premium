@@ -2544,8 +2544,14 @@ class WidgetBridgePlugin: NSObject, FlutterPlugin {{
     }}
 
     private func getInstances(result: @escaping FlutterResult) {{
-        WidgetCenter.shared.getCurrentConfigurations {{ infos in
-            let list = (try? infos) ?? []
+        WidgetCenter.shared.getCurrentConfigurations {{ configurations in
+            let list: [WidgetInfo]
+            switch configurations {{
+            case .success(let infos):
+                list = infos
+            case .failure:
+                list = []
+            }}
             var output: [[String: Any]] = []
             for (index, info) in list.enumerated() {{
                 let size: String
@@ -2568,8 +2574,14 @@ class WidgetBridgePlugin: NSObject, FlutterPlugin {{
     }}
 
     private func getInstanceConfigs(result: @escaping FlutterResult) {{
-        WidgetCenter.shared.getCurrentConfigurations {{ infos in
-            let list = (try? infos) ?? []
+        WidgetCenter.shared.getCurrentConfigurations {{ configurations in
+            let list: [WidgetInfo]
+            switch configurations {{
+            case .success(let infos):
+                list = infos
+            case .failure:
+                list = []
+            }}
             let store = self.defaults()
             let profilesRaw = store.string(forKey: "profiles") ?? "{{}}"
             var profiles: [String: Any] = [:]

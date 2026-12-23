@@ -225,6 +225,15 @@
   sắp tới, sáng/tối, tiếng Việt; 8 test mới (4 test đơn vị tính đếm ngược/ngày
   hôm nay và 4 widget test thẻ đếm ngược, gồm trạng thái rỗng, chế độ tối và
   hiển thị trong hai màn hình).
+- Widget màn hình chính: thêm Widget Data Provider, Widget Configuration, Widget
+  Update Manager, bốn bố cục 1×1/2×2/2×4/4×4, Android AppWidget (RemoteViews,
+  resize, nhiều instance, alarm không hao pin liên tục, deep link), iOS WidgetKit
+  + SwiftUI qua App Group (Small/Medium/Large), cầu nối Flutter-native, Preview
+  Studio và trang quản lý trong Cài đặt; dữ liệu lấy từ Calendar Engine, sự kiện
+  SQLite, ngày lễ và lịch pháp hiện có, không tạo dữ liệu lịch mới, không thêm
+  phụ thuộc, hoạt động offline; tài liệu `docs/widget/WIDGET_SYSTEM.md` và test
+  `test/widget_data_test.dart`; workflow `widget-verification.yml` kiểm tra mã
+  nguồn và build artifact Android/iOS.
 - Kiểm thử phát hành và APK thử nghiệm: thêm workflow
   `release-verification.yml` chạy analyze/format, 216 unit/widget tests,
   integration test trên Android emulator API 34, 6 calendar golden tests, 58
