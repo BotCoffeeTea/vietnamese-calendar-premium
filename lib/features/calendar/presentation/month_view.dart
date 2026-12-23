@@ -262,11 +262,13 @@ class MonthView extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 10),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
+        Wrap(
+          alignment: WrapAlignment.end,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 14,
+          runSpacing: 6,
           children: [
             _LegendDot(color: scheme.secondary, label: 'Ngày lễ'),
-            const SizedBox(width: 14),
             _LegendDot(color: scheme.primary, label: 'Sự kiện'),
           ],
         ),
