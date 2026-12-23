@@ -1,0 +1,146 @@
+name: Widget Verification
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  widget-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check Python widget scripts
+        run: |
+          python3 -m py_compile tool/widget_platforms.py tool/prepare_platforms.py
+          ruby -c tool/add_ios_widget_target.rb
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.3'
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Widget unit and widget tests
+        run: flutter test test/widget_data_test.dart --reporter expanded
+
+  android-widget-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.3'
+          channel: stable
+          cache: true
+
+      - name: Bootstrap Android/iOS folders and widget sources
+        run: bash tool/bootstrap_platforms.sh
+
+      - name: Verify Android widget sources exist
+        run: |
+          test -f android/app/src/main/kotlin/vn/lichviet/vietnamese_calendar_premium/widget/CalendarWidgetProviders.kt
+          test -f android/app/src/main/kotlin/vn/lichviet/vietnamese_calendar_premium/widget/WidgetRenderer.kt
+          test -f android/app/src/main/res/layout/widget_1x1.xml
+          test -f android/app/src/main/res/layout/widget_2x2.xml
+          test -f android/app/src/main/res/layout/widget_2x4.xml
+          test -f android/app/src/main/res/layout/widget_4x4.xml
+          grep -q "CalendarWidgetSmallProvider" android/app/src/main/AndroidManifest.xml
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build APK with Android home screen widgets
+        run: flutter build apk --release --dart-define=APP_ENV=production
+
+      - name: Build AAB with Android home screen widgets
+        run: flutter build appbundle --release --dart-define=APP_ENV=production
+
+      - name: Upload Android widget artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: widget-verification-android
+          path: |
+            build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/bundle/release/app-release.aab
+          retention-days: 14
+
+  ios-widget-build:
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.38.10'
+          channel: stable
+          cache: true
+
+      - name: Ensure xcodeproj gem is available
+        run: |
+          ruby -e "require 'xcodeproj'" 2>/dev/null || gem install xcodeproj --no-document
+
+      - name: Bootstrap Android/iOS folders and WidgetKit target
+        run: bash tool/bootstrap_platforms.sh
+
+      - name: Verify iOS widget extension sources exist
+        run: |
+          test -f ios/WidgetExtension/LichVietWidget.swift
+          test -f ios/WidgetExtension/Info.plist
+          test -f ios/Runner/Runner.entitlements
+          grep -q "LichVietWidgetExtension" ios/Runner.xcodeproj/project.pbxproj
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build iOS with WidgetKit extension (no codesign)
+        run: flutter build ios --release --no-codesign --dart-define=APP_ENV=production
+
+      - name: Verify embedded WidgetKit extension
+        run: |
+          test -d build/ios/iphoneos/Runner.app/PlugIns/LichVietWidgetExtension.appex
+          test -f build/ios/iphoneos/Runner.app/PlugIns/LichVietWidgetExtension.appex/Info.plist
+          ls -lh build/ios/iphoneos/Runner.app/PlugIns/LichVietWidgetExtension.appex
+
+      - name: Zip Runner.app with widget extension
+        run: |
+          mkdir -p build/ios/dist
+          ditto -c -k --sequesterRsrc --keepParent \
+            build/ios/iphoneos/Runner.app \
+            build/ios/dist/Runner.app.zip
+          shasum -a 256 build/ios/dist/Runner.app.zip
+
+      - name: Upload iOS widget artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: widget-verification-ios
+          path: |
+            build/ios/dist/Runner.app.zip
+            build/ios/iphoneos/Runner.app/PlugIns/LichVietWidgetExtension.appex
+          retention-days: 14
