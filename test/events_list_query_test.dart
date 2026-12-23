@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:vietnamese_calendar_premium/core/providers.dart';
+import 'package:vietnamese_calendar_premium/core/widgets/surface_card.dart';
 import 'package:vietnamese_calendar_premium/features/calendar/data/calendar_event_filter_store.dart';
 import 'package:vietnamese_calendar_premium/features/calendar/domain/calendar_event_filter.dart';
 import 'package:vietnamese_calendar_premium/features/calendar/domain/solar_date.dart';
@@ -46,6 +47,15 @@ AppEvent buildEvent({
     updatedAt: createdAt ?? DateTime(2024),
     source: source,
   );
+}
+
+Finder _listTitle(String title) {
+  final rowCard = find.byWidgetPredicate(
+    (widget) =>
+        widget is SurfaceCard &&
+        (widget.semanticLabel?.contains('sửa sự kiện') ?? false),
+  );
+  return find.descendant(of: rowCard, matching: find.text(title));
 }
 
 void main() {
@@ -417,9 +427,9 @@ void main() {
       expect(find.text('Bộ lọc & sắp xếp'), findsOneWidget);
       expect(find.text('Tổng: 3 sự kiện'), findsOneWidget);
       expect(find.text('Xóa lọc'), findsNothing);
-      expect(find.text('Sinh nhật Minh'), findsOneWidget);
-      expect(find.text('Kỷ niệm ngày cưới'), findsOneWidget);
-      expect(find.text('Giỗ cụ nội'), findsOneWidget);
+      expect(_listTitle('Sinh nhật Minh'), findsOneWidget);
+      expect(_listTitle('Kỷ niệm ngày cưới'), findsOneWidget);
+      expect(_listTitle('Giỗ cụ nội'), findsOneWidget);
 
       await tester.tap(find.widgetWithText(FilterChip, 'Kỷ niệm'));
       await tester.pump();
@@ -427,9 +437,9 @@ void main() {
 
       expect(find.text('Đang lọc: 1 sự kiện'), findsOneWidget);
       expect(find.text('Xóa lọc'), findsOneWidget);
-      expect(find.text('Kỷ niệm ngày cưới'), findsOneWidget);
-      expect(find.text('Sinh nhật Minh'), findsNothing);
-      expect(find.text('Giỗ cụ nội'), findsNothing);
+      expect(_listTitle('Kỷ niệm ngày cưới'), findsOneWidget);
+      expect(_listTitle('Sinh nhật Minh'), findsNothing);
+      expect(_listTitle('Giỗ cụ nội'), findsNothing);
       final prefs = await SharedPreferences.getInstance();
       expect(
         prefs.getString(EventsQueryStore.prefsKey),
@@ -446,8 +456,8 @@ void main() {
       expect(chip.selected, isTrue);
       expect(find.text('Xóa lọc'), findsOneWidget);
       expect(find.text('Đang lọc: 1 sự kiện'), findsOneWidget);
-      expect(find.text('Kỷ niệm ngày cưới'), findsOneWidget);
-      expect(find.text('Sinh nhật Minh'), findsNothing);
+      expect(_listTitle('Kỷ niệm ngày cưới'), findsOneWidget);
+      expect(_listTitle('Sinh nhật Minh'), findsNothing);
 
       await tester.tap(find.text('Xóa lọc'));
       await tester.pump();
@@ -455,8 +465,8 @@ void main() {
 
       expect(find.text('Tổng: 3 sự kiện'), findsOneWidget);
       expect(find.text('Xóa lọc'), findsNothing);
-      expect(find.text('Sinh nhật Minh'), findsOneWidget);
-      expect(find.text('Giỗ cụ nội'), findsOneWidget);
+      expect(_listTitle('Sinh nhật Minh'), findsOneWidget);
+      expect(_listTitle('Giỗ cụ nội'), findsOneWidget);
       expect(prefs.getString(EventsQueryStore.prefsKey), isNull);
     });
 
@@ -467,12 +477,12 @@ void main() {
 
       // Mặc định: lần xuất hiện gần nhất (thứ tự override đã bị xáo trộn).
       expect(
-        tester.getTopLeft(find.text('Sinh nhật Minh')).dy,
-        lessThan(tester.getTopLeft(find.text('Kỷ niệm ngày cưới')).dy),
+        tester.getTopLeft(_listTitle('Sinh nhật Minh')).dy,
+        lessThan(tester.getTopLeft(_listTitle('Kỷ niệm ngày cưới')).dy),
       );
       expect(
-        tester.getTopLeft(find.text('Kỷ niệm ngày cưới')).dy,
-        lessThan(tester.getTopLeft(find.text('Giỗ cụ nội')).dy),
+        tester.getTopLeft(_listTitle('Kỷ niệm ngày cưới')).dy,
+        lessThan(tester.getTopLeft(_listTitle('Giỗ cụ nội')).dy),
       );
 
       await tester.tap(find.text('Tiêu đề'));
@@ -480,12 +490,12 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
 
       expect(
-        tester.getTopLeft(find.text('Giỗ cụ nội')).dy,
-        lessThan(tester.getTopLeft(find.text('Kỷ niệm ngày cưới')).dy),
+        tester.getTopLeft(_listTitle('Giỗ cụ nội')).dy,
+        lessThan(tester.getTopLeft(_listTitle('Kỷ niệm ngày cưới')).dy),
       );
       expect(
-        tester.getTopLeft(find.text('Kỷ niệm ngày cưới')).dy,
-        lessThan(tester.getTopLeft(find.text('Sinh nhật Minh')).dy),
+        tester.getTopLeft(_listTitle('Kỷ niệm ngày cưới')).dy,
+        lessThan(tester.getTopLeft(_listTitle('Sinh nhật Minh')).dy),
       );
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString(EventsQueryStore.prefsKey), contains('title'));
@@ -499,8 +509,8 @@ void main() {
       );
       expect(sortButton.selected, <EventListSort>{EventListSort.title});
       expect(
-        tester.getTopLeft(find.text('Giỗ cụ nội')).dy,
-        lessThan(tester.getTopLeft(find.text('Sinh nhật Minh')).dy),
+        tester.getTopLeft(_listTitle('Giỗ cụ nội')).dy,
+        lessThan(tester.getTopLeft(_listTitle('Sinh nhật Minh')).dy),
       );
 
       await tester.tap(find.text('Ngày tạo'));
@@ -508,12 +518,12 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
 
       expect(
-        tester.getTopLeft(find.text('Kỷ niệm ngày cưới')).dy,
-        lessThan(tester.getTopLeft(find.text('Giỗ cụ nội')).dy),
+        tester.getTopLeft(_listTitle('Kỷ niệm ngày cưới')).dy,
+        lessThan(tester.getTopLeft(_listTitle('Giỗ cụ nội')).dy),
       );
       expect(
-        tester.getTopLeft(find.text('Giỗ cụ nội')).dy,
-        lessThan(tester.getTopLeft(find.text('Sinh nhật Minh')).dy),
+        tester.getTopLeft(_listTitle('Giỗ cụ nội')).dy,
+        lessThan(tester.getTopLeft(_listTitle('Sinh nhật Minh')).dy),
       );
       expect(
         prefs.getString(EventsQueryStore.prefsKey),
@@ -544,7 +554,7 @@ void main() {
 
       expect(find.text('Tổng: 3 sự kiện'), findsOneWidget);
       expect(find.text('Xóa lọc'), findsNothing);
-      expect(find.text('Sinh nhật Minh'), findsOneWidget);
+      expect(_listTitle('Sinh nhật Minh'), findsOneWidget);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString(EventsQueryStore.prefsKey), contains('title'));
       final sortAfter = tester.widget<SegmentedButton<EventListSort>>(

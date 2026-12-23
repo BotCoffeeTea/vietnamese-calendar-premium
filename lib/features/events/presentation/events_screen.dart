@@ -10,6 +10,7 @@ import '../domain/event_list_sort.dart';
 import '../domain/event_models.dart';
 import '../domain/event_occurrence.dart';
 import '../domain/event_recurrence.dart';
+import 'event_countdown_card.dart';
 import 'event_editor_screen.dart';
 import 'events_query_bar.dart';
 import 'events_query_controller.dart';
@@ -166,6 +167,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
     ThemeData theme,
     EventListQuery query,
   ) {
+    final today = SolarDate.fromDateTime(DateTime.now());
     final filtered = sortEventOccurrences(
       _filterOccurrences(query.filter.filterOccurrences(items)),
       query.sort,
@@ -186,14 +188,27 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
         message = 'Thêm sinh nhật, ngày giỗ, kỷ niệm hoặc nhắc việc để ứng '
             'dụng nhắc bạn đúng ngày.';
       }
-      return EmptyState(
-        icon: Icons.event_available_rounded,
-        title: title,
-        message: message,
-        action: FilledButton.icon(
-          onPressed: _openEditor,
-          icon: const Icon(Icons.add_rounded),
-          label: const Text('Thêm sự kiện'),
+      return RefreshIndicator(
+        onRefresh: () async {
+          ref.invalidate(upcomingEventsProvider);
+          await ref.read(upcomingEventsProvider.future);
+        },
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 120),
+          children: [
+            EventCountdownCard(today: today),
+            const SizedBox(height: 28),
+            EmptyState(
+              icon: Icons.event_available_rounded,
+              title: title,
+              message: message,
+              action: FilledButton.icon(
+                onPressed: _openEditor,
+                icon: const Icon(Icons.add_rounded),
+                label: const Text('Thêm sự kiện'),
+              ),
+            ),
+          ],
         ),
       );
     }
@@ -205,10 +220,13 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
       },
       child: ListView.separated(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 120),
-        itemCount: filtered.length,
+        itemCount: filtered.length + 1,
         separatorBuilder: (_, __) => const SizedBox(height: 12),
         itemBuilder: (context, index) {
-          final occurrence = filtered[index];
+          if (index == 0) {
+            return EventCountdownCard(today: today);
+          }
+          final occurrence = filtered[index - 1];
           final event = occurrence.event;
           final lunar = occurrence.lunarDate;
           return SurfaceCard(
@@ -288,14 +306,27 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
         title = 'Chưa có sự kiện nào';
         message = 'Sự kiện của bạn được lưu trong SQLite và hoạt động offline.';
       }
-      return EmptyState(
-        icon: Icons.event_busy_rounded,
-        title: title,
-        message: message,
-        action: FilledButton.icon(
-          onPressed: _openEditor,
-          icon: const Icon(Icons.add_rounded),
-          label: const Text('Thêm sự kiện'),
+      return RefreshIndicator(
+        onRefresh: () async {
+          ref.invalidate(eventsProvider);
+          await ref.read(eventsProvider.future);
+        },
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 120),
+          children: [
+            EventCountdownCard(today: today),
+            const SizedBox(height: 28),
+            EmptyState(
+              icon: Icons.event_busy_rounded,
+              title: title,
+              message: message,
+              action: FilledButton.icon(
+                onPressed: _openEditor,
+                icon: const Icon(Icons.add_rounded),
+                label: const Text('Thêm sự kiện'),
+              ),
+            ),
+          ],
         ),
       );
     }
@@ -307,10 +338,13 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
       },
       child: ListView.separated(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 120),
-        itemCount: filtered.length,
+        itemCount: filtered.length + 1,
         separatorBuilder: (_, __) => const SizedBox(height: 12),
         itemBuilder: (context, index) {
-          final event = filtered[index];
+          if (index == 0) {
+            return EventCountdownCard(today: today);
+          }
+          final event = filtered[index - 1];
           final next = EventRecurrence.nextOccurrence(event, today);
           return SurfaceCard(
             semanticLabel:

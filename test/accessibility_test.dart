@@ -253,6 +253,7 @@ void main() {
       tester,
       const TodayOverviewScreen(),
       overrides: <Override>[
+        eventsProvider.overrideWith((ref) async => const <AppEvent>[]),
         upcomingEventsProvider.overrideWith(
           (ref) async => const <EventOccurrence>[],
         ),

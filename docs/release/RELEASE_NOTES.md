@@ -217,6 +217,14 @@
   thêm/bỏ qua/lỗi, không ghi đè dữ liệu khi tệp lỗi; hoạt động offline, không
   thêm phụ thuộc, thao tác trong Cài đặt → Dữ liệu & quyền riêng tư → Sao lưu &
   khôi phục.
+- Đếm ngược tới ngày quan trọng: thẻ đếm ngược trong Tổng quan hôm nay và tab
+  Sự kiện hiển thị tên sự kiện, ngày sắp tới và số ngày còn lại (gồm hôm nay),
+  sắp theo thời gian gần nhất và bỏ qua sự kiện đã qua; dữ liệu lấy từ
+  `eventsProvider` và quy tắc lặp `EventRecurrence` hiện có, không sửa dữ liệu
+  hay đồng bộ, không thêm phụ thuộc; có trạng thái rỗng khi không có sự kiện
+  sắp tới, sáng/tối, tiếng Việt; 8 test mới (4 test đơn vị tính đếm ngược/ngày
+  hôm nay và 4 widget test thẻ đếm ngược, gồm trạng thái rỗng, chế độ tối và
+  hiển thị trong hai màn hình).
 - Kiểm thử phát hành và APK thử nghiệm: thêm workflow
   `release-verification.yml` chạy analyze/format, 216 unit/widget tests,
   integration test trên Android emulator API 34, 6 calendar golden tests, 58

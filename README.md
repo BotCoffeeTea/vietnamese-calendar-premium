@@ -43,6 +43,10 @@ nhắc lịch, văn khấn, thời tiết miễn phí và đồng bộ mã hóa 
   nhãn màu (Quan trọng, Gia đình, Công việc, Khác), lọc theo nhãn kèm trạng
   thái rỗng khi lọc hết; lựa chọn lưu local cùng ghi chú, không đổi nội dung
   văn bản, không thêm phụ thuộc.
+- Đếm ngược tới ngày quan trọng: thẻ trong Tổng quan hôm nay và tab Sự kiện
+  hiển thị tên sự kiện, ngày sắp tới và số ngày còn lại (gồm hôm nay), sắp theo
+  thời gian gần nhất và bỏ qua sự kiện đã qua; dữ liệu lấy từ sự kiện hiện có,
+  không sửa dữ liệu hay đồng bộ, không thêm phụ thuộc.
 - Đồng bộ E2EE tùy chọn qua Firebase Authentication + Cloud Firestore (gói
   Spark miễn phí, không bật billing); Cloudflare Worker + D1 chỉ còn là mã cũ để
   nhập vault Cloudflare cũ.

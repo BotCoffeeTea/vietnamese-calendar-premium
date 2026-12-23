@@ -10,6 +10,7 @@ import 'package:vietnamese_calendar_premium/features/calendar/domain/solar_date.
 import 'package:vietnamese_calendar_premium/features/calendar/domain/today_overview.dart';
 import 'package:vietnamese_calendar_premium/features/calendar/domain/vietnam_calendar_engine.dart';
 import 'package:vietnamese_calendar_premium/features/calendar/presentation/today_overview_screen.dart';
+import 'package:vietnamese_calendar_premium/features/events/domain/event_models.dart';
 import 'package:vietnamese_calendar_premium/features/events/domain/event_occurrence.dart';
 import 'package:vietnamese_calendar_premium/features/notes/domain/note_item.dart';
 import 'package:vietnamese_calendar_premium/features/prayer_library/data/prayer_library.dart';
@@ -152,6 +153,7 @@ void main() {
         ProviderScope(
           overrides: <Override>[
             appDatabaseProvider.overrideWithValue(appDb),
+            eventsProvider.overrideWith((ref) async => const <AppEvent>[]),
             upcomingEventsProvider.overrideWith(
               (ref) async => const <EventOccurrence>[],
             ),
@@ -177,6 +179,10 @@ void main() {
       expect(find.textContaining('Trực ngày'), findsOneWidget);
       expect(find.textContaining('Thời tiết hôm nay'), findsOneWidget);
       expect(find.textContaining('Chưa có sự kiện sắp tới.'), findsOneWidget);
+      expect(
+        find.text('Chưa có ngày quan trọng sắp tới để đếm ngược.'),
+        findsOneWidget,
+      );
       expect(find.textContaining('Chưa có ghi chú.'), findsOneWidget);
       expect(find.textContaining('Chưa có bài văn khấn'), findsOneWidget);
       expect(find.text('Làm mới'), findsOneWidget);

@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/surface_card.dart';
 import '../../events/domain/event_models.dart';
 import '../../events/domain/event_occurrence.dart';
+import '../../events/presentation/event_countdown_card.dart';
 import '../../events/presentation/event_editor_screen.dart';
 import '../../notes/domain/note_item.dart';
 import '../../notes/presentation/notes_screen.dart';
@@ -133,6 +134,8 @@ class _TodayOverviewScreenState extends ConsumerState<TodayOverviewScreen> {
                 onRetry: () => ref.invalidate(weatherProvider),
               ),
             ],
+            const SizedBox(height: 14),
+            EventCountdownCard(today: snapshot.date),
             const SizedBox(height: 20),
             const SectionTitle(
               title: 'Sự kiện sắp tới',
