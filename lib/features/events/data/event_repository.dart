@@ -96,7 +96,8 @@ class EventRepository {
         final other = event.source == EventSource.personal
             ? 'calendar_events'
             : 'personal_events';
-        await txn.delete(other, where: 'id = ?', whereArgs: <Object?>[event.id]);
+        await txn
+            .delete(other, where: 'id = ?', whereArgs: <Object?>[event.id]);
         await txn.insert(
           target,
           event.toMap(),

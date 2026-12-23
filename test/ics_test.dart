@@ -100,8 +100,7 @@ void main() {
   test('nhập .ics tạo sự kiện mới với ngày giờ, lặp năm và nhắc', () async {
     final env = await setup();
     addTearDown(env.db.close);
-    const raw =
-        'BEGIN:VCALENDAR\r\n'
+    const raw = 'BEGIN:VCALENDAR\r\n'
         'VERSION:2.0\r\n'
         'BEGIN:VEVENT\r\n'
         'UID:imported-1\r\n'
@@ -134,7 +133,8 @@ void main() {
     expect(imported.calendarType, CalendarType.solar);
   });
 
-  test('xuất rồi nhập lại giữ sự kiện âm lịch, nhuận và chính sách lặp', () async {
+  test('xuất rồi nhập lại giữ sự kiện âm lịch, nhuận và chính sách lặp',
+      () async {
     final source = await setup();
     addTearDown(source.db.close);
     final now = DateTime(2024, 1, 1, 10);
@@ -185,7 +185,8 @@ void main() {
     );
   });
 
-  test('nhập bỏ qua trùng theo UID hoặc tiêu đề + ngày và không ghi đè', () async {
+  test('nhập bỏ qua trùng theo UID hoặc tiêu đề + ngày và không ghi đè',
+      () async {
     final env = await setup();
     addTearDown(env.db.close);
     final existing = event(
@@ -195,8 +196,7 @@ void main() {
     );
     await env.events.save(existing);
 
-    const raw =
-        'BEGIN:VCALENDAR\r\n'
+    const raw = 'BEGIN:VCALENDAR\r\n'
         'BEGIN:VEVENT\r\n'
         'UID:existing-1\r\n'
         'DTSTART:20240611T080000\r\n'
@@ -250,8 +250,7 @@ void main() {
       throwsA(isA<IcsException>()),
     );
 
-    const raw =
-        'BEGIN:VCALENDAR\r\n'
+    const raw = 'BEGIN:VCALENDAR\r\n'
         'BEGIN:VEVENT\r\n'
         'UID:bad-1\r\n'
         'SUMMARY:Thiếu ngày\r\n'
