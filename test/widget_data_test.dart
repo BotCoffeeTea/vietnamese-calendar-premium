@@ -436,7 +436,7 @@ void main() {
       expect(find.text('Dữ liệu mẫu'), findsWidgets);
       await tester.drag(find.byType(Scrollable).first, const Offset(0, 600));
       await tester.pump();
-      expect(find.textContaining('Sinh nhật Minh'), findsWidgets);
+      expect(find.textContaining('Giỗ cụ nội'), findsWidgets);
       expect(tester.takeException(), isNull);
     });
 

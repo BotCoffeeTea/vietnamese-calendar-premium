@@ -882,7 +882,7 @@ object WidgetRenderer {{
         )
         views.setTextViewText(
             viewId(context, "widget_lunar"),
-            if (showLunar) "Âm ${payload.optString("lunarDisplay", lunar)}" else "",
+            if (showLunar) "Âm ${{payload.optString("lunarDisplay", lunar)}}" else "",
         )
         views.setTextViewText(
             viewId(context, "widget_canchi"),
