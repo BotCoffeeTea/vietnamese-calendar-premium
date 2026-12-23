@@ -283,7 +283,12 @@ class VietnamCalendarEngine {
 
     final k = _int(0.5 + (a11 - _newMoonBaseJd) / _synodicMonth);
     final start = newMoonDay(k + off, timeZone);
-    final next = newMoonDay(k + off + 1, timeZone);
+    // Tháng 12 âm lịch (kể cả nhuận) kết thúc ở tháng Giêng năm kế tiếp; múi
+    // giờ của tháng kế tiếp có thể khác tại mốc chuyển 1967→1968.
+    final nextTimeZone = lunarMonth == 12
+        ? timeZoneOffsetForYear(lunarYear + 1)
+        : timeZone;
+    final next = newMoonDay(k + off + 1, nextTimeZone);
     return _LunarMonthSpan(start: start, nextStart: next);
   }
 
