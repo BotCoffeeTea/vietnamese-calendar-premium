@@ -1895,7 +1895,7 @@ private func cfgString(_ config: [String: Any], _ key: String, _ fallback: Strin
     return (config[key] as? String) ?? fallback
 }
 
-private func textScale(_ config: [String: Any]) -> CGFloat {
+private func widgetTextScale(_ config: [String: Any]) -> CGFloat {
     switch cfgString(config, "textSize", "medium") {
     case "small": return 0.85
     case "large": return 1.15
@@ -2069,7 +2069,7 @@ private struct MonthGridView: View {
         let monthNumber = intValue(month, "month", 1)
         let showLunar = cfgBool(config, "showLunarDate", true)
         let showDots = cfgBool(config, "showEventDots", true)
-        let scale = textScale(config)
+        let scale = widgetTextScale(config)
         let fontDay: CGFloat = (compact ? 8 : 9) * scale
         let fontLunar: CGFloat = (compact ? 6 : 7) * scale
         return VStack(alignment: .leading, spacing: 1) {
@@ -2146,7 +2146,7 @@ private struct SmallWidgetView: View {
         let showDots = cfgBool(config, "showEventDots", true)
         let total = intValue(payload, "eventTotalCount", 0)
         let dateIso = (payload["date"] as? String) ?? todayIso(entry.date)
-        let scale = textScale(config)
+        let scale = widgetTextScale(config)
         VStack(alignment: .leading, spacing: 2) {
             if payload.isEmpty {
                 Text("Lịch Việt Nam")
@@ -2217,7 +2217,7 @@ private struct MediumWidgetView: View {
         let total = intValue(payload, "eventTotalCount", 0)
         let dateIso = (payload["date"] as? String) ?? todayIso(entry.date)
         let month = monthOffsetZero(payload)
-        let scale = textScale(config)
+        let scale = widgetTextScale(config)
         VStack(alignment: .leading, spacing: 3) {
             HStack(alignment: .bottom, spacing: 6) {
                 if showClock {
@@ -2312,7 +2312,7 @@ private struct LargeWidgetView: View {
         let dateIso = (payload["date"] as? String) ?? todayIso(entry.date)
         let month = monthOffsetZero(payload)
         let holidays = (payload["holidays"] as? [[String: Any]]) ?? []
-        let scale = textScale(config)
+        let scale = widgetTextScale(config)
         VStack(alignment: .leading, spacing: 3) {
             HStack(alignment: .bottom, spacing: 6) {
                 if showClock {
