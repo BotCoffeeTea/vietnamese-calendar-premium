@@ -97,7 +97,10 @@ class _FakeScheduler extends ReminderScheduler {
   bool? lastEnabled;
 
   @override
-  Future<void> syncAll({required bool enabled}) async {
+  Future<void> syncAll({
+    required bool enabled,
+    bool notifyChange = true,
+  }) async {
     syncCount += 1;
     lastEnabled = enabled;
   }

@@ -3,12 +3,17 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:cryptography/cryptography.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:vietnamese_calendar_premium/core/database/app_database.dart';
+import 'package:vietnamese_calendar_premium/core/local_data_change_notifier.dart';
+import 'package:vietnamese_calendar_premium/core/providers.dart';
 import 'package:vietnamese_calendar_premium/features/events/data/event_repository.dart';
+import 'package:vietnamese_calendar_premium/features/events/data/reminder_scheduler.dart';
 import 'package:vietnamese_calendar_premium/features/events/domain/event_models.dart';
 import 'package:vietnamese_calendar_premium/features/firebase_sync/data/firebase_client_config.dart';
 import 'package:vietnamese_calendar_premium/features/firebase_sync/data/legacy_cloudflare_importer.dart';
@@ -18,11 +23,14 @@ import 'package:vietnamese_calendar_premium/features/firebase_sync/domain/fireba
 import 'package:vietnamese_calendar_premium/features/firebase_sync/domain/record_crypto.dart';
 import 'package:vietnamese_calendar_premium/features/firebase_sync/domain/record_merge.dart';
 import 'package:vietnamese_calendar_premium/features/firebase_sync/domain/recovery_key.dart';
+import 'package:vietnamese_calendar_premium/features/firebase_sync/presentation/firebase_sync_auto_sync.dart';
 import 'package:vietnamese_calendar_premium/features/notes/data/notes_repository.dart';
 import 'package:vietnamese_calendar_premium/features/notes/domain/note_item.dart';
 import 'package:vietnamese_calendar_premium/features/prayer_library/data/prayer_repository.dart';
 import 'package:vietnamese_calendar_premium/features/prayer_library/domain/prayer_article.dart';
 import 'package:vietnamese_calendar_premium/features/settings/data/backup_service.dart';
+import 'package:vietnamese_calendar_premium/features/settings/domain/app_settings.dart';
+import 'package:vietnamese_calendar_premium/features/settings/presentation/settings_controller.dart';
 import 'package:vietnamese_calendar_premium/features/sync/data/sync_service.dart';
 
 const String _uid = 'firebase-uid-1';
@@ -743,6 +751,120 @@ Future<FirebaseSyncStatus> _syncUntilRejection(
     result = await engine.sync();
   }
   return result;
+}
+
+class _ScriptedAutoSyncEngine extends FirebaseSyncEngine {
+  _ScriptedAutoSyncEngine()
+      : super(
+          database: AppDatabase(
+            databasePath: ':memory:',
+            databaseFactoryOverride: databaseFactoryFfi,
+          ),
+          storage: InMemoryKeyValueStore(),
+          auth: _FakeAccountGateway(),
+          remote: _FakeSyncRemote(),
+          settingsStore: _FakeSettingsStore(),
+          config: _config,
+        );
+
+  bool configured = true;
+  String? uid = _uid;
+  FirebaseSyncState? nextState;
+  FirebaseSyncState? constantState;
+  int syncCalls = 0;
+  int activeSyncs = 0;
+  int maxActiveSyncs = 0;
+  Completer<void>? gate;
+
+  @override
+  bool get isConfigured => configured;
+
+  @override
+  Future<FirebaseSyncStatus> status() async {
+    return FirebaseSyncStatus(
+      state: !configured
+          ? FirebaseSyncState.notConfigured
+          : (uid == null
+              ? FirebaseSyncState.notSignedIn
+              : FirebaseSyncState.signedIn),
+      configured: configured,
+      uid: uid,
+    );
+  }
+
+  @override
+  Future<FirebaseSyncStatus> sync() async {
+    syncCalls += 1;
+    activeSyncs += 1;
+    if (activeSyncs > maxActiveSyncs) maxActiveSyncs = activeSyncs;
+    try {
+      final currentGate = gate;
+      if (currentGate != null) {
+        gate = null;
+        await currentGate.future;
+      }
+      final state = constantState ??
+          nextState ??
+          FirebaseSyncState.synced;
+      if (constantState == null) nextState = null;
+      return FirebaseSyncStatus(
+        state: state,
+        configured: configured,
+        uid: uid,
+        message: state == FirebaseSyncState.authError
+            ? 'Phiên đăng nhập Firebase không còn hợp lệ. Hãy đăng nhập lại bằng Google.'
+            : null,
+      );
+    } finally {
+      activeSyncs -= 1;
+    }
+  }
+}
+
+class _NoopReminderNotifications extends ReminderNotificationGateway {
+  const _NoopReminderNotifications();
+
+  @override
+  Future<void> init() async {}
+
+  @override
+  Future<void> cancelAll() async {}
+
+  @override
+  Future<void> scheduleEvent({
+    required int id,
+    required String title,
+    required String body,
+    required DateTime scheduledAt,
+  }) async {}
+}
+
+Future<_ScriptedAutoSyncEngine> pumpAutoSyncWidget(
+  WidgetTester tester, {
+  bool configured = true,
+  String? uid = _uid,
+}) async {
+  final engine = _ScriptedAutoSyncEngine()
+    ..configured = configured
+    ..uid = uid;
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: <Override>[
+        firebaseSyncEngineProvider.overrideWithValue(engine),
+      ],
+      child: const FirebaseSyncAutoSync(
+        child: SizedBox(key: ValueKey<String>('auto-sync-child')),
+      ),
+    ),
+  );
+  await tester.pump();
+  await tester.pump();
+  return engine;
+}
+
+Future<void> disposeAutoSync(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox.shrink());
+  await tester.pump();
 }
 
 void main() {
@@ -4135,5 +4257,260 @@ void main() {
     expect(emulator.options.messagingSenderId, isNotEmpty);
     expect(emulator.appCheckEnabled, isFalse);
     expect(emulator.appCheckDebug, isFalse);
+  });
+
+  test(
+    'thay đổi local phát tín hiệu tự đồng bộ cho sự kiện, ghi chú, nhắc, văn khấn, yêu thích, lịch sử, cài đặt',
+    () async {
+      final remote = _FakeSyncRemote();
+      final a = await createDevice(remote, uid: _uid);
+      var notifications = 0;
+      final subscription = LocalDataChangeNotifier.instance.stream.listen((_) {
+        notifications += 1;
+      });
+      addTearDown(subscription.cancel);
+      Future<void> expectNotify(Future<void> Function() action) async {
+        final before = notifications;
+        await action();
+        await Future<void>.delayed(Duration.zero);
+        expect(notifications, greaterThan(before));
+      }
+
+      final event = buildEvent(title: 'Tự đồng bộ');
+      await expectNotify(() => a.events.save(event));
+      await expectNotify(() => a.events.softDelete(event));
+      await expectNotify(() => a.events.restore(event));
+      final note = buildNote(content: 'Ghi chú tự đồng bộ');
+      await expectNotify(() => a.notes.save(note));
+      await expectNotify(() => a.notes.softDelete(note));
+      await expectNotify(() => a.prayers.toggleFavorite('prayer-1'));
+      await expectNotify(() => a.prayers.recordRead('prayer-1'));
+      final prayer = buildPersonalPrayer(id: 'personal_auto_sync');
+      await expectNotify(() => a.prayers.savePersonalArticle(prayer));
+      await expectNotify(() => a.prayers.deletePersonalArticle(prayer.id));
+
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      await container.read(settingsProvider.future);
+      await expectNotify(
+        () => container
+            .read(settingsProvider.notifier)
+            .saveSettings(AppSettings.defaults),
+      );
+
+      final scheduler = ReminderScheduler(
+        a.db,
+        a.events,
+        notifications: const _NoopReminderNotifications(),
+      );
+      await expectNotify(() => scheduler.syncAll(enabled: false));
+
+      await a.close();
+    },
+  );
+
+  group('Tự đồng bộ sau khi dữ liệu local thay đổi', () {
+    testWidgets(
+      'lưu ghi chú local và gộp nhiều thay đổi liên tiếp thành một lần đồng bộ',
+      (tester) async {
+        final engine = await pumpAutoSyncWidget(tester);
+        engine.syncCalls = 0;
+        final appDb = AppDatabase(
+          databasePath: ':memory:',
+          databaseFactoryOverride: databaseFactoryFfi,
+        );
+        final notes = NotesRepository(appDb);
+        await tester.runAsync(() async {
+          await notes.save(buildNote(content: 'Ghi chú tự đồng bộ'));
+        });
+        await tester.pump();
+        expect(engine.syncCalls, 0);
+
+        LocalDataChangeNotifier.instance.notifyChanged();
+        LocalDataChangeNotifier.instance.notifyChanged();
+        await tester.pump(FirebaseSyncAutoSync.localChangeDebounce);
+        await tester.pump();
+        expect(engine.syncCalls, 1);
+        expect(
+          find.byKey(const ValueKey<String>('auto-sync-child')),
+          findsOneWidget,
+        );
+
+        await disposeAutoSync(tester);
+      },
+    );
+
+    testWidgets(
+      'tắt mạng giữa chừng rồi bật lại: giữ dữ liệu local, thử lại sau backoff',
+      (tester) async {
+        final engine = await pumpAutoSyncWidget(tester);
+        engine.syncCalls = 0;
+        engine.nextState = FirebaseSyncState.waitingForNetwork;
+        LocalDataChangeNotifier.instance.notifyChanged();
+        await tester.pump(FirebaseSyncAutoSync.localChangeDebounce);
+        await tester.pump();
+        expect(engine.syncCalls, 1);
+        expect(
+          find.byKey(const ValueKey<String>('auto-sync-child')),
+          findsOneWidget,
+        );
+
+        await tester.pump(const Duration(seconds: 14));
+        expect(engine.syncCalls, 1);
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump();
+        expect(engine.syncCalls, 2);
+
+        await tester.pump(const Duration(seconds: 300));
+        expect(engine.syncCalls, 2);
+        await disposeAutoSync(tester);
+      },
+    );
+
+    testWidgets('trở lại foreground đồng bộ ngay và hủy debounce đang chờ', (
+      tester,
+    ) async {
+      final engine = await pumpAutoSyncWidget(tester);
+      engine.syncCalls = 0;
+      LocalDataChangeNotifier.instance.notifyChanged();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(engine.syncCalls, 0);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      await tester.pump();
+      expect(engine.syncCalls, 1);
+
+      await tester.pump(FirebaseSyncAutoSync.localChangeDebounce);
+      await tester.pump();
+      expect(engine.syncCalls, 1);
+      await disposeAutoSync(tester);
+    });
+
+    testWidgets(
+      'token hết hạn: thử lại có backoff giới hạn rồi đồng bộ lại khi có thay đổi',
+      (tester) async {
+        final engine = await pumpAutoSyncWidget(tester);
+        engine.syncCalls = 0;
+        engine.constantState = FirebaseSyncState.authError;
+        LocalDataChangeNotifier.instance.notifyChanged();
+        await tester.pump(FirebaseSyncAutoSync.localChangeDebounce);
+        await tester.pump();
+        expect(engine.syncCalls, 1);
+
+        await tester.pump(const Duration(seconds: 15));
+        await tester.pump();
+        expect(engine.syncCalls, 2);
+        await tester.pump(const Duration(seconds: 30));
+        await tester.pump();
+        expect(engine.syncCalls, 3);
+        await tester.pump(const Duration(seconds: 60));
+        await tester.pump();
+        expect(engine.syncCalls, 4);
+        await tester.pump(const Duration(seconds: 120));
+        await tester.pump();
+        expect(engine.syncCalls, 5);
+        await tester.pump(const Duration(seconds: 300));
+        await tester.pump();
+        expect(engine.syncCalls, 6);
+        await tester.pump(const Duration(seconds: 600));
+        await tester.pump();
+        expect(engine.syncCalls, 6);
+
+        engine.constantState = null;
+        LocalDataChangeNotifier.instance.notifyChanged();
+        await tester.pump(FirebaseSyncAutoSync.localChangeDebounce);
+        await tester.pump();
+        expect(engine.syncCalls, 7);
+        await tester.pump(const Duration(seconds: 300));
+        await tester.pump();
+        expect(engine.syncCalls, 7);
+        await disposeAutoSync(tester);
+      },
+    );
+
+    testWidgets(
+      'đăng xuất rồi đăng nhập lại: không báo lỗi, local vẫn dùng và đồng bộ lại',
+      (tester) async {
+        final engine = await pumpAutoSyncWidget(tester, uid: null);
+        expect(engine.syncCalls, 0);
+        expect(
+          find.byKey(const ValueKey<String>('auto-sync-child')),
+          findsOneWidget,
+        );
+        LocalDataChangeNotifier.instance.notifyChanged();
+        await tester.pump(FirebaseSyncAutoSync.localChangeDebounce);
+        await tester.pump();
+        expect(engine.syncCalls, 0);
+        expect(tester.takeException(), isNull);
+
+        engine.uid = _uid;
+        LocalDataChangeNotifier.instance.notifyChanged();
+        await tester.pump(FirebaseSyncAutoSync.localChangeDebounce);
+        await tester.pump();
+        expect(engine.syncCalls, 1);
+
+        engine.uid = null;
+        LocalDataChangeNotifier.instance.notifyChanged();
+        await tester.pump(FirebaseSyncAutoSync.localChangeDebounce);
+        await tester.pump();
+        expect(engine.syncCalls, 1);
+
+        engine.uid = _uid;
+        LocalDataChangeNotifier.instance.notifyChanged();
+        await tester.pump(FirebaseSyncAutoSync.localChangeDebounce);
+        await tester.pump();
+        expect(engine.syncCalls, 2);
+        expect(tester.takeException(), isNull);
+        await disposeAutoSync(tester);
+      },
+    );
+
+    testWidgets('chưa cấu hình Firebase: không lỗi và không đồng bộ', (
+      tester,
+    ) async {
+      final engine = await pumpAutoSyncWidget(tester, configured: false);
+      expect(engine.syncCalls, 0);
+      LocalDataChangeNotifier.instance.notifyChanged();
+      await tester.pump(FirebaseSyncAutoSync.localChangeDebounce);
+      await tester.pump();
+      expect(engine.syncCalls, 0);
+      expect(
+        find.byKey(const ValueKey<String>('auto-sync-child')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+      await disposeAutoSync(tester);
+    });
+
+    testWidgets(
+      'không chạy đồng bộ trùng khi đang đồng bộ: thay đổi giữa chừng hẹn lượt sau',
+      (tester) async {
+        final engine = await pumpAutoSyncWidget(tester);
+        engine.syncCalls = 0;
+        engine.maxActiveSyncs = 0;
+        final gate = Completer<void>();
+        engine.gate = gate;
+        LocalDataChangeNotifier.instance.notifyChanged();
+        await tester.pump(FirebaseSyncAutoSync.localChangeDebounce);
+        await tester.pump();
+        expect(engine.syncCalls, 1);
+        expect(engine.activeSyncs, 1);
+
+        LocalDataChangeNotifier.instance.notifyChanged();
+        await tester.pump(FirebaseSyncAutoSync.localChangeDebounce);
+        await tester.pump();
+        expect(engine.syncCalls, 1);
+        expect(engine.maxActiveSyncs, 1);
+
+        gate.complete();
+        await tester.pump();
+        await tester.pump();
+        expect(engine.syncCalls, 2);
+        expect(engine.maxActiveSyncs, 1);
+        await disposeAutoSync(tester);
+      },
+    );
   });
 }

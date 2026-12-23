@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/local_data_change_notifier.dart';
 import '../domain/reminder_timezone.dart';
 import 'event_repository.dart';
 import 'notification_service.dart';
@@ -46,12 +47,20 @@ class ReminderScheduler {
   final ReminderNotificationGateway _notifications;
   final DateTime Function() _clock;
 
-  Future<void> syncAll({required bool enabled}) async {
+  Future<void> syncAll({
+    required bool enabled,
+    bool notifyChange = true,
+  }) async {
     await _notifications.init();
     await _notifications.cancelAll();
     final db = await _database.database;
     await db.delete('reminders');
-    if (!enabled) return;
+    if (!enabled) {
+      if (notifyChange) {
+        LocalDataChangeNotifier.instance.notifyChanged();
+      }
+      return;
+    }
 
     final now = _clock();
     final mode = await _timezoneStore.load();
@@ -83,6 +92,9 @@ class ReminderScheduler {
         },
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
+    }
+    if (notifyChange) {
+      LocalDataChangeNotifier.instance.notifyChanged();
     }
   }
 }

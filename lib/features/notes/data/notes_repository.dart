@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/local_data_change_notifier.dart';
 import '../domain/note_item.dart';
 
 class NotesRepository {
@@ -27,6 +28,7 @@ class NotesRepository {
       note.toMap(),
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
+    LocalDataChangeNotifier.instance.notifyChanged();
   }
 
   Future<void> softDelete(NoteItem note) async {
@@ -38,5 +40,6 @@ class NotesRepository {
       where: 'id = ?',
       whereArgs: <Object?>[note.id],
     );
+    LocalDataChangeNotifier.instance.notifyChanged();
   }
 }

@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/local_data_change_notifier.dart';
 import '../../calendar/domain/solar_date.dart';
 import '../domain/event_models.dart';
 import '../domain/event_occurrence.dart';
@@ -81,6 +82,7 @@ class EventRepository {
         whereArgs: <Object?>[event.id],
       );
     });
+    LocalDataChangeNotifier.instance.notifyChanged();
   }
 
   Future<void> softDelete(AppEvent event) async {
@@ -98,6 +100,7 @@ class EventRepository {
       where: 'id = ?',
       whereArgs: <Object?>[event.id],
     );
+    LocalDataChangeNotifier.instance.notifyChanged();
   }
 
   Future<void> restore(AppEvent event) async {
@@ -115,6 +118,7 @@ class EventRepository {
       where: 'id = ?',
       whereArgs: <Object?>[event.id],
     );
+    LocalDataChangeNotifier.instance.notifyChanged();
   }
 
   Future<List<EventOccurrence>> occurrencesOn(SolarDate date) async {

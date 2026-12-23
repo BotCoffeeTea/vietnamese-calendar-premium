@@ -44,15 +44,17 @@ class _LichVietAppState extends ConsumerState<LichVietApp>
     // Thiết bị vừa đổi múi giờ hoặc đi du lịch: lập lại giờ nhắc theo lựa
     // chọn “Giờ Việt Nam” hoặc “Giờ thiết bị”.
     _timezoneOffsetMinutes = offset;
-    _scheduleReminders();
+    _scheduleReminders(notifyLocalChange: true);
   }
 
-  Future<void> _scheduleReminders() async {
+  Future<void> _scheduleReminders({bool notifyLocalChange = false}) async {
     try {
       final settings = await ref.read(settingsProvider.future);
-      await ref
-          .read(reminderSchedulerProvider)
-          .syncAll(enabled: settings.notificationsEnabled);
+      final scheduler = ref.read(reminderSchedulerProvider);
+      await scheduler.syncAll(
+        enabled: settings.notificationsEnabled,
+        notifyChange: notifyLocalChange,
+      );
     } catch (_) {
       // Nhắc lịch không được làm hỏng khởi động ứng dụng.
     }

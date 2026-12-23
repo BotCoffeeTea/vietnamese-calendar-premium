@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/local_data_change_notifier.dart';
 import '../domain/prayer_article.dart';
 
 class PrayerRepository {
@@ -52,6 +53,7 @@ class PrayerRepository {
         whereArgs: <Object?>[articleId],
       );
     }
+    LocalDataChangeNotifier.instance.notifyChanged();
   }
 
   Future<void> recordRead(String articleId) async {
@@ -81,6 +83,7 @@ class PrayerRepository {
         whereArgs: <Object?>[articleId],
       );
     }
+    LocalDataChangeNotifier.instance.notifyChanged();
   }
 
   Future<List<String>> recentArticleIds({int limit = 10}) async {
@@ -143,6 +146,7 @@ class PrayerRepository {
           'deleted_at': null,
         },
         conflictAlgorithm: ConflictAlgorithm.replace);
+    LocalDataChangeNotifier.instance.notifyChanged();
   }
 
   /// Xóa mềm một bài riêng để không làm mất dữ liệu ngay lập tức.
@@ -155,6 +159,7 @@ class PrayerRepository {
       where: 'id = ?',
       whereArgs: <Object?>[id],
     );
+    LocalDataChangeNotifier.instance.notifyChanged();
   }
 
   PrayerArticle _personalFromRow(Map<String, Object?> row) {

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/local_data_change_notifier.dart';
 import '../data/settings_store.dart';
 import '../domain/app_settings.dart';
 
@@ -16,6 +17,7 @@ class SettingsController extends AsyncNotifier<AppSettings> {
   Future<void> saveSettings(AppSettings next) async {
     state = AsyncData(next);
     await _store.save(next);
+    LocalDataChangeNotifier.instance.notifyChanged();
   }
 
   Future<void> updateWith(AppSettings Function(AppSettings) updater) async {
