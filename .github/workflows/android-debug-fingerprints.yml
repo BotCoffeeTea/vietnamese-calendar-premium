@@ -38,7 +38,25 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Build debug APK to create the debug signing key
+      - name: Ensure standard Android debug keystore exists
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.android"
+          KEYSTORE="$HOME/.android/debug.keystore"
+          if [ ! -f "$KEYSTORE" ]; then
+            keytool -genkeypair -v \
+              -keystore "$KEYSTORE" \
+              -storepass android \
+              -keypass android \
+              -alias androiddebugkey \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Build debug APK using the standard debug keystore
         run: flutter build apk --debug
 
       - name: Print Android debug SHA-1 and SHA-256
@@ -46,7 +64,6 @@ jobs:
         run: |
           set -euo pipefail
           KEYSTORE="$HOME/.android/debug.keystore"
-          test -f "$KEYSTORE"
           keytool -list -v \
             -keystore "$KEYSTORE" \
             -storepass android \
