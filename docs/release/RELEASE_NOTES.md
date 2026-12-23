@@ -9,6 +9,17 @@
   (chỉ ý nghĩa tham khảo, chưa xác minh thuật toán Lý Thuần Phong nên chưa gán
   giờ cụ thể), hướng Hỷ Thần/Tài Thần theo thiên can ngày, tra cứu theo 7 mục
   đích xuất hành (tham khảo).
+- Kiểm chứng nguồn lịch pháp và công thức: mọi nguồn có `verificationStatus`
+  (`verified`/`reference`/`unverified`) và trường dẫn nguồn tùy chọn
+  `author/year/page/url`; các nguồn truyền thống để `unverified`, không tự điền
+  tác giả/năm/trang/URL; thêm nguồn Wikipedia tiếng Việt (`reference`) cho 28
+  Tú về tên gọi/thứ tự/phương vị/Tứ tượng; mọi bản ghi Trực/Tú/cát tinh/hung
+  tinh/thần ngày/xuất hành có nguồn, phương pháp tính và trạng thái; thêm công
+  thức `truc_by_tiet_khi`; chỉ bản ghi có công thức mới được gắn vào ngày, còn
+  28 Tú (mốc khởi đầu chưa xác minh) và Lý Thuần Phong (thuật toán chưa xác
+  minh) chỉ hiển thị tham khảo kèm nhãn chưa xác minh; màn hình chi tiết ngày
+  hiển thị nguồn/trạng thái từng lớp; tách giấy phép nội dung lịch pháp khỏi MIT;
+  cập nhật `docs/calendar/LICH_PHAP.md` kèm danh sách nguồn còn thiếu.
 - Sự kiện: sinh nhật, ngày giỗ, kỷ niệm, lặp âm/dương, xử lý năm nhuận.
 - Nhắc lịch cục bộ, thời tiết Open-Meteo miễn phí, cache offline.
 - Nhắc giỗ/sinh nhật theo múi giờ khi du lịch: chọn giữ giờ nhắc theo giờ Việt
@@ -226,6 +237,11 @@
 - Sao tốt/xấu chi tiết, Nhị Thập Bát Tú và thuật toán giờ xuất hành sáu trạng
   thái Lý Thuần Phong chưa có bộ dữ liệu/công thức kiểm chứng; giờ xuất hành
   hiện chỉ hiển thị tên, ý nghĩa và nguồn tham khảo, chưa gán cho giờ cụ thể.
+  Đã kiểm chứng cấu trúc: mọi bản ghi Trực/Tú/sao/thần ngày/xuất hành có nguồn,
+  phương pháp tính và trạng thái; các nguồn truyền thống để `unverified` (chưa
+  đối chiếu bản in), nguồn Wikipedia cho 28 Tú là `reference`; đã thêm công thức
+  `truc_by_tiet_khi`; chưa xác định tác giả/năm/trang/URL bản in, mốc khởi đầu
+  28 Tú hay thuật toán Lý Thuần Phong.
 - Backend Cloudflare là mã cũ chỉ để nhập vault Cloudflare cũ (không bắt buộc
   với người dùng mới); nếu triển khai thì cần tài khoản Cloudflare và cấu hình
   D1 `database_id`. Đồng bộ chính thức dùng Firebase Spark miễn phí, không bật

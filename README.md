@@ -7,10 +7,10 @@ nhắc lịch, văn khấn, thời tiết miễn phí và đồng bộ mã hóa 
 > Trạng thái triển khai, kết quả kiểm thử và các phần còn dang dở được ghi
 > trung thực trong [docs/release/STATUS.md](docs/release/STATUS.md).
 >
-> Đã xác minh trên GitHub Actions tại commit `f161ee5`: CI `#145` xanh (202
-> test Flutter, gồm 3 test mới kiểm chứng trạng thái nguồn/trùng lặp/dị bản văn
-> khấn, và 13 test backend, Format check bắt buộc), Security Audit `#105` xanh
-> (secret, phụ thuộc, giấy phép, `npm audit`), Firebase Emulator `#113` xanh
+> Đã xác minh trên GitHub Actions tại commit `d183d83`: CI `#148` xanh (203
+> test Flutter, gồm 1 test mới kiểm chứng nguồn/phương pháp/trạng thái lịch
+> pháp, và 13 test backend, Format check bắt buộc), Security Audit `#108` xanh
+> (secret, phụ thuộc, giấy phép, `npm audit`), Firebase Emulator `#116` xanh
 > (smoke test Auth + Firestore và 29 test Security Rules, gồm bài văn khấn riêng
 > `recordType = prayer`). Cấu hình Firebase thật, `GIDClientID`/URL scheme iOS,
 > package/bundle ID, chép `google-services.json`/`GoogleService-Info.plist`,
