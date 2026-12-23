@@ -78,5 +78,17 @@ unless embed_phase.files_references.any? { |file| file == widget_target.product_
   build_file.settings = { 'ATTRIBUTES' => ['RemoveHeadersOnCopy'] }
 end
 
+# Flutter dùng script phase "Thin Binary"; Xcode tạo vòng phụ thuộc nếu phase
+# nhúng app extension nằm sau Thin Binary. Đưa Embed App Extensions lên trước.
+thin_phase = runner_target.build_phases.find do |phase|
+  phase.respond_to?(:name) && phase.name == 'Thin Binary'
+end
+if thin_phase
+  phases = runner_target.build_phases
+  phases.delete(embed_phase)
+  thin_index = phases.index(thin_phase) || phases.count
+  phases.insert(thin_index, embed_phase)
+end
+
 project.save
 puts "Đã thêm #{widget_name} vào Runner.xcodeproj"
