@@ -64,5 +64,7 @@ jobs:
               print("--- " + str(names.get(tid)))
               for index, err in enumerate(errors.get(tid, [])[:5]):
                   print("ERR%d: %s" % (index, err[:2000].replace("\n", " | ")))
+              for index, msg in enumerate(prints.get(tid, [])[:8]):
+                  print("PRINT%d: %s" % (index, msg[:2500].replace("\n", " | ")))
           PY
           exit $status
