@@ -23,12 +23,12 @@ billing. Workflow `release-verification.yml` hiện chạy thủ công
 | Phân tích và định dạng (`flutter analyze`, `dart format --set-exit-if-changed`) | PASS | Job `analyze`; không có lỗi phân tích, 120 info/warning không chặn; định dạng bắt buộc pass. |
 | Unit/widget tests | PASS | Job `unit-widget`: 216 test Flutter pass, gồm 12 test trợ năng (`test/accessibility_test.dart`) và các test đơn vị/widget hiện có. |
 | Integration tests | PASS | Job `integration` trên Android emulator API 34: `integration_test/app_test.dart` mở ứng dụng và điều hướng 5 mục chính. Không BLOCKED. |
-| Firebase Emulator + Security Rules | PASS | Job `firebase-emulator` và Firebase Emulator `#130`: smoke test Auth + Firestore và 29 test Security Rules pass. |
+| Firebase Emulator + Security Rules | PASS | Job `firebase-emulator` và Firebase Emulator `#135`: smoke test Auth + Firestore và 29 test Security Rules pass. |
 | E2EE security tests | PASS | Job `e2ee`: 58 test trong `test/firebase_sync_test.dart` pass (AAD v1/v2, xoay khóa, hợp nhất, chống phát lại, mã liên kết, xóa tài khoản, tự đồng bộ và widget test liên quan). |
 | Calendar golden tests | PASS | Job `calendar-golden`: 6 test trong `test/calendar_golden_test.dart` pass (Tết 2000–2026, tháng 11 nhuận 2033/2034 và 2128/2129, mốc 1967–1968, vòng lặp 1800–2199, 24 tiết khí, tiết khí 2024). |
 | Backup mã hóa trên DB trống | PASS | Job `backup-restore`: 4 test trong `test/backup_service_test.dart` pass, gồm test mới `khôi phục sao lưu mã hóa trên DB trống như thiết bị mới` (xuất mã hóa từ thiết bị A, tạo DB mới rỗng, giải mã và khôi phục sự kiện/ghi chú). |
 | Backend tests | PASS | Job `backend / backend-test`: 13 test (`node --test`) pass, gồm syntax check và kiểm tra cấu hình Wrangler/D1. |
-| Security source audit | PASS | Job `source-audit` và Security Audit `#122`: quét secret, ràng buộc phụ thuộc, giấy phép và nguồn/quyền dữ liệu trong docs. |
+| Security source audit | PASS | Job `source-audit` và Security Audit `#127`: quét secret, ràng buộc phụ thuộc, giấy phép và nguồn/quyền dữ liệu trong docs. |
 | Dependency audit | PASS | Job `dependency-audit`: `npm audit --audit-level=high` không còn khuyến nghị mức high. |
 | Android build | PASS | Job `android-build`: APK release và AAB build thành công, artifact `release-verification-android`. |
 | iOS build (không mã hóa ký) | PASS | Job `ios-build`: `flutter build ios --release --no-codesign` thành công với Flutter 3.38.10 (có UIScene API cho `firebase_auth`) và deployment target iOS 15.0 cho `cloud_firestore`; `intl` cho phép 0.19–0.20; artifact `release-verification-ios`. |
