@@ -78,7 +78,9 @@ void main() {
     },
   );
 
-  test('nguồn tham khảo lưu tác giả/năm/trang hoặc URL và không tự nâng trạng thái', () {
+  test(
+      'nguồn tham khảo lưu tác giả/năm/trang hoặc URL và không tự nâng trạng thái',
+      () {
     const reference = PrayerSourceReference(
       title: 'Văn khấn cổ truyền Việt Nam',
       note: 'Chưa đối chiếu bản in.',
@@ -151,16 +153,22 @@ void main() {
     );
     for (final variant in variants) {
       expect(variant.isDuplicate, isFalse);
-      expect(variant.articleIds.length, greaterThan(1), reason: variant.message);
+      expect(variant.articleIds.length, greaterThan(1),
+          reason: variant.message);
     }
     expect(
-      articles.map((article) => normalizePrayerText(article.title)).toSet().length,
+      articles
+          .map((article) => normalizePrayerText(article.title))
+          .toSet()
+          .length,
       100,
     );
-    expect(articles.map((article) => article.id.toLowerCase()).toSet().length, 100);
+    expect(articles.map((article) => article.id.toLowerCase()).toSet().length,
+        100);
   });
 
-  test('audit báo trùng ID, tiêu đề, nội dung và dị bản bằng dữ liệu dựng sẵn', () {
+  test('audit báo trùng ID, tiêu đề, nội dung và dị bản bằng dữ liệu dựng sẵn',
+      () {
     PrayerArticle article({
       required String id,
       required String title,

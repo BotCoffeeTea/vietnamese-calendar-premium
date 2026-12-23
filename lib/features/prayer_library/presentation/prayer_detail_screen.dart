@@ -253,8 +253,7 @@ class _PrayerDetailScreenState extends ConsumerState<PrayerDetailScreen> {
                     Text('Nguồn tham khảo', style: theme.textTheme.titleMedium),
                     const SizedBox(height: 8),
                     _StatusLine(
-                      label:
-                          'Trạng thái nguồn: ${article.sourceStatus.label}',
+                      label: 'Trạng thái nguồn: ${article.sourceStatus.label}',
                       description: article.sourceStatus.description,
                     ),
                     const SizedBox(height: 10),

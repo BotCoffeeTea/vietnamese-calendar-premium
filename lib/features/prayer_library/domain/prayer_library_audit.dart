@@ -74,7 +74,8 @@ List<PrayerLibraryIssue> findPrayerLibraryIssues(
       issues.add(
         PrayerLibraryIssue(
           kind: PrayerLibraryIssueKind.duplicateId,
-          articleIds: group.map((article) => article.id).toList(growable: false),
+          articleIds:
+              group.map((article) => article.id).toList(growable: false),
           message: 'Trùng ID bài văn khấn: $id',
         ),
       );
@@ -86,7 +87,8 @@ List<PrayerLibraryIssue> findPrayerLibraryIssues(
       issues.add(
         PrayerLibraryIssue(
           kind: PrayerLibraryIssueKind.duplicateTitle,
-          articleIds: group.map((article) => article.id).toList(growable: false),
+          articleIds:
+              group.map((article) => article.id).toList(growable: false),
           message: 'Trùng tiêu đề bài văn khấn: $title',
         ),
       );
@@ -98,7 +100,8 @@ List<PrayerLibraryIssue> findPrayerLibraryIssues(
       issues.add(
         PrayerLibraryIssue(
           kind: PrayerLibraryIssueKind.duplicateContent,
-          articleIds: group.map((article) => article.id).toList(growable: false),
+          articleIds:
+              group.map((article) => article.id).toList(growable: false),
           message: 'Trùng nội dung bài văn khấn (${group.length} bài).',
         ),
       );
