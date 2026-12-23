@@ -80,8 +80,8 @@ jobs:
           retention-days: 14
 
   ios:
-    runs-on: macos-latest
-    timeout-minutes: 50
+    runs-on: macos-15-intel
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -96,7 +96,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.29.3'
+          flutter-version: '3.38.10'
           channel: stable
           cache: true
 

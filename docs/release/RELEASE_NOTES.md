@@ -204,6 +204,15 @@
   AppBar/bảng chọn/lưới Tiện ích/ô lịch/tháng/năm tự co giãn hoặc cuộn ngang để
   không tràn hay chồng chữ ở cỡ chữ 2.0 trên màn hình 320dp; có 12 test widget
   trợ năng mới (kể cả độ tương phản sáng/tối).
+- Kiểm thử phát hành và APK thử nghiệm: thêm workflow
+  `release-verification.yml` chạy analyze/format, 216 unit/widget tests,
+  integration test trên Android emulator API 34, 6 calendar golden tests, 58
+  E2EE tests, 4 test backup mã hóa trên DB trống (gồm test khôi phục trên DB
+  trống như thiết bị mới), 13 backend tests, Firebase Emulator + 29 Security
+  Rules tests, source/dependency audit, build APK/AAB và iOS không mã hóa ký
+  (iOS dùng Flutter 3.38.10 cho UIScene API, `intl` 0.19–0.20 và deployment
+  target iOS 15.0 cho `cloud_firestore`); báo cáo chi tiết ở
+  `docs/release/RELEASE_REPORT.md`.
 - Cấu hình Firebase thật & CI secrets: mẫu `firebase_config.example.json` (gồm
   `GOOGLE_IOS_REVERSED_CLIENT_ID`, ghi chú gói Spark/không billing), mẫu
   `docs/setup/examples/google-services.json.example` và
@@ -356,6 +365,15 @@
   `TextScaler.linear(2.0)` trên màn hình 320dp; chưa kiểm thử thủ công trên
   thiết bị thật hay trình đọc màn hình thật (TalkBack/VoiceOver). Không đổi
   chức năng/hành vi và không thêm phụ thuộc.
+- Bản APK/AAB và iOS build từ đợt kiểm thử phát hành là bản thử nghiệm: Android
+  dùng debug signing (chưa có keystore phát hành), iOS không mã hóa ký (chưa có
+  certificate/provisioning), chưa chạy với Firebase project thật hay đồng bộ hai
+  thiết bị thật; integration test mới chạy trên Android emulator API 34, chưa
+  chạy trên thiết bị thật/iOS. iOS build dùng Flutter 3.38.10 trong khi
+  CI/Android dùng Flutter 3.29.3 (do `firebase_auth` cần UIScene API); cần thống
+  nhất Flutter hoặc pin Firebase trước phát hành chính thức. Xem
+  `docs/release/RELEASE_REPORT.md` cho P0/P1, tính năng chưa xong, chi phí và
+  hướng dẫn cài đặt/cấu hình.
 - Chữ ký Ed25519 được lưu nhưng Worker hiện xác thực bằng bearer token.
 - iOS build trong CI là bản không mã hóa ký (chưa có certificate/provisioning).
 - Integration test cần thiết bị/emulator; CI chạy unit/widget tests trên Linux.
