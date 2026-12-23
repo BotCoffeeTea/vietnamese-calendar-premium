@@ -29,7 +29,12 @@ jobs:
         run: flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | grep -E 'calendar_independent_verification_test|vietnam_calendar_engine|calendar_golden_test|lunar_year_test|issues found' || true
 
       - name: Calendar tests
-        run: flutter test test/calendar_independent_verification_test.dart --plain-name 'bảng Tết/tháng nhuận công bố' --reporter expanded
+        run: |
+          set +e
+          flutter test test/calendar_independent_verification_test.dart --plain-name 'bảng Tết/tháng nhuận công bố' --reporter expanded > /tmp/cal.log 2>&1
+          status=$?
+          grep -E '^  (năm|Tết)' /tmp/cal.log
+          exit $status
 
       - name: Format
         run: dart format lib test integration_test
