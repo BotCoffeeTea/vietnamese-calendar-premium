@@ -206,8 +206,10 @@ Quyết định: **giữ và commit `pubspec.lock`** cho ứng dụng Flutter n�
 người và CI dùng đúng phiên bản phụ thuộc đã kiểm thử. Không đưa vào
 `.gitignore`, không sửa tay; khi nâng phụ thuộc, chạy `flutter pub get` bằng
 Flutter 3.29.3 rồi commit lại `pubspec.lock` cùng thay đổi `pubspec.yaml`.
-Trước bước này repo chưa có `pubspec.lock`; tệp sẽ được sinh và commit sau khi
-chạy `flutter pub get` trên CI (xem `docs/release/STATUS.md`).
+
+`pubspec.lock` đã được sinh bằng `flutter pub get` với Flutter 3.29.3 và commit
+trong `21daf39` (sinh từ trạng thái mã tại commit `aa4c728`); hiện không có
+thay đổi `pubspec.yaml` nào sau đó.
 
 ## 7. Cloudflare cũ và gói miễn phí
 
@@ -230,8 +232,15 @@ chạy `flutter pub get` trên CI (xem `docs/release/STATUS.md`).
   25.
 - Test đơn vị Sync Engine với Firestore giả; test đơn vị Google Sign-In với cổng
   giả; test App Check chỉ ở cấu hình client.
-- Script bootstrap/prepare và configure đã được kiểm tra cục bộ/CI về tạo package
-  ID, bundle ID, `GIDClientID`, URL scheme và đọc cấu hình (không in bí mật).
+- Script bootstrap/prepare/configure và việc sinh `pubspec.lock` đã được kiểm
+  tra trên CI tại commit `aa4c728` bằng workflow tạm `#1` (đã xóa sau khi xác
+  minh): `bash -n` hai script, `py_compile`, đường chưa cấu hình (không có
+  `GIDClientID`/URL scheme, vẫn giữ package/bundle ID), đường có cấu hình (chép
+  đúng `google-services.json`/`GoogleService-Info.plist`, `GIDClientID` và URL
+  scheme đúng vị trí trong `Info.plist`, package/bundle ID đúng), đường tự suy
+  ra `REVERSED_CLIENT_ID` từ `GOOGLE_IOS_CLIENT_ID`, rồi `flutter pub get` sinh
+  `pubspec.lock` và `tool/security_check.py` pass. Trên cùng commit `aa4c728`,
+  CI `#142`, Security Audit `#102` và Firebase Emulator `#110` cũng pass.
 
 Phần **cần người dùng cung cấp** để kiểm tra production (repo chưa chạy thật):
 

@@ -1,10 +1,17 @@
 # Chuyển Cloudflare sang Firebase
 
 Trạng thái: đường nhập dữ liệu đã viết + test với nguồn giả; chưa chạy với
-Cloudflare Worker/D1 thật và chưa chạy migration thật.
+Cloudflare Worker/D1 thật và chưa chạy migration thật. Đồng bộ chính thức đã
+là Firebase Authentication + Cloud Firestore (gói Spark miễn phí, không bật
+billing/Blaze); Cloudflare Worker + D1 chỉ còn là mã cũ để nhập vault Cloudflare
+cũ — người dùng mới không cần tài khoản Cloudflare, không cần triển khai
+Worker/D1 và không cần billing.
 
 ## Nguyên tắc
 
+- **Cloudflare chỉ là mã cũ để nhập vault cũ**, không bắt buộc và không phải
+  dịch vụ đồng bộ chính. Không cần tạo Worker/D1 khi cấu hình Firebase; gói
+  Firebase Spark miễn phí, không bật billing.
 - **Giữ nguyên mã Cloudflare** (`lib/features/sync/`, `backend/`) cho tới khi xác
   nhận đồng bộ Firebase chạy đúng trên Android và iOS.
 - Không xóa backend cũ trước khi chuyển xong dữ liệu, kiểm thử và xác nhận phục
@@ -27,7 +34,8 @@ tải và giải mã ảnh chụp mà không ghi đè dữ liệu local.
 1. Thiết bị đã từng đăng ký với Cloudflare Worker và còn đủ thông tin trong
    Secure Storage (địa chỉ Worker, token, vault ID, khóa vault, khóa thiết bị).
    Nếu cần, mở đường cũ “Cài đặt → Đồng bộ E2EE” để đảm bảo đồng bộ lần cuối.
-2. Cấu hình Firebase cho bản dựng (xem `docs/auth/GOOGLE_SIGN_IN.md`).
+2. Cấu hình Firebase cho bản dựng (xem `docs/setup/FIREBASE_SETUP.md`, gói
+   Spark không billing; không cần triển khai Cloudflare).
 3. Mở “Cài đặt → Đồng bộ Firebase (Google)” → “Nhập vault Cloudflare cũ”, xác
    nhận cảnh báo dữ liệu hiện tại sẽ được thay thế.
 4. Ứng dụng tải ảnh chụp cũ, giải mã, ghi vào SQLite, xóa trạng thái đồng bộ
@@ -50,6 +58,7 @@ trên máy.
 
 ## Giai đoạn tiếp theo (chưa thực hiện)
 
-- Chạy thử với Worker/D1 thật và hai thiết bị.
+- Chạy thử với Worker/D1 thật (chỉ khi cần nhập vault Cloudflare cũ) và hai
+  thiết bị.
 - Công cụ export D1 hàng loạt (nếu cần chuyển nhiều tài khoản/thiết bị).
 - Chỉ xóa mã Cloudflare sau khi có xác nhận chuyển đổi hoàn chỉnh.

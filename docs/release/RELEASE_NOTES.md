@@ -172,6 +172,25 @@
   tới; hiển thị số lượng khớp bộ lọc trong phạm vi đang xem, nút xóa lọc và
   giữ nguyên lựa chọn khi chuyển tháng; lựa chọn lọc chỉ lưu trên thiết bị
   (khóa SharedPreferences riêng), không nằm trong bản ghi cài đặt đồng bộ E2EE.
+- Cấu hình Firebase thật & CI secrets: mẫu `firebase_config.example.json` (gồm
+  `GOOGLE_IOS_REVERSED_CLIENT_ID`, ghi chú gói Spark/không billing), mẫu
+  `docs/setup/examples/google-services.json.example` và
+  `docs/setup/examples/GoogleService-Info.plist.example`, hướng dẫn đầy đủ
+  `docs/setup/FIREBASE_SETUP.md` (Android package
+  `vn.lichviet.vietnamese_calendar_premium`, iOS bundle
+  `vn.lichviet.vietnameseCalendarPremium`, SHA-1/SHA-256 `keytool`/Gradle,
+  OAuth client Android/Web/iOS, App Check/Enforcement); `tool/prepare_platforms.py`
+  giữ cố định package/bundle ID và thêm `GIDClientID`/URL scheme từ
+  env/`Info.plist`/`GoogleService-Info.plist`/`firebase_config.json` (tự suy ra
+  `REVERSED_CLIENT_ID`); `tool/bootstrap_platforms.sh` chép
+  `google-services.json`/`GoogleService-Info.plist` tùy chọn vào `android/ios`;
+  `tool/configure_firebase_ci.sh` + `android-build.yml`/`ios-build.yml`/`release.yml`
+  nhận secrets `FIREBASE_CONFIG_JSON`/`GOOGLE_SERVICES_JSON`/`GOOGLE_SERVICE_INFO_PLIST`
+  mà không in nội dung và thêm `--dart-define-from-file=firebase_config.json`
+  khi tệp tồn tại; thiếu cấu hình app vẫn chạy offline “Chưa cấu hình Firebase”;
+  `pubspec.lock` được giữ và commit (`21daf39`). Cloudflare Worker/D1 chỉ là mã
+  cũ để nhập vault Cloudflare cũ, không bắt buộc; chỉ dùng Firebase Spark,
+  không billing.
 - Bảo vệ Firestore: `firestore.rules` mặc định từ chối, chỉ chủ UID đã xác thực
   được đọc/ghi dưới `users/{uid}`, kiểm tra kiểu/kích thước/trường bắt buộc,
   trường quản trị bất biến, revision bản ghi tăng đúng 1, vòng đời mã liên kết
@@ -191,11 +210,19 @@
 - Sao tốt/xấu chi tiết, Nhị Thập Bát Tú và thuật toán giờ xuất hành sáu trạng
   thái Lý Thuần Phong chưa có bộ dữ liệu/công thức kiểm chứng; giờ xuất hành
   hiện chỉ hiển thị tên, ý nghĩa và nguồn tham khảo, chưa gán cho giờ cụ thể.
-- Backend Cloudflare cần tài khoản Cloudflare và cấu hình D1 database_id.
-- Firebase cần project riêng, OAuth client Android/iOS và `firebase_config.json`
-  cho bản phát hành; đã có chế độ/smoke test Firebase Emulator (Auth +
-  Firestore), nhưng chưa deploy Firestore thật, chưa kiểm thử hộp thoại Google
-  đăng nhập thật và chưa chạy đồng bộ trên hai thiết bị Android/iOS thật.
+- Backend Cloudflare là mã cũ chỉ để nhập vault Cloudflare cũ (không bắt buộc
+  với người dùng mới); nếu triển khai thì cần tài khoản Cloudflare và cấu hình
+  D1 `database_id`. Đồng bộ chính thức dùng Firebase Spark miễn phí, không bật
+  billing.
+- Firebase cần project riêng, OAuth client Android/iOS, SHA-1/SHA-256,
+  `firebase_config.json`, `google-services.json`/`GoogleService-Info.plist` (tùy
+  chọn) và repository secrets CI cho bản phát hành — mẫu và hướng dẫn đã có
+  trong `firebase_config.example.json`, `docs/setup/examples/` và
+  `docs/setup/FIREBASE_SETUP.md`; đã kiểm tra đường chưa/có cấu hình, chép tệp,
+  `GIDClientID`/URL scheme, package/bundle ID và sinh `pubspec.lock` trên CI,
+  nhưng chưa chạy với Firebase project thật, chưa deploy Firestore thật, chưa
+  kiểm thử hộp thoại Google đăng nhập thật và chưa chạy đồng bộ trên hai thiết
+  bị Android/iOS thật.
 - Đã có Firestore Security Rules/App Check trên client; chưa deploy Rules, chưa
   bật Enforcement App Check trên Firebase Console và chưa kiểm thử thật trên
   thiết bị. Rules không xác minh chữ ký Ed25519 phía máy chủ và không cho thiết

@@ -26,13 +26,13 @@ lib/
     weather/              # Open-Meteo, cache, vị trí thủ công/tự động
     utilities/            # Đổi âm dương, Can Chi, tiết khí, tuổi
     settings/             # Cài đặt, sao lưu/khôi phục
-    sync/                 # E2EE client Cloudflare cũ (X25519, Ed25519, HKDF, AES-GCM)
+    sync/                 # Cloudflare cũ: nhập vault cũ (X25519, Ed25519, HKDF, AES-GCM)
     firebase_sync/        # Google Sign-In tùy chọn + đồng bộ Firestore E2EE
   features/.../domain     # Mô hình thuần Dart, không phụ thuộc Flutter UI
   features/.../data       # Repository, SQLite, HTTP, secure storage
   features/.../presentation
 backend/
-  worker/                 # Cloudflare Worker API (giữ nguyên khi chuyển sang Firebase)
+  worker/                 # Cloudflare Worker API (mã cũ, chỉ nhập vault cũ)
   migrations/             # D1 schema
 ```
 
@@ -61,7 +61,9 @@ Firebase.
    - `ReminderScheduler.syncAll` đặt lại thông báo cho lần tới.
 6. `BackupService` tạo ảnh chụp JSON có checksum SHA-256 hoặc ảnh chụp mã hóa
    AES-256-GCM bằng PBKDF2.
-7. `SyncService` mã hóa payload bằng khóa vault trước khi gửi Worker.
+7. `firebase_sync` mã hóa từng bản ghi trước khi ghi Firestore (đồng bộ chính
+   thức, gói Firebase Spark miễn phí, không billing); `SyncService` cũ và
+   `backend/` chỉ còn cho việc nhập vault Cloudflare cũ.
 
 ## Giới hạn đã biết
 
@@ -71,5 +73,9 @@ Firebase.
   1968), không phải một mô hình lịch sử chi tiết theo từng giai đoạn chính trị.
 - Đồng bộ dùng mô hình snapshot có phiên bản; xung đột được hỏi người dùng, chưa
   có merge từng bản ghi.
-- Backend cần tài khoản Cloudflare/D1 để triển khai thật; repo không chứa
-  credentials.
+- Đồng bộ chính thức là Firebase Authentication + Cloud Firestore (gói Spark,
+  không billing); `SyncService`/Worker Cloudflare chỉ là mã cũ để nhập vault cũ.
+- Cloudflare Worker/D1 cũ (nếu cần nhập vault) cần tài khoản Cloudflare/D1;
+  repo không chứa credentials. Cấu hình Firebase thật xem
+  `docs/setup/FIREBASE_SETUP.md`; repo không chứa `firebase_config.json` hay
+  khóa bí mật.

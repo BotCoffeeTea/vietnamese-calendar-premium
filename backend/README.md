@@ -1,8 +1,14 @@
-# Backend đồng bộ E2EE
+# Backend đồng bộ E2EE (mã cũ, chỉ để nhập vault Cloudflare cũ)
+
+> **Mã cũ / chỉ nhập vault Cloudflare cũ.** Đồng bộ chính thức là Firebase
+> Authentication + Cloud Firestore (gói Spark miễn phí, không bật billing/Blaze).
+> Người dùng mới không cần tài khoản Cloudflare, không cần triển khai Worker/D1
+> và không cần billing; Worker + D1 chỉ còn để đọc vault Cloudflare cũ. Xem
+> `docs/migration/CLOUDFLARE_TO_FIREBASE.md` và `docs/setup/FIREBASE_SETUP.md`.
 
 Cloudflare Worker + D1 Free tier. Không lưu plaintext dữ liệu cá nhân.
 
-## Triển khai
+## Triển khai (chỉ khi cần nhập vault Cloudflare cũ)
 
 ```bash
 cd backend
@@ -102,7 +108,8 @@ kiểm tra và ghi bảng này như sau:
   plaintext nhưng có thể ghi đè vault bằng ảnh chụp mã hóa bằng khóa khác, làm
   thiết bị khác không giải mã được.
 - Việc triển khai thật cần tài khoản Cloudflare và D1; repo không chứa
-  database_id hay credentials.
+  database_id hay credentials. Chỉ cần khi nhập vault Cloudflare cũ; người dùng
+  mới dùng Firebase Spark (không billing), không cần Cloudflare.
 - Chữ ký Ed25519 được lưu kèm bản push nhưng Worker hiện xác thực bằng token
   thiết bị; có thể bổ sung kiểm tra chữ ký khi Web Crypto trên Workers hỗ trợ
   Ed25519 ổn định.

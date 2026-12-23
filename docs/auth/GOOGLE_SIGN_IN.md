@@ -2,9 +2,11 @@
 
 Trạng thái: mã nguồn + test với cổng đăng nhập giả; đã có chế độ Firebase
 Emulator cho Auth/Firestore (smoke test tạo/đăng nhập lại và kiểm tra UID ổn
-định) và màn hình tài khoản quản lý thiết bị/khóa khôi phục/thu hồi/xóa tài
-khoản; chưa cấu hình OAuth client thật cho Android/iOS và chưa kiểm thử hộp
-thoại Google trên thiết bị.
+định), màn hình tài khoản quản lý thiết bị/khóa khôi phục/thu hồi/xóa tài
+khoản, và tài liệu/mẫu cấu hình OAuth + CI secrets
+(`docs/setup/FIREBASE_SETUP.md`, `tool/configure_firebase_ci.sh`); package/bundle
+ID được giữ cố định bởi `tool/prepare_platforms.py`. Chưa cấu hình OAuth client
+thật cho Android/iOS và chưa kiểm thử hộp thoại Google trên thiết bị.
 
 ## Nguyên tắc
 
@@ -27,17 +29,26 @@ thoại Google trên thiết bị.
 
 ## Cấu hình cần người dùng cung cấp
 
-1. Tạo Firebase project (gói miễn phí Spark), bật Authentication → Google.
-2. **Android**: thêm ứng dụng Android với package `vn.lichvet.vietnamese_calendar_premium`;
-   thêm SHA-1 và SHA-256 của keystore (debug/release tuỳ nhu cầu); tạo OAuth
-   client Android; lấy OAuth client Web (điền `GOOGLE_SERVER_CLIENT_ID`).
-3. **iOS**: thêm ứng dụng iOS với bundle identifier; tạo OAuth client iOS, điền
+1. Tạo Firebase project (gói miễn phí Spark, không bật billing/Blaze), bật
+   Authentication → Google. Ý nghĩa từng trường cấu hình ở
+   `docs/setup/FIREBASE_SETUP.md`.
+2. **Android**: thêm ứng dụng Android với package
+   `vn.lichviet.vietnamese_calendar_premium`; thêm SHA-1 và SHA-256 của keystore
+   (debug/release tuỳ nhu cầu; lệnh `keytool`/`./gradlew signingReport` có trong
+   `docs/setup/FIREBASE_SETUP.md`); tạo OAuth client Android; lấy OAuth client
+   Web (điền `GOOGLE_SERVER_CLIENT_ID`).
+3. **iOS**: thêm ứng dụng iOS với bundle identifier
+   `vn.lichviet.vietnameseCalendarPremium`; tạo OAuth client iOS, điền
    `GOOGLE_IOS_CLIENT_ID` và `GOOGLE_IOS_REVERSED_CLIENT_ID` (tool
    `tool/prepare_platforms.py` tự thêm `GIDClientID` và URL scheme vào
-   `Info.plist` nếu đặt biến môi trường lúc build).
+   `Info.plist` từ biến môi trường lúc build, `Info.plist` hiện có,
+   `GoogleService-Info.plist` hoặc `firebase_config.json`; nếu thiếu
+   `REVERSED_CLIENT_ID` thì tự suy ra từ `CLIENT_ID`).
 4. Điền `firebase_config.json` từ `firebase_config.example.json` và build với
    `--dart-define-from-file=firebase_config.json` (gồm cả
-   `FIREBASE_APP_CHECK_ENABLED`/`FIREBASE_APP_CHECK_DEBUG`; xem
+   `FIREBASE_APP_CHECK_ENABLED`/`FIREBASE_APP_CHECK_DEBUG`; mẫu
+   `google-services.json`/`GoogleService-Info.plist` ở
+   `docs/setup/examples/`; xem `docs/setup/FIREBASE_SETUP.md` và
    `docs/security/FIRESTORE_RULES.md`).
 5. Bật App Check cho ứng dụng Android (Play Integrity) và iOS (DeviceCheck)
    trên Firebase Console, sau đó bật Enforcement cho Firestore; deploy
@@ -45,6 +56,12 @@ thoại Google trên thiết bị.
    với debug provider, đăng ký debug token trên Firebase Console → App Check →
    Apps → Manage debug tokens; không commit token và không dùng cho bản phát
    hành. Chưa thực hiện các bước này trên project thật trong repo.
+
+Khi build trên GitHub Actions, đặt repository secrets `FIREBASE_CONFIG_JSON`
+(bắt buộc nếu muốn bản build có đồng bộ Firebase thật),
+`GOOGLE_SERVICES_JSON`, `GOOGLE_SERVICE_INFO_PLIST` (tùy chọn); script
+`tool/configure_firebase_ci.sh` ghi chúng vào repo mà không in nội dung, và
+thiếu secrets thì build vẫn chạy offline. Không commit các tệp thật.
 
 Để thử với Firebase Emulator trước khi có project thật: chạy
 `firebase emulators:start --project demo-lichviet --only auth,firestore` và đặt

@@ -4,9 +4,11 @@ Trạng thái: đã triển khai mã nguồn + test đơn vị với Firestore g
 hình/smoke test Firebase Emulator (workflow `firebase-emulator.yml`) + quản lý
 thiết bị, khóa khôi phục, mã liên kết, thu hồi và xóa tài khoản + Firestore
 Security Rules (`firestore.rules`) + bộ test Security Rules trên Firebase
-Emulator + Firebase App Check trên client; chưa deploy project Firebase thật,
-chưa bật Enforcement App Check, chưa chạy với cấu hình Firebase thật và chưa
-kiểm thử hộp thoại Google Sign-In trên thiết bị Android/iOS.
+Emulator + Firebase App Check trên client + tài liệu/mẫu cấu hình Firebase thật
+và CI secrets (`docs/setup/FIREBASE_SETUP.md`, `docs/setup/examples/`,
+`tool/configure_firebase_ci.sh`, các workflow build/release); chưa deploy project
+Firebase thật, chưa bật Enforcement App Check, chưa chạy với cấu hình Firebase
+thật và chưa kiểm thử hộp thoại Google Sign-In trên thiết bị Android/iOS.
 
 ## Sơ đồ
 
@@ -62,12 +64,25 @@ kiểm thử hộp thoại Google Sign-In trên thiết bị Android/iOS.
 
 Bản dựng cần thông tin client Firebase truyền qua
 `--dart-define-from-file=firebase_config.json` (xem
-`firebase_config.example.json`, tệp thật đã gitignore):
+`firebase_config.example.json`; tệp thật đã gitignore và không commit). Gói
+Firebase Spark miễn phí, không bật billing/Blaze; không đưa khóa Admin SDK,
+service account hay mật khẩu dịch vụ vào repo. Các trường:
 
 - `FIREBASE_PROJECT_ID`, `FIREBASE_API_KEY`, `FIREBASE_APP_ID`,
-  `FIREBASE_MESSAGING_SENDER_ID`, `FIREBASE_IOS_APP_ID`,
+  `FIREBASE_MESSAGING_SENDER_ID` (bắt buộc), `FIREBASE_IOS_APP_ID`,
   `FIREBASE_AUTH_DOMAIN`, `FIREBASE_STORAGE_BUCKET`, `GOOGLE_SERVER_CLIENT_ID`,
-  `GOOGLE_IOS_CLIENT_ID`.
+  `GOOGLE_IOS_CLIENT_ID`, `GOOGLE_IOS_REVERSED_CLIENT_ID`.
+- Android package/applicationId/namespace
+  `vn.lichviet.vietnamese_calendar_premium`; iOS bundle identifier
+  `vn.lichviet.vietnameseCalendarPremium`; `tool/prepare_platforms.py` giữ cố
+  định hai ID này (và thêm `GIDClientID`/URL scheme cho OAuth iOS từ env,
+  `Info.plist`, `GoogleService-Info.plist` hoặc `firebase_config.json`).
+- `tool/configure_firebase_ci.sh` ghi 3 tệp từ repository secrets
+  `FIREBASE_CONFIG_JSON` (bắt buộc nếu muốn build có Firebase thật),
+  `GOOGLE_SERVICES_JSON`, `GOOGLE_SERVICE_INFO_PLIST` (tùy chọn) mà không in
+  nội dung; `tool/bootstrap_platforms.sh` chép `google-services.json` và
+  `GoogleService-Info.plist` (nếu có) vào `android/`/`ios/`. Thiếu secrets/cấu
+  hình, build vẫn chạy và app ở trạng thái “Chưa cấu hình Firebase”.
 - `FIREBASE_USE_EMULATOR`, `FIREBASE_EMULATOR_HOST`,
   `FIREBASE_AUTH_EMULATOR_PORT` (mặc định 9099),
   `FIREBASE_FIRESTORE_EMULATOR_PORT` (mặc định 8080).
@@ -75,6 +90,10 @@ Bản dựng cần thông tin client Firebase truyền qua
   `FIREBASE_APP_CHECK_DEBUG` (`true` để dùng debug provider; để trống khi chạy
   emulator sẽ tự dùng debug provider). Debug token đăng ký trên Firebase Console
   và không commit; xem `docs/security/FIRESTORE_RULES.md`.
+
+Hướng dẫn đầy đủ (SHA-1/SHA-256 Android, OAuth client Android/Web/iOS, mẫu
+`google-services.json`/`GoogleService-Info.plist`, CI secrets, App Check và
+Enforcement) nằm trong `docs/setup/FIREBASE_SETUP.md`.
 
 ## Firebase Emulator (trước khi có cấu hình Firebase thật)
 
@@ -112,8 +131,11 @@ Không có `firebase_admin`, khóa Admin SDK hay mật khẩu dịch vụ trong 
 ## Lưu ý
 
 - Ứng dụng không phụ thuộc vào Firebase để hoạt động offline.
-- Cloudflare Worker + D1 (`backend/`) vẫn được giữ nguyên cho tới khi xác nhận
-  đồng bộ Firebase chạy đúng trên Android và iOS.
+- Cloudflare Worker + D1 (`backend/`, `lib/features/sync/`) chỉ là mã cũ để nhập
+  vault Cloudflare cũ; người dùng mới không cần tài khoản Cloudflare, triển khai
+  Worker/D1 hay billing. Đồng bộ chính thức là Firebase Spark (không billing);
+  xem `docs/setup/FIREBASE_SETUP.md` và
+  `docs/migration/CLOUDFLARE_TO_FIREBASE.md`.
 - Đã có Firestore Security Rules (`firestore.rules`) và App Check trên client;
   xem `docs/security/FIRESTORE_RULES.md` và `docs/security/THREAT_MODEL.md`.
 - Chưa deploy Rules/App Check lên Firebase project thật, chưa bật Enforcement

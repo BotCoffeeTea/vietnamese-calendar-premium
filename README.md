@@ -7,12 +7,16 @@ nhắc lịch, văn khấn, thời tiết miễn phí và đồng bộ mã hóa 
 > Trạng thái triển khai, kết quả kiểm thử và các phần còn dang dở được ghi
 > trung thực trong [docs/release/STATUS.md](docs/release/STATUS.md).
 >
-> Đã xác minh trên GitHub Actions: CI `#140` xanh (199 test Flutter và 13 test
-> backend, Format check bắt buộc), Security Audit `#100` xanh (secret, phụ thuộc,
-> giấy phép, `npm audit`), Firebase Emulator `#108` xanh (smoke test Auth +
-> Firestore và 29 test Security Rules, gồm bài văn khấn riêng `recordType =
-> prayer`). Android APK/AAB và iOS build không mã hóa ký là các bản trước khi
-> thêm Firebase/App Check. Xem
+> Đã xác minh trên GitHub Actions tại commit `aa4c728`: CI `#142` xanh (199
+> test Flutter và 13 test backend, Format check bắt buộc), Security Audit `#102`
+> xanh (secret, phụ thuộc, giấy phép, `npm audit`), Firebase Emulator `#110`
+> xanh (smoke test Auth + Firestore và 29 test Security Rules, gồm bài văn khấn
+> riêng `recordType = prayer`). Cấu hình Firebase thật, `GIDClientID`/URL scheme
+> iOS, package/bundle ID, chép `google-services.json`/`GoogleService-Info.plist`,
+> đường chưa/có cấu hình và sinh `pubspec.lock` đã được kiểm tra trên CI bằng
+> workflow tạm `#1` (đã xóa sau khi xác minh; `pubspec.lock` commit ở `21daf39`).
+> Android APK/AAB và iOS build không mã hóa ký là các bản trước khi thêm
+> Firebase/App Check, chưa build lại với cấu hình Firebase thật. Xem
 > [Trạng thái](docs/release/STATUS.md) để biết phần nào còn PARTIAL/BLOCKED.
 
 ## Đặc điểm chính
@@ -23,7 +27,9 @@ nhắc lịch, văn khấn, thời tiết miễn phí và đồng bộ mã hóa 
 - Offline-first: SQLite + SharedPreferences; mọi tính năng cốt lõi chạy không cần Internet.
 - Giao diện Material 3 tùy biến, sáng/tối, tiếng Việt rõ ràng.
 - Thư viện văn khấn 100 bài có metadata nguồn/quyền sử dụng rõ ràng.
-- Backend Cloudflare Workers + D1 (Free tier) cho đồng bộ E2EE tùy chọn.
+- Đồng bộ E2EE tùy chọn qua Firebase Authentication + Cloud Firestore (gói
+  Spark miễn phí, không bật billing); Cloudflare Worker + D1 chỉ còn là mã cũ để
+  nhập vault Cloudflare cũ.
 
 ## Cấu trúc
 
@@ -40,10 +46,10 @@ lib/
     utilities/         # Tiện ích tra cứu
     notes/             # Sổ tay, ghi chú
     settings/          # Cài đặt, sao lưu, quyền riêng tư
-    sync/              # Cloudflare cũ: E2EE sync, thiết bị, khôi phục
+    sync/              # Cloudflare cũ: nhập vault cũ, giữ tương thích
     firebase_sync/     # Google Sign-In + Firestore E2EE (tùy chọn)
 backend/
-  worker/              # Cloudflare Worker API (giữ nguyên khi chuyển đổi)
+  worker/              # Cloudflare Worker API (mã cũ, chỉ nhập vault cũ)
   migrations/          # D1 schema
 test/                  # Unit tests
 integration_test/      # Integration tests
@@ -90,15 +96,25 @@ flutter build apk --release --dart-define=APP_ENV=production \
 ```
 
 Không commit `firebase_config.json`, `google-services.json` hay
-`GoogleService-Info.plist` (đã gitignore). Thiếu cấu hình, ứng dụng hiển thị
-“Chưa cấu hình Firebase” và vẫn dùng bình thường offline. Repo có
-`firestore.rules` (mặc định từ chối, chỉ chủ UID, kiểm tra kiểu/kích thước/
-trường bất biến), bộ test Security Rules chạy bằng Firebase Emulator Suite
-trong CI và Firebase App Check trên client (`FIREBASE_APP_CHECK_ENABLED`/
-`FIREBASE_APP_CHECK_DEBUG`); chưa deploy Rules/App Check lên project thật và
-chưa bật Enforcement App Check.
+`GoogleService-Info.plist` (đã gitignore); các mẫu nằm ở
+`firebase_config.example.json` và `docs/setup/examples/`. Thiếu cấu hình, ứng
+dụng hiển thị “Chưa cấu hình Firebase” và vẫn dùng bình thường offline.
+Hướng dẫn đầy đủ (package Android
+`vn.lichviet.vietnamese_calendar_premium`, bundle iOS
+`vn.lichviet.vietnameseCalendarPremium`, SHA-1/SHA-256, OAuth client, App
+Check/Enforcement, CI secrets `FIREBASE_CONFIG_JSON`/`GOOGLE_SERVICES_JSON`/
+`GOOGLE_SERVICE_INFO_PLIST`) ở
+[hướng dẫn cấu hình Firebase](docs/setup/FIREBASE_SETUP.md).
+`pubspec.lock` được giữ và commit theo hướng dẫn đó. Repo có `firestore.rules`
+(mặc định từ chối, chỉ chủ UID, kiểm tra kiểu/kích thước/trường bất biến), bộ
+test Security Rules chạy bằng Firebase Emulator Suite trong CI và Firebase App
+Check trên client (`FIREBASE_APP_CHECK_ENABLED`/`FIREBASE_APP_CHECK_DEBUG`);
+chưa deploy Rules/App Check lên project thật và chưa bật Enforcement App Check.
+Cloudflare Worker + D1 là mã cũ chỉ để nhập vault Cloudflare cũ, không bắt buộc
+với người dùng mới và không cần billing (chỉ dùng gói Firebase Spark).
 
-Tài liệu: [kiến trúc Firebase](docs/architecture/FIREBASE_ARCHITECTURE.md),
+Tài liệu: [cấu hình Firebase thật & CI secrets](docs/setup/FIREBASE_SETUP.md),
+[kiến trúc Firebase](docs/architecture/FIREBASE_ARCHITECTURE.md),
 [đăng nhập Google](docs/auth/GOOGLE_SIGN_IN.md),
 [đồng bộ Firestore](docs/sync/FIRESTORE_SYNC.md),
 [thiết kế E2EE](docs/security/E2EE_DESIGN.md),

@@ -4,7 +4,9 @@ Trạng thái: đã thêm `firestore.rules`, cấu hình App Check trên client,
 Security Rules chạy bằng Firebase Emulator Suite trong CI và tài liệu này; chưa
 deploy lên Firebase project thật, chưa bật Enforcement App Check trên Firebase
 Console và chưa kiểm thử trên thiết bị thật. Xem mô hình mối đe dọa và rủi ro
-còn lại trong `docs/security/THREAT_MODEL.md`.
+còn lại trong `docs/security/THREAT_MODEL.md`. Cấu hình client, package/bundle
+ID, SHA-1/SHA-256, OAuth client, mẫu `google-services.json`/
+`GoogleService-Info.plist` và CI secrets xem `docs/setup/FIREBASE_SETUP.md`.
 
 ## Đường dẫn trên Firestore
 
