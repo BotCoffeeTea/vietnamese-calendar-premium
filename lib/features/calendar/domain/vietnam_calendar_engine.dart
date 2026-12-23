@@ -320,9 +320,23 @@ class VietnamCalendarEngine {
     int? leapMonth;
     if (b11 - a11 > 365) {
       final leapOff = leapMonthOffset(a11, timeZone);
-      var month = leapOff - 2;
-      if (month < 0) month += 12;
-      leapMonth = month;
+      final month = leapOff - 2;
+      // Tháng nhuận sau tháng 11/12 thuộc về cuối năm âm lịch trước, không
+      // thuộc năm đang xét (ví dụ tháng 11 nhuận năm 2033, không phải 2034).
+      if (month >= 1 && month <= 10) {
+        leapMonth = month;
+      }
+    }
+    if (leapMonth == null) {
+      final next11 = lunarMonth11(lunarYear + 1, timeZone);
+      if (next11 - b11 > 365) {
+        final leapOff = leapMonthOffset(b11, timeZone);
+        final rawMonth = leapOff - 2;
+        final month = rawMonth < 0 ? rawMonth + 12 : rawMonth;
+        if (month == 11 || month == 12) {
+          leapMonth = month;
+        }
+      }
     }
 
     final months = <LunarDate>[];
