@@ -7,14 +7,14 @@ nhắc lịch, văn khấn, thời tiết miễn phí và đồng bộ mã hóa 
 > Trạng thái triển khai, kết quả kiểm thử và các phần còn dang dở được ghi
 > trung thực trong [docs/release/STATUS.md](docs/release/STATUS.md).
 >
-> Đã xác minh trên GitHub Actions tại commit `80c7d5c`: CI `#175` xanh (222
-> test Flutter, gồm 6 test mới cho xuất/nhập .ics, 12 test trợ năng, 1 test
-> khôi phục backup mã hóa trên DB trống và 13 test backend, Format check bắt
-> buộc), Security Audit `#135` xanh (secret, phụ thuộc, giấy phép, `npm audit`),
-> Firebase Emulator `#143` xanh (smoke test Auth + Firestore và 29 test Security
-> Rules, gồm bài văn khấn riêng `recordType = prayer`). Báo cáo kiểm thử phát
-> hành, APK/AAB và iOS không mã hóa ký ở Release Verification `#7` trên
-> `7b8f00d`:
+> Đã xác minh trên GitHub Actions tại commit `a0791fc`: CI `#178` xanh (228
+> test Flutter, gồm 6 test mới cho ghim/nhãn/lọc ghi chú, 6 test xuất/nhập .ics,
+> 12 test trợ năng, 1 test khôi phục backup mã hóa trên DB trống và 13 test
+> backend, Format check bắt buộc), Security Audit `#138` xanh (secret, phụ
+> thuộc, giấy phép, `npm audit`), Firebase Emulator `#146` xanh (smoke test Auth
+> + Firestore và 29 test Security Rules, gồm bài văn khấn riêng
+> `recordType = prayer`). Báo cáo kiểm thử phát hành, APK/AAB và iOS không mã
+> hóa ký ở Release Verification `#7` trên `7b8f00d`:
 > <https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51275998334>
 > và [docs/release/RELEASE_REPORT.md](docs/release/RELEASE_REPORT.md). Cấu hình
 > Firebase thật, `GIDClientID`/URL scheme iOS, package/bundle ID, chép
@@ -39,6 +39,10 @@ nhắc lịch, văn khấn, thời tiết miễn phí và đồng bộ mã hóa 
   không thêm phụ thuộc.
 - Giao diện Material 3 tùy biến, sáng/tối, tiếng Việt rõ ràng.
 - Thư viện văn khấn 100 bài có metadata nguồn/quyền sử dụng rõ ràng.
+- Ghim và nhãn màu cho ghi chú: ghim ghi chú lên đầu danh sách Sổ tay, dán
+  nhãn màu (Quan trọng, Gia đình, Công việc, Khác), lọc theo nhãn kèm trạng
+  thái rỗng khi lọc hết; lựa chọn lưu local cùng ghi chú, không đổi nội dung
+  văn bản, không thêm phụ thuộc.
 - Đồng bộ E2EE tùy chọn qua Firebase Authentication + Cloud Firestore (gói
   Spark miễn phí, không bật billing); Cloudflare Worker + D1 chỉ còn là mã cũ để
   nhập vault Cloudflare cũ.

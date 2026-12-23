@@ -1,18 +1,18 @@
 # Trạng thái triển khai
 
-Cập nhật theo trạng thái mã nguồn tại commit `80c7d5c` trên nhánh `main`
-(`pubspec.lock` ở commit `21daf39`). CI `#175`
-(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51290794945>)
-thành công trên `80c7d5c`: Flutter analyze (info/warning không chặn), bước
-`Format check` bắt buộc và pass, 222 test Flutter pass (thêm 6 test cho xuất/nhập
-.ics — VEVENT/UID/DTSTART/DTEND/RRULE/VALARM, trùng theo UID và tiêu đề + ngày,
-lỗi và giữ dữ liệu hiện có, nút xuất/nhập trên màn hình Sao lưu; ngoài 1 test
-backup khôi phục trên DB trống và 12 test trợ năng), 13 test backend pass.
-Security Audit `#135`
-(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51290794851>)
+Cập nhật theo trạng thái mã nguồn tại commit `a0791fc` trên nhánh `main`
+(`pubspec.lock` ở commit `21daf39`). CI `#178`
+(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51296573759>)
+thành công trên `a0791fc`: Flutter analyze (info/warning không chặn), bước
+`Format check` bắt buộc và pass, 228 test Flutter pass (thêm 6 test cho
+ghim/nhãn/lọc ghi chú — `NoteQuery`, lưu/đọc nhãn, migration v5, widget test
+ghim/chọn nhãn/lọc và chế độ tối; ngoài 6 test xuất/nhập .ics, 1 test backup
+khôi phục trên DB trống và 12 test trợ năng), 13 test backend pass. Security
+Audit `#138`
+(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51296573771>)
 thành công: quét secret/phụ thuộc/giấy phép, `npm audit`, Flutter + backend
-tests. Firebase Emulator `#143`
-(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51290794679>)
+tests. Firebase Emulator `#146`
+(<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51296573788>)
 thành công: smoke test Auth + Firestore và 29 test Security Rules. Release
 Verification `#7`
 (<https://github.com/BotCoffeeTea/vietnamese-calendar-premium/actions/runs/51275998334>)
@@ -192,7 +192,7 @@ nhận job (lỗi hạ tầng).
 | Calendar Engine 1800–2199 | DONE (mức lõi) | Test các mốc Tết 2023–2026, 1968, 1800, 2199, tháng nhuận 2020/2023/2025, round-trip, tiết khí 2024. Đã đối chiếu độc lập toàn bộ 1800–2199 với bảng tính sẵn Hồ Ngọc Đức (`amlich-hnd.js`, đối chiếu chéo agereckoner 1901–2099): Tết/tháng nhuận/ngày đầu mọi tháng, mọi ngày round-trip/liên tục (146.097 ngày), Can Chi ngày/tháng/năm, tiết khí 400 năm, mốc 1967–1968, biên 1800/2199; đã sửa 3 lỗi gốc (tháng nhuận sát tháng 11 bị gán nhầm năm 2034/2129 → 2033/2128; `solarToLunar` trả ngày 0 ở 22/3/1947, 22/2/1955, 9/4/2062; `daysInLunarMonth` tháng 12/1967 lệch múi giờ). `lunarToSolar`/`daysInLunarMonth` chấp nhận tên năm dương kế tiếp `LunarDate(1/11 nhuận, year: 2034/2129)` và quy về tháng nhuận 11 của năm âm 2033/2128; `solarToLunar` trả đúng năm âm 2033/2128 trong toàn bộ khoảng nhuận; golden test 2033/2034 và 2128/2129 pass; màn hình Lịch âm năm dùng trực tiếp `lunarToSolar`. Còn ghi nhận sai lệch so với bảng công bố: 5 năm tháng nhuận lịch sử 1800–1811, 38 mốc ngày đầu tháng trước 1968 (UTC+8/UTC+7/lịch sử), 35 mốc sau 1968 lệch 1 ngày (thuật toán rút gọn) — chi tiết và nguồn ở `docs/calendar/CALENDAR_VERIFICATION.md`. Chưa đối chiếu từng trang lịch in chính thức; tiết khí chưa đối chiếu bảng thiên văn độ chính xác cao. |
 | Quy tắc múi giờ lịch sử | DONE theo đặc tả | UTC+8 trước 1968, UTC+7 từ 1968; có test đơn vị theo ngày dương. |
 | Sự kiện, lặp năm nhuận, tombstone | DONE (mức lõi) | Test chính sách tháng thường/chỉ nhuận/cả hai; lưu/xóa mềm SQLite. |
-| Sổ tay ghi chú | DONE (mức lõi) | Repository + màn hình + test lưu/xóa mềm; chưa có interaction test UI. |
+| Sổ tay ghi chú, ghim và nhãn màu | DONE (mức lõi; có widget test) | Repository + màn hình + test lưu/xóa mềm; ghim ghi chú lên đầu danh sách, nhãn màu Quan trọng/Gia đình/Công việc/Khác, lọc theo nhãn kèm từ khóa và trạng thái rỗng khi lọc hết; thêm cột `pinned`/`label` vào bảng `notes` (schema v5, migration giữ ghi chú cũ) và trường tương ứng trong `NoteItem` để lưu local/đồng bộ cùng ghi chú mà không đổi nội dung văn bản; `NoteQuery` sắp xếp ghim trước rồi ngày cập nhật, lọc theo nhãn/từ khóa; màn hình Sổ tay có nút ghim trên thẻ (tooltip Ghim/Bỏ ghim ghi chú), chip lọc ngang và chọn nhãn trong trình sửa, màu theo theme sáng/tối; 6 test mới (`test/notes_pin_label_test.dart`: 2 test `NoteQuery`, lưu/đọc nhãn, migration v5, widget test ghim/chọn nhãn/lọc và widget test chế độ tối) pass trong CI `#178`; tổng 228 test Flutter. Không thêm phụ thuộc; ghim/nhãn là trường ghi chú hiện có nên đi cùng dữ liệu đồng bộ E2EE, không đổi schema sync hay AAD. |
 | Tổng quan hôm nay | DONE (mức lõi; widget test trạng thái cơ bản) | Màn hình `TodayOverviewScreen` mở từ nút trên thanh ứng dụng của tab Lịch: hiển thị ngày âm dương, Can Chi, tiết khí, Trực, giờ hoàng đạo đang diễn ra hoặc gần nhất, hướng Tài/Hỷ Thần, sự kiện sắp tới kèm nhãn tương đối, ghi chú gần đây, bài văn khấn gợi ý theo ngày âm và thời tiết hiện tại (chỉ khi bật thời tiết); có trạng thái rỗng cho sự kiện/ghi chú/văn khấn, nút làm mới và nút về Lịch; dữ liệu lấy từ Calendar Engine + các provider hiện có, không thêm phụ thuộc hay WebView. 3 test đơn vị dữ liệu + 1 widget test trạng thái cơ bản pass trong CI `#66`. Chưa kiểm thử trên thiết bị thật; giờ hoàng đạo, hướng và bài văn khấn gợi ý chỉ mang tính tham khảo. |
 | Bộ lọc sự kiện trong tab Lịch | DONE (mức lõi; widget test cơ bản) | Thanh lọc trong tab Lịch theo loại (giỗ, sinh nhật, kỷ niệm, việc cần làm — gồm cả sự kiện khác/âm lịch/dương lịch), theo nguồn (lịch âm, lịch dương, cá nhân) và theo nhóm (gia đình, sinh nhật, giỗ/tưởng niệm, lễ/Tết, công việc, học tập, sức khỏe, khác); áp dụng cho chấm sự kiện ở tháng/tuần, số sự kiện trong ngày đang chọn, danh sách sự kiện trong ngày và sự kiện sắp tới; hiển thị số lượng khớp bộ lọc trong phạm vi đang xem (ngày/tuần/tháng/năm), nút xóa lọc và giữ nguyên lựa chọn khi chuyển tháng; lựa chọn lọc lưu trên thiết bị bằng khóa SharedPreferences riêng (`calendar_event_filter`), không nằm trong `AppSettings` nên không ảnh hưởng dữ liệu đồng bộ E2EE. 13 test mới (7 test đơn vị bộ lọc, 4 test lưu cục bộ, 2 widget test tab Lịch) pass trong CI `#70`. Chưa kiểm thử trên thiết bị thật; lựa chọn lọc chỉ theo thiết bị, không tự chuyển sang thiết bị khác. |
 | Lọc và sắp xếp sự kiện trong tab Sự kiện | DONE (mức lõi; widget test cơ bản) | Thanh “Bộ lọc & sắp xếp” trong tab Sự kiện dùng lại mô hình `CalendarEventFilter` của tab Lịch để lọc theo loại (giỗ, sinh nhật, kỷ niệm, việc cần làm), theo nguồn (lịch âm, lịch dương, cá nhân) và theo nhóm; sắp xếp theo lần xuất hiện gần nhất (sự kiện không còn lần xuất hiện xếp cuối), ngày tạo (mới tạo trước) hoặc tiêu đề (so tiếng Việt bỏ dấu, đ→d, không phân biệt hoa thường, cùng tên thì so chuỗi gốc); hiển thị số sự kiện khớp bộ lọc theo danh sách đang xem (Sắp tới/Tất cả) và nút xóa lọc; giữ lựa chọn lọc và sắp xếp khi chuyển giữa “Sắp tới” và “Tất cả”; có trạng thái rỗng riêng khi lọc hết. Lựa chọn lưu riêng trên thiết bị bằng khóa SharedPreferences `events_tab_query`, không nằm trong `AppSettings`, khóa lọc tab Lịch hay dữ liệu đồng bộ E2EE; không đổi dữ liệu sự kiện, nhắc hay schema. 13 test mới (5 test đơn vị sắp xếp/so tiêu đề, 2 test mô hình lựa chọn, 3 test lưu cục bộ, 3 widget test tab Sự kiện) pass trong CI `#79`. Chưa kiểm thử trên thiết bị thật; lựa chọn lưu theo thiết bị. |

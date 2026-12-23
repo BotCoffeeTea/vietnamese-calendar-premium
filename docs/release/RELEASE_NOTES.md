@@ -204,6 +204,12 @@
   AppBar/bảng chọn/lưới Tiện ích/ô lịch/tháng/năm tự co giãn hoặc cuộn ngang để
   không tràn hay chồng chữ ở cỡ chữ 2.0 trên màn hình 320dp; có 12 test widget
   trợ năng mới (kể cả độ tương phản sáng/tối).
+- Ghim và nhãn màu cho ghi chú: ghim ghi chú lên đầu danh sách Sổ tay, dán
+  nhãn màu (Quan trọng, Gia đình, Công việc, Khác), lọc theo nhãn kèm từ khóa
+  và trạng thái rỗng khi lọc hết; lựa chọn ghim/nhãn lưu local cùng ghi chú
+  (schema v5, migration giữ dữ liệu cũ), không đổi nội dung văn bản và không
+  thêm phụ thuộc; có widget test cho thao tác ghim, chọn nhãn, lọc và chế độ
+  tối.
 - Xuất và nhập lịch .ics: xuất sự kiện, giỗ, sinh nhật và nhắc việc hiện có
   thành tệp iCalendar (VEVENT có UID, DTSTART/DTEND, RRULE lặp năm/năm nhuận,
   VALARM nếu có nhắc; thuộc tính mở rộng giữ lịch âm/chính sách nhuận) và nhập
@@ -372,6 +378,9 @@
   `TextScaler.linear(2.0)` trên màn hình 320dp; chưa kiểm thử thủ công trên
   thiết bị thật hay trình đọc màn hình thật (TalkBack/VoiceOver). Không đổi
   chức năng/hành vi và không thêm phụ thuộc.
+- Ghim/nhãn ghi chú dùng bốn nhãn có sẵn (Quan trọng, Gia đình, Công việc,
+  Khác), chưa có nhãn tùy chỉnh; trường ghim/nhãn đi cùng bản ghi ghi chú hiện
+  có nên không đổi schema/AAD đồng bộ E2EE.
 - Xuất/nhập .ics dùng dán/sao chép qua clipboard (chưa có trình chọn tệp hệ
   thống), chỉ hỗ trợ RRULE lặp năm (chưa lặp tuần/tháng), chưa chuyển múi giờ
   TZID phức tạp; sự kiện nhập được lưu local như mọi sự kiện khác và có thể
