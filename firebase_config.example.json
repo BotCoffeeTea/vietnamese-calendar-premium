@@ -1,6 +1,6 @@
 {
-  "_comment": "Mẫu cấu hình client Firebase. Sao chép thành firebase_config.json (đã gitignore) và điền giá trị từ Firebase Console → Project settings. Đây là cấu hình client công khai, không phải khóa bí mật; không đưa khóa Admin SDK hay mật khẩu dịch vụ vào đây. Gói Firebase Spark (không bật billing/Blaze). Android package: vn.lichviet.vietnamese_calendar_premium; iOS bundle id: vn.lichviet.vietnameseCalendarPremium.",
-  "FIREBASE_PROJECT_ID": "",
+  "_comment": "Mẫu cấu hình client Firebase. Sao chép thành firebase_config.json (đã gitignore) và điền giá trị từ Firebase Console → Project settings. Đây là cấu hình client công khai, không phải khóa bí mật; không đưa khóa Admin SDK hay mật khẩu dịch vụ vào đây. Firebase Spark (miễn phí), không bật Blaze/billing. Android package: vn.lichviet.vietnamese_calendar_premium; iOS bundle id: vn.lichviet.vietnameseCalendarPremium.",
+  "FIREBASE_PROJECT_ID": "lich-vietnam-premium",
   "FIREBASE_API_KEY": "",
   "FIREBASE_APP_ID": "",
   "FIREBASE_IOS_APP_ID": "",

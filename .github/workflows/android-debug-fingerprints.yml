@@ -1,0 +1,43 @@
+name: Android Debug SHA Fingerprints
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fingerprints:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.3'
+          channel: stable
+          cache: true
+
+      - name: Generate Android project
+        run: bash tool/bootstrap_platforms.sh
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build debug APK to create the debug signing key
+        run: flutter build apk --debug
+
+      - name: Print Android debug SHA-1 and SHA-256
+        shell: bash
+        run: |
+          set -euo pipefail
+          KEYSTORE="$HOME/.android/debug.keystore"
+          test -f "$KEYSTORE"
+          keytool -list -v \
+            -keystore "$KEYSTORE" \
+            -storepass android \
+            -alias androiddebugkey \
+            | grep -E 'SHA1:|SHA256:'
