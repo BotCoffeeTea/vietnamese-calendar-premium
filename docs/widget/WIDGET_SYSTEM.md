@@ -44,9 +44,10 @@ Internet để hiển thị.
 - Dữ liệu không chứa khóa hay bí mật; widget không gọi mạng.
 - Cấu hình Android lưu theo từng widget instance (`instance_<widgetId>_config`)
   nên mỗi widget đặt trên màn hình chính có cấu hình riêng, không ghi đè widget
-  khác. iOS WidgetKit dùng hồ sơ theo họ kích thước Small/Medium/Large do
-  WidgetKit không có `widgetId` ổn định như Android; nhiều widget cùng họ dùng
-  chung hồ sơ họ đó cho tới khi bổ sung AppIntentConfiguration theo từng instance.
+  khác. Trên iOS 17 trở lên, `AppIntentConfiguration` cho phép mỗi widget đặt trên
+  màn hình chính chọn hồ sơ riêng (`profileId` lưu theo instance trong App Group
+  tại `instance_<id>_profile_id`); iOS 15–16 giữ `StaticConfiguration` và dùng hồ
+  sơ theo họ kích thước Small/Medium/Large.
 
 ## Bốn kích thước
 
@@ -72,6 +73,12 @@ thông tin phong thủy, định dạng 12h/24h, số sự kiện hiển thị (
 kiện. Mỗi hồ sơ được lưu độc lập (cỡ chữ nằm trong trường `textSize` của cấu
 hình JSON, không ghi đè hồ sơ khác); Preview Studio dùng dữ liệu thật từ hệ
 thống, và nếu bật dữ liệu mẫu thì có nhãn “Dữ liệu mẫu” rõ ràng.
+
+Preview Studio hiển thị các widget iOS đang đặt trên màn hình chính kèm hồ sơ
+đang chọn (`profileId` do AppIntent cung cấp) và cho sửa hồ sơ đó; khi lưu, cấu
+hình instance được ghi vào App Group và cập nhật lại hồ sơ được chọn, không ghi
+đè widget khác. Trên iOS 15–16, Preview Studio giữ hồ sơ theo từng instance như
+trước.
 
 ## Cập nhật
 
@@ -117,30 +124,37 @@ vào `Runner.xcodeproj` trong quá trình bootstrap trên macOS. Thiết kế đ
 sang Small/Medium/Large của WidgetKit (Small gần với 2×2 thu gọn, Medium gần với
 2×4, Large gần với 4×4); không giả định iOS có đúng các kích thước Android. Cỡ
 chữ Nhỏ/Vừa/Lớn trong cấu hình được áp dụng bằng `widgetTextScale`
-(0.85/1.0/1.15) cho font các view SwiftUI, gồm lưới tháng. Giới hạn: chưa kiểm
-thử runtime trên thiết bị/máy mô phỏng iOS và chưa có AppIntentConfiguration để
-tách cấu hình riêng cho từng instance cùng họ kích thước.
+(0.85/1.0/1.15) cho font các view SwiftUI, gồm lưới tháng. Trên iOS 17 trở lên,
+widget dùng `AppIntentConfiguration` với `WidgetProfileIntent`
+(`WidgetProfileIntent.swift` được chia sẻ cho cả Runner và extension) để mỗi
+widget chọn hồ sơ riêng trong App Group; `WidgetCenter` đọc cấu hình đã chọn qua
+`widgetConfigurationIntent(of:)` và lưu `profileId` theo instance trong App
+Group. iOS 15–16 vẫn dùng `StaticConfiguration` với hồ sơ theo họ kích thước.
+Giới hạn: chưa kiểm thử runtime trên thiết bị/máy mô phỏng iOS; trên iOS 15–16
+nhiều widget cùng họ vẫn dùng chung hồ sơ họ đó.
 
 ## Kiểm thử và bằng chứng
 
-- `test/widget_data_test.dart`: 13 test (4 test đơn vị dữ liệu widget gồm
+- `test/widget_data_test.dart`: 16 test (4 test đơn vị dữ liệu widget gồm
   `thanNgayName`/`isHoangDao`, 3 test cấu hình/update manager gồm lưu/đọc cỡ chữ
-  riêng cho từng hồ sơ và mặc định Vừa, 1 test deep link, 5 widget test Preview
-  Studio/deep link gồm 4×4 Thần ngày/Hoàng đạo bật/tắt phong thủy và chọn cỡ chữ
-  Lớn cho 4×4 không tràn/áp dụng tỉ lệ).
+  riêng cho từng hồ sơ và mặc định Vừa, 1 test deep link, 1 test hợp đồng
+  `WidgetInstanceInfo.profileId`, 7 widget test Preview Studio/deep link gồm 4×4
+  Thần ngày/Hoàng đạo bật/tắt phong thủy, chọn cỡ chữ Lớn cho 4×4 không tràn/áp
+  dụng tỉ lệ, hiển thị/sửa hồ sơ theo instance và dùng `profileId` widget chọn).
 - `widget-verification.yml`: kiểm tra cú pháp Python/Ruby, analyze, chạy test
   widget, build Android APK/AAB, build iOS không mã hóa ký kèm kiểm tra
   `Runner.app/PlugIns/LichVietWidgetExtension.appex` và upload artifact.
-- Widget Verification `#9` trên commit `670e858` đã pass (widget-tests 49s,
-  Android 8m39s, iOS 29m52s); trước đó `#6` trên `48d99d2` pass (widget-tests
-  54s, Android 6m27s, iOS 40m0s) với artifact `widget-verification-android` 59 MB
+- Widget Verification `#11` trên commit `3b40331` đã pass (widget-tests 52s,
+  Android 8m28s, iOS 45m32s); trước đó `#9` trên `670e858` pass (widget-tests 49s,
+  Android 8m39s, iOS 29m52s) và `#6` trên `48d99d2` pass (widget-tests 54s,
+  Android 6m27s, iOS 40m0s) với artifact `widget-verification-android` 59 MB
   (sha256 `b011c65094fbda6b604d83d88c76219ff354787ba6357dce9eab629471c068db`)
   và `widget-verification-ios` 17.4 MB (sha256
   `7d435a2e79ca96336c1eb85133f23bf119f4a90439fc0e2c171b619a0c26a3c9`).
-- CI `#197` pass toàn bộ 249 test Flutter và 13 test backend; Security Audit
-  `#157` và Firebase Emulator `#165` pass.
+- CI `#200` pass toàn bộ 252 test Flutter và 13 test backend; Security Audit
+  `#160` và Firebase Emulator `#168` pass.
 - Việc Flutter build thành công chỉ xác nhận mã nguồn biên dịch (và iOS đã chứa
   `.appex`); không thay thế kiểm thử runtime widget native trên launcher/WidgetKit.
   Các mục resize, khởi động lại thiết bị, nhiều instance và deep link thực tế vẫn
-  cần kiểm thử trên thiết bị/emulator; iOS chưa có cấu hình riêng cho từng
+  cần kiểm thử trên thiết bị/emulator; iOS 15–16 chưa có cấu hình riêng cho từng
   instance cùng họ kích thước.
