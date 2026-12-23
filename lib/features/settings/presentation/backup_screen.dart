@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers.dart';
 import '../../../core/widgets/surface_card.dart';
+import '../../events/data/ics_service.dart';
 import '../../settings/data/backup_service.dart';
 import '../domain/app_settings.dart';
 import 'settings_controller.dart';
@@ -19,6 +20,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
   final _encryptPasswordController = TextEditingController();
   final _decryptPasswordController = TextEditingController();
   final _importController = TextEditingController();
+  final _icsImportController = TextEditingController();
   bool _busy = false;
 
   @override
@@ -26,6 +28,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     _encryptPasswordController.dispose();
     _decryptPasswordController.dispose();
     _importController.dispose();
+    _icsImportController.dispose();
     super.dispose();
   }
 
@@ -130,6 +133,51 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                     label: const Text('Khôi phục từ sao lưu'),
                   ),
                 ],
+              ),
+            ),
+            const SizedBox(height: 18),
+            const SectionTitle(
+              title: 'Lịch .ics (iCalendar)',
+              subtitle:
+                  'Xuất sự kiện hiện có thành .ics hoặc dán .ics để nhập sự kiện mới',
+            ),
+            const SizedBox(height: 10),
+            SurfaceCard(
+              child: Column(
+                children: [
+                  FilledButton.tonalIcon(
+                    onPressed: _busy ? null : _exportIcs,
+                    icon: const Icon(Icons.event_available_outlined),
+                    label: const Text('Xuất lịch .ics'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _icsImportController,
+                    minLines: 4,
+                    maxLines: 8,
+                    decoration: const InputDecoration(
+                      labelText: 'Nội dung .ics',
+                      hintText: 'Dán nội dung tệp .ics vào đây…',
+                      alignLabelWithHint: true,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  FilledButton.icon(
+                    onPressed: _busy ? null : _importIcs,
+                    icon: const Icon(Icons.event_note_outlined),
+                    label: const Text('Nhập lịch .ics'),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Tệp .ics và thao tác nhập chỉ chạy trên thiết bị, không tự động '
+              'gửi lên Internet. Khi nhập, sự kiện trùng theo UID hoặc tiêu đề '
+              '+ ngày sẽ được bỏ qua; dữ liệu hiện có không bị ghi đè nếu tệp '
+              'lỗi.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 12),
@@ -257,10 +305,69 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     }
   }
 
+  Future<void> _exportIcs() async {
+    setState(() => _busy = true);
+    try {
+      final data = await IcsService(
+        ref.read(eventRepositoryProvider),
+      ).exportIcs();
+      if (!mounted) return;
+      await _showOutput(
+        title: 'Lịch .ics đã xuất',
+        data: data,
+        note:
+            'Tệp .ics chứa sự kiện hiện có. Hãy sao chép và lưu thành tệp .ics.',
+        copyMessage: 'Đã sao chép lịch .ics.',
+      );
+    } catch (error) {
+      if (mounted) _showError('$error');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _importIcs() async {
+    final raw = _icsImportController.text;
+    if (raw.trim().isEmpty) {
+      _showError('Vui lòng dán nội dung .ics.');
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final result = await IcsService(
+        ref.read(eventRepositoryProvider),
+      ).importIcs(raw);
+      if (result.added > 0) {
+        ref.invalidate(eventsProvider);
+        ref.invalidate(upcomingEventsProvider);
+        ref.invalidate(occurrencesOnDateProvider);
+        final settings =
+            ref.read(settingsProvider).valueOrNull ?? AppSettings.defaults;
+        await ref
+            .read(reminderSchedulerProvider)
+            .syncAll(enabled: settings.notificationsEnabled);
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Đã nhập ${result.added} sự kiện, bỏ qua ${result.skipped} trùng, '
+            '${result.errors} lỗi.',
+          ),
+        ),
+      );
+    } catch (error) {
+      if (mounted) _showError('$error');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _showOutput({
     required String title,
     required String data,
     required String note,
+    String copyMessage = 'Đã sao chép bản sao lưu.',
   }) async {
     if (!mounted) return;
     await showDialog<void>(
@@ -307,7 +414,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                 if (context.mounted) {
                   Navigator.pop(context);
                   ScaffoldMessenger.of(this.context).showSnackBar(
-                    const SnackBar(content: Text('Đã sao chép bản sao lưu.')),
+                    SnackBar(content: Text(copyMessage)),
                   );
                 }
               },

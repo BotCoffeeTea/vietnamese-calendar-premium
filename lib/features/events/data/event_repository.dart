@@ -85,6 +85,28 @@ class EventRepository {
     LocalDataChangeNotifier.instance.notifyChanged();
   }
 
+  Future<void> saveAll(List<AppEvent> events) async {
+    if (events.isEmpty) return;
+    final db = await _db;
+    await db.transaction((txn) async {
+      for (final event in events) {
+        final target = event.source == EventSource.personal
+            ? 'personal_events'
+            : 'calendar_events';
+        final other = event.source == EventSource.personal
+            ? 'calendar_events'
+            : 'personal_events';
+        await txn.delete(other, where: 'id = ?', whereArgs: <Object?>[event.id]);
+        await txn.insert(
+          target,
+          event.toMap(),
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+    });
+    LocalDataChangeNotifier.instance.notifyChanged();
+  }
+
   Future<void> softDelete(AppEvent event) async {
     final db = await _db;
     final table = event.source == EventSource.personal

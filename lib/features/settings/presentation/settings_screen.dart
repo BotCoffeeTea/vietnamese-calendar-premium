@@ -285,7 +285,7 @@ class SettingsScreen extends ConsumerWidget {
                       leading: const Icon(Icons.backup_outlined),
                       title: const Text('Sao lưu & khôi phục'),
                       subtitle: const Text(
-                        'Xuất JSON, sao lưu mã hóa, kiểm tra toàn vẹn',
+                        'Xuất JSON, sao lưu mã hóa, xuất/nhập lịch .ics',
                       ),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () {
