@@ -212,6 +212,44 @@ def patch_ios_bundle_id() -> None:
     write(project, content)
 
 
+def patch_ios_deployment_target() -> None:
+    """Đặt deployment target iOS 15.0 cho Firebase/cloud_firestore."""
+    podfile = ROOT / "ios/Podfile"
+    if podfile.exists():
+        content = read(podfile)
+        if re.search(r"(?m)^\s*#?\s*platform :ios,\s*'[^']*'", content):
+            content = re.sub(
+                r"(?m)^\s*#?\s*platform :ios,\s*'[^']*'",
+                "platform :ios, '15.0'",
+                content,
+                count=1,
+            )
+        else:
+            content = "platform :ios, '15.0'\n" + content
+        write(podfile, content)
+
+    project = ROOT / "ios/Runner.xcodeproj/project.pbxproj"
+    if project.exists():
+        content = read(project)
+        content = re.sub(
+            r"IPHONEOS_DEPLOYMENT_TARGET = [^;]+;",
+            "IPHONEOS_DEPLOYMENT_TARGET = 15.0;",
+            content,
+        )
+        write(project, content)
+
+    framework_info = ROOT / "ios/Flutter/AppFrameworkInfo.plist"
+    if framework_info.exists():
+        content = read(framework_info)
+        content = re.sub(
+            r"(<key>MinimumOSVersion</key>\s*<string>)[^<]*(</string>)",
+            r"\g<1>15.0\g<2>",
+            content,
+            count=1,
+        )
+        write(framework_info, content)
+
+
 def patch_android_gradle() -> None:
     groovy = ROOT / "android/app/build.gradle"
     kts = ROOT / "android/app/build.gradle.kts"
@@ -441,6 +479,7 @@ def main() -> None:
     patch_kotlin_version()
     patch_ios_info_plist()
     patch_ios_bundle_id()
+    patch_ios_deployment_target()
     patch_ios_app_delegate()
     patch_ios_google_sign_in()
     print("Đã vá cấu hình Android/iOS.")
