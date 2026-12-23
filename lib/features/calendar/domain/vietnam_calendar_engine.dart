@@ -174,10 +174,11 @@ class VietnamCalendarEngine {
 
     final timeZone = timeZoneOffsetForYear(solar.year);
     final dayNumber = julianDayFromSolar(solar);
-    final k = _int((dayNumber - _newMoonBaseJd) / _synodicMonth);
+    var k = _int((dayNumber - _newMoonBaseJd) / _synodicMonth);
     var monthStart = newMoonDay(k + 1, timeZone);
-    if (monthStart > dayNumber) {
-      monthStart = newMoonDay(k, timeZone);
+    while (monthStart > dayNumber) {
+      k -= 1;
+      monthStart = newMoonDay(k + 1, timeZone);
     }
 
     var a11 = lunarMonth11(solar.year, timeZone);
