@@ -1166,22 +1166,77 @@ class FirebaseSyncEngine {
     }
   }
 
-  /// Xóa tài khoản: xóa dữ liệu Firestore theo UID, tài khoản Auth và dữ liệu
-  /// đồng bộ cục bộ (giữ dữ liệu ứng dụng trên máy).
+  /// Xóa tài khoản: yêu cầu xác thực lại bằng Google trước, rồi xóa dữ liệu
+  /// Firestore theo UID, tài khoản Auth và dữ liệu đồng bộ cục bộ (giữ dữ liệu
+  /// ứng dụng trên máy). Nếu xác thực lại bị hủy/thất bại, cần đăng nhập gần
+  /// đây, mất mạng hoặc phiên đăng xuất giữa chừng thì dữ liệu Firestore và
+  /// local vẫn giữ nguyên để người dùng thử lại.
   Future<void> deleteAccountAndCloudData() async {
     if (!_config.isConfigured) {
-      throw const FirebaseSyncException('Bản dựng này chưa cấu hình Firebase.');
+      const message = 'Bản dựng này chưa cấu hình Firebase.';
+      await _persistState(FirebaseSyncState.notConfigured, message);
+      throw const FirebaseSyncException(message);
     }
     final account = await _auth.currentAccount();
     if (account == null) {
-      throw const FirebaseSyncException('Chưa đăng nhập bằng Google.');
+      const message = 'Chưa đăng nhập bằng Google.';
+      await _persistState(FirebaseSyncState.notSignedIn, message);
+      throw const FirebaseSyncException(message);
     }
-    await _remote.deleteUserData(account.uid);
+    bool reauthenticated;
+    try {
+      reauthenticated = await _auth.reauthenticateWithGoogle();
+    } catch (error) {
+      final failure = _translateError(error);
+      if (failure.state == FirebaseSyncState.waitingForNetwork) {
+        await _persistState(failure.state, failure.message);
+        throw FirebaseSyncException(failure.message);
+      }
+      const message =
+          'Cần xác thực lại bằng Google gần đây để xóa tài khoản. '
+          'Dữ liệu Firestore và dữ liệu đồng bộ trên máy vẫn giữ nguyên; '
+          'hãy thử lại.';
+      await _persistState(FirebaseSyncState.reauthRequired, message);
+      throw const FirebaseSyncException(message);
+    }
+    if (!reauthenticated) {
+      const message =
+          'Chưa xác thực lại bằng Google. Dữ liệu Firestore và dữ liệu đồng bộ '
+          'trên máy vẫn giữ nguyên; hãy thử lại.';
+      await _persistState(FirebaseSyncState.reauthRequired, message);
+      throw const FirebaseSyncException(message);
+    }
+    final confirmed = await _safeAccount();
+    if (confirmed == null || confirmed.uid != account.uid) {
+      const message =
+          'Phiên đăng nhập đã kết thúc trước khi xóa tài khoản. Dữ liệu '
+          'Firestore và dữ liệu đồng bộ trên máy vẫn giữ nguyên; hãy đăng nhập '
+          'và thử lại.';
+      await _persistState(FirebaseSyncState.notSignedIn, message);
+      throw const FirebaseSyncException(message);
+    }
+    try {
+      await _remote.deleteUserData(account.uid);
+    } catch (error) {
+      final failure = _translateError(error);
+      await _persistState(failure.state, failure.message);
+      throw FirebaseSyncException(failure.message);
+    }
     try {
       await _auth.deleteAccount();
     } catch (error) {
       final failure = _translateError(error);
-      throw FirebaseSyncException(failure.message);
+      final needsReauth = _errorCode(error) == 'requires-recent-login';
+      final state = needsReauth
+          ? FirebaseSyncState.reauthRequired
+          : failure.state;
+      final message = needsReauth
+          ? 'Dữ liệu Firestore đã xóa nhưng cần xác thực lại bằng Google gần '
+              'đây để xóa tài khoản; dữ liệu trên máy vẫn giữ nguyên. Hãy thử '
+              'lại.'
+          : failure.message;
+      await _persistState(state, message);
+      throw FirebaseSyncException(message);
     }
     await _local.clearLocalSyncData();
     for (final key in const <String>[

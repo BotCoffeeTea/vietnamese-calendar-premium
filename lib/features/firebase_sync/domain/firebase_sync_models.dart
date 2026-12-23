@@ -678,6 +678,7 @@ enum FirebaseSyncState {
   synced,
   waitingForNetwork,
   authError,
+  reauthRequired,
   permissionError,
   cryptoError,
   conflict,
@@ -704,6 +705,8 @@ extension FirebaseSyncStateLabels on FirebaseSyncState {
         return 'Chờ Internet';
       case FirebaseSyncState.authError:
         return 'Lỗi xác thực';
+      case FirebaseSyncState.reauthRequired:
+        return 'Cần xác thực lại để xóa tài khoản';
       case FirebaseSyncState.permissionError:
         return 'Lỗi quyền truy cập';
       case FirebaseSyncState.cryptoError:
@@ -740,7 +743,8 @@ class SyncActivityEntry {
   bool get isWarning =>
       state == FirebaseSyncState.waitingForNetwork ||
       state == FirebaseSyncState.conflict ||
-      state == FirebaseSyncState.notConfigured;
+      state == FirebaseSyncState.notConfigured ||
+      state == FirebaseSyncState.reauthRequired;
 
   bool get isSuccess => state == FirebaseSyncState.synced;
 
@@ -751,6 +755,7 @@ class SyncActivityEntry {
       case FirebaseSyncState.waitingForNetwork:
         return 'network';
       case FirebaseSyncState.authError:
+      case FirebaseSyncState.reauthRequired:
         return 'auth';
       case FirebaseSyncState.permissionError:
         return 'permission';

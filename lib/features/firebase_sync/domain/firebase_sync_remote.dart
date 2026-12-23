@@ -144,6 +144,12 @@ abstract class GoogleAccountGateway {
 
   Future<void> signOut();
 
+  /// Xác thực lại người dùng hiện tại bằng Google trước khi xóa tài khoản.
+  ///
+  /// Trả false nếu người dùng hủy hộp thoại chọn tài khoản Google; ném lỗi
+  /// khi chưa cấu hình Firebase, chưa đăng nhập hoặc cần đăng nhập gần đây.
+  Future<bool> reauthenticateWithGoogle();
+
   /// Xóa tài khoản đăng nhập hiện tại khỏi Firebase Auth/Google.
   Future<void> deleteAccount();
 }

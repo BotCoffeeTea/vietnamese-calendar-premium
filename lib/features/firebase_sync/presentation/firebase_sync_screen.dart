@@ -588,21 +588,39 @@ class _FirebaseSyncScreenState extends ConsumerState<FirebaseSyncScreen> {
                         Text(
                           'Dữ liệu cục bộ trên máy vẫn còn sau khi xóa tài '
                           'khoản; dữ liệu đã đồng bộ trên Firestore sẽ bị xóa '
-                          'theo Firebase UID. Nếu mất hết thiết bị và khóa '
+                          'theo Firebase UID. Trước khi xóa, ứng dụng yêu cầu '
+                          'xác thực lại bằng Google (có thể cần đăng nhập gần '
+                          'đây); nếu xác thực lại thất bại hoặc mất mạng, dữ '
+                          'liệu Firestore và trên máy vẫn giữ nguyên để thử '
+                          'lại. Nếu mất hết thiết bị và khóa '
                           'khôi phục, dữ liệu E2EE có thể không phục hồi '
                           'được. Hãy sao lưu trước nếu cần.',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: scheme.onSurfaceVariant,
                           ),
                         ),
+                        if (status.state ==
+                            FirebaseSyncState.reauthRequired) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            'Cần xác thực lại bằng Google trước khi xóa. Dữ '
+                            'liệu vẫn giữ nguyên; bấm nút bên dưới để thử '
+                            'lại.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.error,
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 10),
                         FilledButton.tonalIcon(
                           onPressed: _busy || status.uid == null
                               ? null
                               : _deleteAccount,
                           icon: const Icon(Icons.delete_forever_rounded),
-                          label: const Text(
-                            'Xóa tài khoản và dữ liệu đồng bộ',
+                          label: Text(
+                            status.state == FirebaseSyncState.reauthRequired
+                                ? 'Xác thực lại và xóa tài khoản'
+                                : 'Xóa tài khoản và dữ liệu đồng bộ',
                           ),
                         ),
                       ],
@@ -1025,11 +1043,13 @@ class _FirebaseSyncScreenState extends ConsumerState<FirebaseSyncScreen> {
       title: 'Xóa tài khoản?',
       message: 'Tài khoản Google cùng toàn bộ dữ liệu đồng bộ trên Firestore '
           '(theo Firebase UID) sẽ bị xóa. Dữ liệu cục bộ trên máy vẫn còn. '
-          'Hành động này không thể hoàn tác. Nếu mất hết thiết bị và khóa '
+          'Ứng dụng sẽ yêu cầu xác thực lại bằng Google trước khi xóa; nếu '
+          'xác thực lại thất bại hoặc mất mạng, dữ liệu vẫn giữ nguyên để thử '
+          'lại. Hành động này không thể hoàn tác. Nếu mất hết thiết bị và khóa '
           'khôi phục, dữ liệu E2EE có thể không phục hồi được.',
     );
     if (!confirmed) return;
-    await _run('Đang xóa tài khoản và dữ liệu đồng bộ…', () async {
+    await _run('Đang xác thực lại và xóa tài khoản…', () async {
       final engine = ref.read(firebaseSyncEngineProvider);
       await engine.deleteAccountAndCloudData();
       await _load();
@@ -1043,6 +1063,7 @@ class _FirebaseSyncScreenState extends ConsumerState<FirebaseSyncScreen> {
         );
       }
     });
+    await _load();
   }
 
   Future<void> _signIn() async {

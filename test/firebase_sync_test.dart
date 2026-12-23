@@ -49,6 +49,11 @@ class _FakeAccountGateway implements GoogleAccountGateway {
   Object? nextError;
   int signInCalls = 0;
   int deleteAccountCalls = 0;
+  int reauthenticateCalls = 0;
+  bool reauthenticateResult = true;
+  Object? nextReauthenticateError;
+  bool signOutDuringReauthenticate = false;
+  Object? nextDeleteAccountError;
 
   @override
   bool get isConfigured => true;
@@ -81,11 +86,31 @@ class _FakeAccountGateway implements GoogleAccountGateway {
   }
 
   @override
+  Future<bool> reauthenticateWithGoogle() async {
+    reauthenticateCalls += 1;
+    final error = nextReauthenticateError;
+    if (error != null) {
+      nextReauthenticateError = null;
+      throw error;
+    }
+    if (signOutDuringReauthenticate) {
+      account = null;
+      return true;
+    }
+    return reauthenticateResult;
+  }
+
+  @override
   Future<void> deleteAccount() async {
     deleteAccountCalls += 1;
-    final error = nextError;
+    final error = nextDeleteAccountError ?? nextError;
     if (error != null) {
-      nextError = null;
+      if (nextDeleteAccountError != null &&
+          identical(error, nextDeleteAccountError)) {
+        nextDeleteAccountError = null;
+      } else {
+        nextError = null;
+      }
       throw error;
     }
     account = null;
@@ -427,8 +452,8 @@ class _FakeSyncRemote implements FirebaseSyncRemote {
 
   @override
   Future<void> deleteUserData(String uid) async {
-    deleteUserDataCalls += 1;
     _check();
+    deleteUserDataCalls += 1;
     final prefix = '$uid/';
     vaults.removeWhere((key, _) => key.startsWith(prefix));
     devices.removeWhere((key, _) => key.startsWith(prefix));
@@ -2269,6 +2294,7 @@ void main() {
       expect((await db.query('firebase_sync_records')).isNotEmpty, isTrue);
 
       await a.engine.deleteAccountAndCloudData();
+      expect(a.gateway.reauthenticateCalls, 1);
       expect(remote.deleteUserDataCalls, 1);
       expect(remote.vaults, isEmpty);
       expect(remote.devices, isEmpty);
@@ -2283,6 +2309,236 @@ void main() {
       expect(await db.query('firebase_sync_history'), isEmpty);
       expect((await a.events.getAll()).length, 1);
       expect((await a.engine.status()).state, FirebaseSyncState.notSignedIn);
+
+      await a.close();
+    },
+  );
+
+  test(
+    'xóa tài khoản: chưa xác thực lại thì giữ nguyên dữ liệu và cho thử lại',
+    () async {
+      final remote = _FakeSyncRemote();
+      final a = await createDevice(remote, uid: _uid);
+      await a.events.save(buildEvent(title: 'Giữ khi chưa xác thực lại'));
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      final vaultId = (await a.storage.read(key: 'sync_vault_id'))!;
+      final key = remote.vaultKey(_uid, vaultId);
+      final db = await a.db.database;
+      final recordsBefore = (await db.query('firebase_sync_records')).length;
+
+      a.gateway.reauthenticateResult = false;
+      await expectLater(
+        a.engine.deleteAccountAndCloudData(),
+        throwsA(
+          isA<FirebaseSyncException>().having(
+            (error) => error.message,
+            'message',
+            contains('xác thực lại'),
+          ),
+        ),
+      );
+      expect(a.gateway.reauthenticateCalls, 1);
+      expect(a.gateway.deleteAccountCalls, 0);
+      expect(remote.deleteUserDataCalls, 0);
+      expect(remote.vaults[key], isNotNull);
+      expect(remote.records[key], isNotEmpty);
+      expect(await db.query('firebase_sync_records'), hasLength(recordsBefore));
+      expect(await a.storage.read(key: 'sync_vault_id'), vaultId);
+      expect(await a.storage.read(key: 'sync_vault_key'), isNotNull);
+      final status = await a.engine.status();
+      expect(status.state, FirebaseSyncState.reauthRequired);
+      expect(status.label, 'Cần xác thực lại để xóa tài khoản');
+      expect(status.message, contains('xác thực lại'));
+      expect((await a.events.getAll()).first.title, 'Giữ khi chưa xác thực lại');
+
+      a.gateway.reauthenticateResult = true;
+      await a.engine.deleteAccountAndCloudData();
+      expect(a.gateway.reauthenticateCalls, 2);
+      expect(remote.deleteUserDataCalls, 1);
+      expect(remote.vaults, isEmpty);
+      expect(a.gateway.deleteAccountCalls, 1);
+      expect(await a.storage.read(key: 'sync_vault_id'), isNull);
+      expect(await db.query('firebase_sync_records'), isEmpty);
+      expect((await a.events.getAll()).length, 1);
+      expect((await a.engine.status()).state, FirebaseSyncState.notSignedIn);
+
+      await a.close();
+    },
+  );
+
+  test(
+    'xóa tài khoản: xác thực lại thất bại/cần đăng nhập gần đây giữ nguyên dữ liệu',
+    () async {
+      final remote = _FakeSyncRemote();
+      final a = await createDevice(remote, uid: _uid);
+      await a.events.save(buildEvent(title: 'Giữ khi xác thực lại lỗi'));
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      final vaultId = (await a.storage.read(key: 'sync_vault_id'))!;
+      final key = remote.vaultKey(_uid, vaultId);
+      final db = await a.db.database;
+      final recordsBefore = (await db.query('firebase_sync_records')).length;
+
+      a.gateway.nextReauthenticateError = const _FakeFirebaseError(
+        'requires-recent-login',
+      );
+      await expectLater(
+        a.engine.deleteAccountAndCloudData(),
+        throwsA(
+          isA<FirebaseSyncException>().having(
+            (error) => error.message,
+            'message',
+            allOf(contains('xác thực lại'), contains('gần đây')),
+          ),
+        ),
+      );
+      expect(a.gateway.reauthenticateCalls, 1);
+      expect(a.gateway.deleteAccountCalls, 0);
+      expect(remote.deleteUserDataCalls, 0);
+      expect(remote.vaults[key], isNotNull);
+      expect(remote.records[key], isNotEmpty);
+      expect(await db.query('firebase_sync_records'), hasLength(recordsBefore));
+      expect(await a.storage.read(key: 'sync_vault_id'), vaultId);
+      expect((await a.engine.status()).state, FirebaseSyncState.reauthRequired);
+      expect((await a.events.getAll()).first.title, 'Giữ khi xác thực lại lỗi');
+
+      // Thử lại sau khi có thể xác thực lại gần đây.
+      await a.engine.deleteAccountAndCloudData();
+      expect(a.gateway.reauthenticateCalls, 2);
+      expect(remote.deleteUserDataCalls, 1);
+      expect(remote.vaults, isEmpty);
+      expect(await db.query('firebase_sync_records'), isEmpty);
+      expect((await a.engine.status()).state, FirebaseSyncState.notSignedIn);
+
+      await a.close();
+    },
+  );
+
+  test(
+    'xóa tài khoản: đăng xuất giữa chừng giữ nguyên dữ liệu Firestore và local',
+    () async {
+      final remote = _FakeSyncRemote();
+      final a = await createDevice(remote, uid: _uid);
+      await a.events.save(buildEvent(title: 'Giữ khi đăng xuất giữa chừng'));
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      final vaultId = (await a.storage.read(key: 'sync_vault_id'))!;
+      final key = remote.vaultKey(_uid, vaultId);
+      final db = await a.db.database;
+      final recordsBefore = (await db.query('firebase_sync_records')).length;
+
+      a.gateway.signOutDuringReauthenticate = true;
+      await expectLater(
+        a.engine.deleteAccountAndCloudData(),
+        throwsA(
+          isA<FirebaseSyncException>().having(
+            (error) => error.message,
+            'message',
+            contains('Phiên đăng nhập đã kết thúc'),
+          ),
+        ),
+      );
+      expect(a.gateway.reauthenticateCalls, 1);
+      expect(a.gateway.deleteAccountCalls, 0);
+      expect(remote.deleteUserDataCalls, 0);
+      expect(remote.vaults[key], isNotNull);
+      expect(remote.records[key], isNotEmpty);
+      expect(await db.query('firebase_sync_records'), hasLength(recordsBefore));
+      expect(await a.storage.read(key: 'sync_vault_id'), vaultId);
+      expect((await a.engine.status()).state, FirebaseSyncState.notSignedIn);
+      expect(
+        (await a.events.getAll()).first.title,
+        'Giữ khi đăng xuất giữa chừng',
+      );
+
+      a.gateway.signOutDuringReauthenticate = false;
+      a.gateway.account = const FirebaseSyncAccount(
+        uid: _uid,
+        email: 'nguoi.dung@example.com',
+        displayName: 'Người dùng',
+      );
+      await a.engine.deleteAccountAndCloudData();
+      expect(a.gateway.reauthenticateCalls, 2);
+      expect(remote.deleteUserDataCalls, 1);
+      expect(remote.vaults, isEmpty);
+      expect(await db.query('firebase_sync_records'), isEmpty);
+      expect((await a.events.getAll()).length, 1);
+
+      await a.close();
+    },
+  );
+
+  test(
+    'xóa tài khoản: mất mạng khi xóa dữ liệu Firestore giữ nguyên và báo rõ',
+    () async {
+      final remote = _FakeSyncRemote();
+      final a = await createDevice(remote, uid: _uid);
+      await a.events.save(buildEvent(title: 'Giữ khi mất mạng'));
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
+      final vaultId = (await a.storage.read(key: 'sync_vault_id'))!;
+      final key = remote.vaultKey(_uid, vaultId);
+      final db = await a.db.database;
+
+      remote.offline = true;
+      await expectLater(
+        a.engine.deleteAccountAndCloudData(),
+        throwsA(
+          isA<FirebaseSyncException>().having(
+            (error) => error.message,
+            'message',
+            contains('Không kết nối được Firebase'),
+          ),
+        ),
+      );
+      expect(a.gateway.reauthenticateCalls, 1);
+      expect(a.gateway.deleteAccountCalls, 0);
+      expect(remote.deleteUserDataCalls, 0);
+      expect(remote.vaults[key], isNotNull);
+      expect(remote.records[key], isNotEmpty);
+      expect(await db.query('firebase_sync_records'), isNotEmpty);
+      expect(await a.storage.read(key: 'sync_vault_id'), vaultId);
+      expect((await a.engine.status()).state, FirebaseSyncState.waitingForNetwork);
+
+      remote.offline = false;
+      await a.engine.deleteAccountAndCloudData();
+      expect(remote.deleteUserDataCalls, 1);
+      expect(remote.vaults, isEmpty);
+      expect(await db.query('firebase_sync_records'), isEmpty);
+      expect((await a.events.getAll()).length, 1);
+      expect((await a.engine.status()).state, FirebaseSyncState.notSignedIn);
+
+      await a.close();
+    },
+  );
+
+  test(
+    'xóa tài khoản: chưa cấu hình Firebase báo lỗi rõ, không xóa dữ liệu',
+    () async {
+      final remote = _FakeSyncRemote();
+      final a = await createDevice(
+        remote,
+        uid: _uid,
+        config: const FirebaseClientConfig(
+          projectId: '',
+          apiKey: '',
+          appId: '',
+          messagingSenderId: '',
+        ),
+      );
+      await a.events.save(buildEvent(title: 'Giữ khi chưa cấu hình'));
+      await expectLater(
+        a.engine.deleteAccountAndCloudData(),
+        throwsA(
+          isA<FirebaseSyncException>().having(
+            (error) => error.message,
+            'message',
+            contains('chưa cấu hình Firebase'),
+          ),
+        ),
+      );
+      expect(a.gateway.reauthenticateCalls, 0);
+      expect(a.gateway.deleteAccountCalls, 0);
+      expect(remote.deleteUserDataCalls, 0);
+      expect((await a.engine.status()).state, FirebaseSyncState.notConfigured);
+      expect((await a.events.getAll()).length, 1);
 
       await a.close();
     },

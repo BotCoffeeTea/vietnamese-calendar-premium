@@ -60,6 +60,29 @@ class FirebaseGoogleAccountGateway implements GoogleAccountGateway {
   }
 
   @override
+  Future<bool> reauthenticateWithGoogle() async {
+    if (!_config.isConfigured) {
+      throw const FirebaseSyncException(
+        'Bản dựng này chưa cấu hình Firebase (thiếu --dart-define).',
+      );
+    }
+    await FirebaseBootstrap.ensureInitialized(_config);
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      throw const FirebaseSyncException('Chưa đăng nhập bằng Google.');
+    }
+    final googleAccount = await _googleSignIn().signIn();
+    if (googleAccount == null) return false;
+    final authentication = await googleAccount.authentication;
+    final credential = GoogleAuthProvider.credential(
+      idToken: authentication.idToken,
+      accessToken: authentication.accessToken,
+    );
+    await user.reauthenticateWithCredential(credential);
+    return true;
+  }
+
+  @override
   Future<void> deleteAccount() async {
     if (!_config.isConfigured) return;
     await FirebaseBootstrap.ensureInitialized(_config);
