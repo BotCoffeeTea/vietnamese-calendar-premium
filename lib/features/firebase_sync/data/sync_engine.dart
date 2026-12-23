@@ -1584,8 +1584,7 @@ class FirebaseSyncEngine {
         fullSyncAt: useIncremental ? (checkpoint?.fullSyncAt ?? now) : now,
         syncCount: useIncremental ? (checkpoint?.syncCount ?? 0) + 1 : 0,
         recordRevisions: <String, int>{
-          for (final row in rowsAfterSync.values)
-            row.recordId: row.revision,
+          for (final row in rowsAfterSync.values) row.recordId: row.revision,
         },
       ),
     );

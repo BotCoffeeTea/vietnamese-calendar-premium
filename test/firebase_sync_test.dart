@@ -4191,7 +4191,8 @@ void main() {
       );
 
       remote.offline = false;
-      await b.events.save(buildEvent(id: 'event-b', title: 'B sửa sau offline'));
+      await b.events
+          .save(buildEvent(id: 'event-b', title: 'B sửa sau offline'));
       expect((await b.engine.sync()).state, FirebaseSyncState.synced);
       expect((await a.engine.sync()).state, FirebaseSyncState.synced);
       final titles = (await a.events.getAll()).map((event) => event.title);
