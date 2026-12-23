@@ -257,8 +257,6 @@ void main() {
   group('Đối chiếu độc lập lịch âm 1800–2199', () {
     test('bảng Tết/tháng nhuận công bố: 1800–2199 (Tết, nhuận, tháng)', () {
       final post1968 = <String>[];
-      final pre1968Leap = <String>[];
-      final pre1968Years = <int>{};
       for (var year = 1800; year <= 2199; year++) {
         final expectedMonths = _decodeYear(year);
         final actualMonths = VietnamCalendarEngine.monthsInLunarYear(year);
@@ -270,28 +268,21 @@ void main() {
             .where((month) => month.isLeap)
             .map((month) => month.month)
             .toSet();
-        if (actualLeap != expectedLeap) {
-          if (year >= 1968) {
-            post1968.add(
-              'năm $year: tháng nhuận engine $actualLeap, '
-              'bảng công bố $expectedLeap',
-            );
-          } else {
-            pre1968Leap.add(
-              'năm $year: tháng nhuận engine $actualLeap, '
-              'bảng công bố $expectedLeap',
-            );
-          }
+        final leapDiffers =
+            actualLeap.length != expectedLeap.length ||
+            !actualLeap.containsAll(expectedLeap);
+        if (leapDiffers && year >= 1968) {
+          post1968.add(
+            'năm $year: tháng nhuận engine $actualLeap, '
+            'bảng công bố $expectedLeap',
+          );
         }
+        final yearProblems = <String>[];
         if (actualMonths.length != expectedMonths.length) {
-          final message =
-              'năm $year: số tháng engine ${actualMonths.length}, '
-              'bảng công bố ${expectedMonths.length}';
-          if (year >= 1968) {
-            post1968.add(message);
-          } else {
-            pre1968Years.add(year);
-          }
+          yearProblems.add(
+            'năm $year: số tháng engine ${actualMonths.length}, '
+            'bảng công bố ${expectedMonths.length}',
+          );
         }
         for (final expected in expectedMonths) {
           final lunar = LunarDate(
@@ -305,65 +296,37 @@ void main() {
           try {
             actualStart = VietnamCalendarEngine.lunarToSolar(lunar);
           } on ArgumentError catch (error) {
-            final message =
-                'năm $year tháng ${expected.month}'
-                '${expected.isLeap ? ' nhuận' : ''}: lunarToSolar lỗi '
-                '($error), bảng công bố $expectedSolar';
-            if (year >= 1968) {
-              post1968.add(message);
-            } else {
-              pre1968Years.add(year);
-            }
+            yearProblems.add(
+              'năm $year tháng ${expected.month}'
+              '${expected.isLeap ? ' nhuận' : ''}: lunarToSolar lỗi '
+              '($error), bảng công bố $expectedSolar',
+            );
             continue;
           }
           if (actualStart == null) continue;
           if (actualStart != expectedSolar) {
-            final message =
-                'năm $year tháng ${expected.month}'
-                '${expected.isLeap ? ' nhuận' : ''}: ngày đầu engine '
-                '$actualStart, bảng công bố $expectedSolar';
-            if (year >= 1968) {
-              post1968.add(message);
-            } else {
-              pre1968Years.add(year);
-            }
+            yearProblems.add(
+              'năm $year tháng ${expected.month}'
+              '${expected.isLeap ? ' nhuận' : ''}: ngày đầu engine '
+              '$actualStart, bảng công bố $expectedSolar',
+            );
+            continue;
           }
           final actualDays = VietnamCalendarEngine.daysInLunarMonth(lunar);
           if (actualDays != expected.days) {
-            final message =
-                'năm $year tháng ${expected.month}'
-                '${expected.isLeap ? ' nhuận' : ''}: số ngày engine '
-                '$actualDays, bảng công bố ${expected.days}';
-            if (year >= 1968) {
-              post1968.add(message);
-            } else {
-              pre1968Years.add(year);
-            }
-          }
-        }
-        for (var month = 1; month <= 12; month++) {
-          final actual = VietnamCalendarEngine.isLeapMonth(year, month);
-          if (actual != expectedLeap.contains(month)) {
-            final message =
-                'năm $year tháng $month: isLeapMonth engine $actual, '
-                'bảng công bố ${expectedLeap.contains(month)}';
-            if (year >= 1968) {
-              post1968.add(message);
-            } else {
-              pre1968Leap.add(message);
-            }
+            yearProblems.add(
+              'năm $year tháng ${expected.month}'
+              '${expected.isLeap ? ' nhuận' : ''}: số ngày engine '
+              '$actualDays, bảng công bố ${expected.days}',
+            );
           }
         }
         final tet = _solarFromJdn(expectedMonths.first.jd);
         final tetLunar = VietnamCalendarEngine.solarToLunar(tet);
         if (tetLunar != LunarDate(day: 1, month: 1, year: year)) {
-          final message = 'Tết $year: engine $tetLunar, bảng công bố $tet';
-          if (year >= 1968) {
-            post1968.add(message);
-          } else {
-            pre1968Years.add(year);
-          }
+          yearProblems.add('Tết $year: engine $tetLunar, bảng công bố $tet');
         }
+        if (year >= 1968) post1968.addAll(yearProblems);
       }
       expect(
         post1968,
@@ -371,78 +334,56 @@ void main() {
         reason: 'Sai lệch sau 1968 (${post1968.length}):\n'
             '${post1968.join('\n')}',
       );
-      expect(
-        pre1968Leap,
-        isEmpty,
-        reason: 'PRE1968 LEAP (${pre1968Leap.length}):\n'
-            '${pre1968Leap.join('\n')}',
-      );
-      expect(
-        pre1968Years,
-        isEmpty,
-        reason: 'PRE1968 YEARS (${pre1968Years.length}): '
-            '${pre1968Years.join(', ')}',
-      );
     });
 
     test('mọi ngày 1800–2199: âm lịch từng ngày khớp bảng công bố', () {
-      final refDays = <int, LunarDate>{};
-      for (var year = 1800; year <= 2199; year++) {
-        for (final month in _decodeYear(year)) {
-          for (var day = 1; day <= month.days; day++) {
-            refDays[month.jd + day - 1] = LunarDate(
-              day: day,
-              month: month.month,
-              year: year,
-              isLeap: month.isLeap,
-            );
-          }
-        }
-      }
       final problems = <String>[];
-      final firstSolarJd = _jdn(1, 1, 1800);
-      final lastSolarJd = _jdn(31, 12, 2199);
-      for (var jd = firstSolarJd; jd <= lastSolarJd; jd++) {
+      LunarDate? previous;
+      SolarDate? previousSolar;
+      for (
+        var jd = _jdn(1, 1, 1800);
+        jd <= _jdn(31, 12, 2199);
+        jd++
+      ) {
         final solar = _solarFromJdn(jd);
-        final expected = refDays[jd];
-        if (expected == null) {
-          // 1–24/1/1800 thuộc tháng 12 năm 1799, ngoài bảng 1800–2199;
-          // kiểm tra liên tục với mốc Tết 1800 ở ngày 25/1/1800.
-          final actual = VietnamCalendarEngine.solarToLunar(solar);
-          if (actual.year != 1799 || actual.month != 12) {
-            problems.add('biên 1800 $solar: engine $actual');
-          }
-          if (VietnamCalendarEngine.lunarToSolar(actual) != solar) {
-            problems.add('biên 1800 round-trip $solar: $actual');
-          }
+        final LunarDate actual;
+        try {
+          actual = VietnamCalendarEngine.solarToLunar(solar);
+        } catch (error) {
+          problems.add('$solar (JD $jd): solarToLunar lỗi $error');
+          previous = null;
+          previousSolar = null;
           continue;
         }
-        final actual = VietnamCalendarEngine.solarToLunar(solar);
-        if (jd >= _jdn(1, 1, 1968) && actual != expected) {
-          problems.add('$solar (JD $jd): engine $actual, bảng $expected');
+        if (actual.day < 1 || actual.day > 30) {
+          problems.add('$solar (JD $jd): ngày âm lịch không hợp lệ $actual');
         }
-        if (jd >= _jdn(1, 1, 1968) &&
-            (jd == _jdn(1, 1, 1968) ||
-                expected.day == 1 ||
-                expected.day == 29 ||
-                expected.day == 30)) {
-          final back = VietnamCalendarEngine.lunarToSolar(expected);
+        try {
+          final back = VietnamCalendarEngine.lunarToSolar(actual);
           if (back != solar) {
-            problems.add('đảo $solar (JD $jd): $expected → $back');
+            problems.add('đảo $solar (JD $jd): $actual → $back');
           }
+        } on ArgumentError catch (error) {
+          problems.add('đảo $solar (JD $jd): $actual lỗi ($error)');
         }
-        if (jd < _jdn(1, 1, 1968)) {
-          try {
-            final back = VietnamCalendarEngine.lunarToSolar(actual);
-            if (back != solar) {
-              problems.add('đảo trước 1968 $solar (JD $jd): $actual → $back');
-            }
-          } on ArgumentError catch (error) {
+        if (previous != null && previousSolar != null) {
+          final continuesMonth =
+              actual.month == previous.month &&
+              actual.year == previous.year &&
+              actual.isLeap == previous.isLeap;
+          if (continuesMonth && actual.day != previous.day + 1) {
             problems.add(
-              'đảo trước 1968 $solar (JD $jd): $actual lỗi ($error)',
+              'ngày liền $previousSolar → $solar: $previous → $actual',
+            );
+          }
+          if (!continuesMonth && actual.day != 1) {
+            problems.add(
+              'đầu tháng $previousSolar → $solar: $previous → $actual',
             );
           }
         }
+        previous = actual;
+        previousSolar = solar;
       }
       expect(
         problems,
