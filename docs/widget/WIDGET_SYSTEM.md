@@ -8,7 +8,8 @@ Internet để hiển thị.
 ## Kiến trúc
 
 - `lib/features/widget/domain/widget_models.dart`: bốn kích thước (`1×1`, `2×2`,
-  `2×4`, `4×4`), cấu hình widget, payload JSON dùng chung cho Flutter/native.
+  `2×4`, `4×4`), cỡ chữ Nhỏ/Vừa/Lớn, cấu hình widget, payload JSON dùng chung
+  cho Flutter/native.
 - `lib/features/widget/domain/widget_data_provider.dart`: tạo `WidgetPayload` từ
   `VietnamCalendarEngine`, `VietnamHolidays`, `LichPhapDayInfo` và danh sách sự
   kiện hiện có. Không thêm dữ liệu phong thủy chưa xác minh; trường nào chưa có
@@ -26,8 +27,9 @@ Internet để hiển thị.
   `lichviet://widget/month/YYYY-MM` và `lichviet://widget/preview`.
 - `lib/features/widget/presentation/widget_preview.dart` và
   `widget_preview_studio_screen.dart`: Preview Studio trong ứng dụng, xem trước
-  bốn kích thước, đổi màu/nền/tùy chọn, chọn số sự kiện, ẩn tên sự kiện, lưu cấu
-  hình và ghi rõ “Dữ liệu mẫu” khi dùng dữ liệu minh họa.
+  bốn kích thước, đổi màu/nền/cỡ chữ (Nhỏ/Vừa/Lớn)/tùy chọn, chọn số sự kiện,
+  ẩn tên sự kiện, lưu cấu hình và ghi rõ “Dữ liệu mẫu” khi dùng dữ liệu minh
+  họa; cỡ chữ được áp dụng cho text preview bằng `TextScaler`.
 - `lib/app/app.dart`: nghe thay đổi dữ liệu local, thay đổi cấu hình/theme, quay
   lại foreground/đổi múi giờ và yêu cầu làm mới widget; định tuyến deep link vào
   ứng dụng.
@@ -64,11 +66,12 @@ Internet để hiển thị.
 
 Trang **Cài đặt → Widget màn hình chính → Widget & Preview Studio** cho phép
 chọn kích thước, chủ đề màu (Xanh ngọc/Trắng ngà/Vàng champagne), nền (Theo
-máy/Sáng/Tối), bật/tắt giờ hệ thống, ngày dương, ngày âm, thứ, lịch tháng, sự
-kiện, dấu chấm sự kiện, Can Chi, tiết khí, thông tin phong thủy, định dạng
-12h/24h, số sự kiện hiển thị (1–10) và ẩn tên sự kiện. Mỗi hồ sơ được lưu độc
-lập; Preview Studio dùng dữ liệu thật từ hệ thống, và nếu bật dữ liệu mẫu thì có
-nhãn “Dữ liệu mẫu” rõ ràng.
+máy/Sáng/Tối), cỡ chữ (Nhỏ/Vừa/Lớn, mặc định Vừa), bật/tắt giờ hệ thống, ngày
+dương, ngày âm, thứ, lịch tháng, sự kiện, dấu chấm sự kiện, Can Chi, tiết khí,
+thông tin phong thủy, định dạng 12h/24h, số sự kiện hiển thị (1–10) và ẩn tên sự
+kiện. Mỗi hồ sơ được lưu độc lập (cỡ chữ nằm trong trường `textSize` của cấu
+hình JSON, không ghi đè hồ sơ khác); Preview Studio dùng dữ liệu thật từ hệ
+thống, và nếu bật dữ liệu mẫu thì có nhãn “Dữ liệu mẫu” rõ ràng.
 
 ## Cập nhật
 
@@ -100,9 +103,11 @@ tảng, gồm `WidgetStorage`, `WidgetRenderer`, bốn provider
 `CalendarWidgetSmallProvider/Medium/Wide/Large`, `WidgetActionReceiver`,
 `WidgetSystemReceiver`, bốn layout XML và bốn `appwidget-provider` XML. Provider
 hỗ trợ resize bằng `onAppWidgetOptionsChanged`, nhiều instance, cập nhật khi dữ
-liệu/ngày/múi giờ thay đổi và deep link. Chưa kiểm thử runtime trên launcher
-thiết bị/emulator thật trong đợt này; bằng chứng hiện có là build APK/AAB thành
-công cùng kiểm tra mã nguồn/manifest/layout.
+liệu/ngày/múi giờ thay đổi, deep link và cỡ chữ Nhỏ/Vừa/Lớn từ cấu hình
+(`textSize`: 0.85/1.0/1.15) được áp dụng cho các `TextView` bằng
+`setTextViewTextSize`, gồm lưới tháng và ô ngày. Chưa kiểm thử runtime trên
+launcher thiết bị/emulator thật trong đợt này; bằng chứng hiện có là build
+APK/AAB thành công cùng kiểm tra mã nguồn/manifest/layout.
 
 ## iOS
 
@@ -110,26 +115,30 @@ Mã nguồn `ios/WidgetExtension/LichVietWidget.swift` dùng WidgetKit + SwiftUI
 đọc dữ liệu từ App Group; `tool/add_ios_widget_target.rb` thêm target extension
 vào `Runner.xcodeproj` trong quá trình bootstrap trên macOS. Thiết kế được ánh xạ
 sang Small/Medium/Large của WidgetKit (Small gần với 2×2 thu gọn, Medium gần với
-2×4, Large gần với 4×4); không giả định iOS có đúng các kích thước Android. Giới
-hạn: chưa kiểm thử runtime trên thiết bị/máy mô phỏng iOS và chưa có
-AppIntentConfiguration để tách cấu hình riêng cho từng instance cùng họ kích thước.
+2×4, Large gần với 4×4); không giả định iOS có đúng các kích thước Android. Cỡ
+chữ Nhỏ/Vừa/Lớn trong cấu hình được áp dụng bằng `widgetTextScale`
+(0.85/1.0/1.15) cho font các view SwiftUI, gồm lưới tháng. Giới hạn: chưa kiểm
+thử runtime trên thiết bị/máy mô phỏng iOS và chưa có AppIntentConfiguration để
+tách cấu hình riêng cho từng instance cùng họ kích thước.
 
 ## Kiểm thử và bằng chứng
 
-- `test/widget_data_test.dart`: 11 test (4 test đơn vị dữ liệu widget gồm
-  `thanNgayName`/`isHoangDao`, 2 test cấu hình/update manager, 1 test deep link,
-  4 widget test Preview Studio/deep link gồm 4×4 Thần ngày/Hoàng đạo bật/tắt
-  phong thủy).
+- `test/widget_data_test.dart`: 13 test (4 test đơn vị dữ liệu widget gồm
+  `thanNgayName`/`isHoangDao`, 3 test cấu hình/update manager gồm lưu/đọc cỡ chữ
+  riêng cho từng hồ sơ và mặc định Vừa, 1 test deep link, 5 widget test Preview
+  Studio/deep link gồm 4×4 Thần ngày/Hoàng đạo bật/tắt phong thủy và chọn cỡ chữ
+  Lớn cho 4×4 không tràn/áp dụng tỉ lệ).
 - `widget-verification.yml`: kiểm tra cú pháp Python/Ruby, analyze, chạy test
   widget, build Android APK/AAB, build iOS không mã hóa ký kèm kiểm tra
   `Runner.app/PlugIns/LichVietWidgetExtension.appex` và upload artifact.
-- Widget Verification `#6` trên commit `48d99d2` đã pass (widget-tests 54s,
-  Android 6m27s, iOS 40m0s); artifact `widget-verification-android` 59 MB
+- Widget Verification `#9` trên commit `670e858` đã pass (widget-tests 49s,
+  Android 8m39s, iOS 29m52s); trước đó `#6` trên `48d99d2` pass (widget-tests
+  54s, Android 6m27s, iOS 40m0s) với artifact `widget-verification-android` 59 MB
   (sha256 `b011c65094fbda6b604d83d88c76219ff354787ba6357dce9eab629471c068db`)
   và `widget-verification-ios` 17.4 MB (sha256
   `7d435a2e79ca96336c1eb85133f23bf119f4a90439fc0e2c171b619a0c26a3c9`).
-- CI `#194` pass toàn bộ 247 test Flutter và 13 test backend; Security Audit
-  `#154` và Firebase Emulator `#162` pass.
+- CI `#197` pass toàn bộ 249 test Flutter và 13 test backend; Security Audit
+  `#157` và Firebase Emulator `#165` pass.
 - Việc Flutter build thành công chỉ xác nhận mã nguồn biên dịch (và iOS đã chứa
   `.appex`); không thay thế kiểm thử runtime widget native trên launcher/WidgetKit.
   Các mục resize, khởi động lại thiết bị, nhiều instance và deep link thực tế vẫn
