@@ -18,4 +18,13 @@ rm -rf android ios
 cp -R "$TMP_DIR/app/android" ./android
 cp -R "$TMP_DIR/app/ios" ./ios
 
+# Tệp cấu hình Firebase tùy chọn đặt ở thư mục gốc repo (đã gitignore) được
+# chép vào đúng vị trí nền tảng; không bắt buộc vì app khởi tạo từ Dart.
+if [ -f google-services.json ]; then
+  cp google-services.json android/app/google-services.json
+fi
+if [ -f GoogleService-Info.plist ]; then
+  cp GoogleService-Info.plist ios/Runner/GoogleService-Info.plist
+fi
+
 python3 tool/prepare_platforms.py

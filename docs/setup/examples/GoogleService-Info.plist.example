@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Ví dụ GoogleService-Info.plist cho iOS (chỉ là mẫu, sao chép thành
+  GoogleService-Info.plist ở thư mục gốc repo và thay giá trị từ Firebase
+  Console). Ứng dụng khởi tạo Firebase từ Dart bằng --dart-define-from-file;
+  tệp này dùng để tham chiếu và tool/prepare_platforms.py có thể đọc
+  CLIENT_ID/REVERSED_CLIENT_ID để thêm GIDClientID và URL scheme vào
+  ios/Runner/Info.plist. BUNDLE_ID phải khớp
+  vn.lichviet.vietnameseCalendarPremium.
+-->
+<plist version="1.0">
+<dict>
+  <key>API_KEY</key>
+  <string>replace-me-client-api-key</string>
+  <key>GCM_SENDER_ID</key>
+  <string>000000000000</string>
+  <key>PLIST_VERSION</key>
+  <string>1</string>
+  <key>BUNDLE_ID</key>
+  <string>vn.lichviet.vietnameseCalendarPremium</string>
+  <key>PROJECT_ID</key>
+  <string>replace-with-firebase-project-id</string>
+  <key>STORAGE_BUCKET</key>
+  <string>replace-with-firebase-project-id.appspot.com</string>
+  <key>IS_ADS_ENABLED</key>
+  <false/>
+  <key>IS_ANALYTICS_ENABLED</key>
+  <false/>
+  <key>IS_APPINVITE_ENABLED</key>
+  <false/>
+  <key>IS_GCM_ENABLED</key>
+  <true/>
+  <key>IS_SIGNIN_ENABLED</key>
+  <true/>
+  <key>GOOGLE_APP_ID</key>
+  <string>1:000000000000:ios:replace_me</string>
+  <key>CLIENT_ID</key>
+  <string>000000000000-replace_me.apps.googleusercontent.com</string>
+  <key>REVERSED_CLIENT_ID</key>
+  <string>com.googleusercontent.apps.000000000000-replace_me</string>
+</dict>
+</plist>

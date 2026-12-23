@@ -6,11 +6,14 @@ Script idempotent: chạy lại nhiều lần không nhân đôi permission/rece
 
 from __future__ import annotations
 
+import json
 import os
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+ANDROID_PACKAGE_ID = "vn.lichviet.vietnamese_calendar_premium"
+IOS_BUNDLE_ID = "vn.lichviet.vietnameseCalendarPremium"
 
 
 def read(path: Path) -> str:
@@ -20,6 +23,32 @@ def read(path: Path) -> str:
 def write(path: Path, content: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")
+
+
+def _firebase_config() -> dict[str, object]:
+    path = ROOT / "firebase_config.json"
+    if not path.exists():
+        return {}
+    try:
+        payload = json.loads(read(path))
+    except (OSError, ValueError):
+        return {}
+    return payload if isinstance(payload, dict) else {}
+
+
+def _plist_value(content: str, key: str) -> str:
+    match = re.search(
+        rf"<key>{re.escape(key)}</key>\s*<string>([^<]+)</string>",
+        content,
+    )
+    return match.group(1).strip() if match else ""
+
+
+def _reversed_client_id(client_id: str) -> str:
+    suffix = ".apps.googleusercontent.com"
+    if client_id.endswith(suffix):
+        return "com.googleusercontent.apps." + client_id[: -len(suffix)]
+    return ""
 
 
 def patch_kotlin_version() -> None:
@@ -137,6 +166,50 @@ def patch_android_manifest() -> None:
             '    <string name="app_name">Lịch Việt Nam</string>\n'
             "</resources>\n",
         )
+
+
+def patch_android_package_id() -> None:
+    """Giữ package/namespace Android cố định để khớp Firebase Console."""
+    for name in ("android/app/build.gradle.kts", "android/app/build.gradle"):
+        path = ROOT / name
+        if not path.exists():
+            continue
+        content = read(path)
+        content = re.sub(
+            r'(?m)^(\s*namespace\s*=?\s*")[^"]*(")',
+            rf"\1{ANDROID_PACKAGE_ID}\2",
+            content,
+        )
+        content = re.sub(
+            r'(?m)^(\s*applicationId\s*=?\s*")[^"]*(")',
+            rf"\1{ANDROID_PACKAGE_ID}\2",
+            content,
+        )
+        write(path, content)
+
+
+def patch_ios_bundle_id() -> None:
+    """Giữ bundle id iOS cố định để khớp Firebase Console/OAuth client."""
+    project = ROOT / "ios/Runner.xcodeproj/project.pbxproj"
+    if not project.exists():
+        return
+    content = read(project)
+
+    def replace(match: re.Match[str]) -> str:
+        current = match.group(2).strip().strip('"')
+        target = (
+            f"{IOS_BUNDLE_ID}.RunnerTests"
+            if current.endswith(".RunnerTests")
+            else IOS_BUNDLE_ID
+        )
+        return f"{match.group(1)}{target};"
+
+    content = re.sub(
+        r"(PRODUCT_BUNDLE_IDENTIFIER = )([^;]+);",
+        replace,
+        content,
+    )
+    write(project, content)
 
 
 def patch_android_gradle() -> None:
@@ -288,20 +361,52 @@ def patch_ios_app_delegate() -> None:
 
 
 def patch_ios_google_sign_in() -> None:
-    """Thêm GIDClientID và URL scheme đảo của OAuth client iOS nếu có biến môi trường.
+    """Thêm GIDClientID và URL scheme đảo của OAuth client iOS nếu có cấu hình.
 
-    Chỉ chạy khi GOOGLE_IOS_CLIENT_ID được đặt lúc build; thông tin này là cấu
-    hình client công khai, không phải khóa bí mật.
+    Đọc theo thứ tự ưu tiên: biến môi trường, Info.plist hiện có,
+    GoogleService-Info.plist (nếu đã chép vào ios/Runner), rồi
+    firebase_config.json ở thư mục gốc. Nếu thiếu REVERSED_CLIENT_ID thì tự suy
+    ra từ CLIENT_ID. Đây là cấu hình client công khai, không phải khóa bí mật.
     """
     plist = ROOT / "ios/Runner/Info.plist"
     if not plist.exists():
         return
+    content = read(plist)
+    config = _firebase_config()
+
     client_id = os.environ.get("GOOGLE_IOS_CLIENT_ID", "").strip()
     reversed_id = os.environ.get("GOOGLE_IOS_REVERSED_CLIENT_ID", "").strip()
     if not client_id:
+        client_id = _plist_value(content, "GIDClientID")
+    if not client_id:
+        config_client = config.get("GOOGLE_IOS_CLIENT_ID")
+        if isinstance(config_client, str):
+            client_id = config_client.strip()
+    if not reversed_id:
+        config_reversed = config.get("GOOGLE_IOS_REVERSED_CLIENT_ID")
+        if isinstance(config_reversed, str):
+            reversed_id = config_reversed.strip()
+
+    service_plist = ROOT / "ios/Runner/GoogleService-Info.plist"
+    if service_plist.exists():
+        service_content = read(service_plist)
+        if not client_id:
+            client_id = _plist_value(service_content, "CLIENT_ID")
+        if not reversed_id:
+            reversed_id = _plist_value(service_content, "REVERSED_CLIENT_ID")
+    if not reversed_id and client_id:
+        reversed_id = _reversed_client_id(client_id)
+    if not client_id:
         return
-    content = read(plist)
-    if "GIDClientID" not in content:
+
+    if "GIDClientID" in content:
+        content = re.sub(
+            r"(<key>GIDClientID</key>\s*<string>)[^<]*(</string>)",
+            rf"\g<1>{client_id}\g<2>",
+            content,
+            count=1,
+        )
+    else:
         content = content.replace(
             "</dict>",
             "    <key>GIDClientID</key>\n"
@@ -331,9 +436,11 @@ def patch_ios_google_sign_in() -> None:
 
 def main() -> None:
     patch_android_manifest()
+    patch_android_package_id()
     patch_android_gradle()
     patch_kotlin_version()
     patch_ios_info_plist()
+    patch_ios_bundle_id()
     patch_ios_app_delegate()
     patch_ios_google_sign_in()
     print("Đã vá cấu hình Android/iOS.")

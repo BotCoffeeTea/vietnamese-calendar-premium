@@ -11,6 +11,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Configure Firebase from repository secrets
+        env:
+          FIREBASE_CONFIG_JSON: ${{ secrets.FIREBASE_CONFIG_JSON }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          GOOGLE_SERVICE_INFO_PLIST: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}
+        run: bash tool/configure_firebase_ci.sh
+
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -25,7 +32,13 @@ jobs:
         run: flutter pub get
 
       - name: Build iOS (no codesign)
-        run: flutter build ios --release --no-codesign --dart-define=APP_ENV=production
+        run: |
+          if [ -f firebase_config.json ]; then
+            flutter build ios --release --no-codesign --dart-define=APP_ENV=production \
+              --dart-define-from-file=firebase_config.json
+          else
+            flutter build ios --release --no-codesign --dart-define=APP_ENV=production
+          fi
 
       - name: Zip Runner.app
         run: |

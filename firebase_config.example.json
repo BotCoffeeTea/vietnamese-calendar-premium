@@ -1,5 +1,5 @@
 {
-  "_comment": "Mẫu cấu hình client Firebase. Sao chép thành firebase_config.json (đã gitignore) và điền giá trị từ Firebase Console → Project settings. Đây là cấu hình client, không phải khóa bí mật; không đưa khóa Admin SDK hay mật khẩu dịch vụ vào đây.",
+  "_comment": "Mẫu cấu hình client Firebase. Sao chép thành firebase_config.json (đã gitignore) và điền giá trị từ Firebase Console → Project settings. Đây là cấu hình client công khai, không phải khóa bí mật; không đưa khóa Admin SDK hay mật khẩu dịch vụ vào đây. Gói Firebase Spark (không bật billing/Blaze). Android package: vn.lichviet.vietnamese_calendar_premium; iOS bundle id: vn.lichviet.vietnameseCalendarPremium.",
   "FIREBASE_PROJECT_ID": "",
   "FIREBASE_API_KEY": "",
   "FIREBASE_APP_ID": "",
@@ -9,6 +9,7 @@
   "FIREBASE_STORAGE_BUCKET": "",
   "GOOGLE_SERVER_CLIENT_ID": "",
   "GOOGLE_IOS_CLIENT_ID": "",
+  "GOOGLE_IOS_REVERSED_CLIENT_ID": "",
   "FIREBASE_USE_EMULATOR": "false",
   "FIREBASE_EMULATOR_HOST": "",
   "FIREBASE_AUTH_EMULATOR_PORT": "9099",

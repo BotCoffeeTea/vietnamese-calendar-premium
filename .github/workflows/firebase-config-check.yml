@@ -1,0 +1,174 @@
+name: Firebase Config Check
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.3'
+          channel: stable
+          cache: true
+
+      - name: Syntax checks
+        run: |
+          bash -n tool/configure_firebase_ci.sh
+          bash -n tool/bootstrap_platforms.sh
+          python3 -m py_compile tool/prepare_platforms.py
+          echo "Syntax checks OK"
+
+      - name: Unconfigured path
+        run: |
+          rm -f firebase_config.json google-services.json GoogleService-Info.plist
+          bash tool/configure_firebase_ci.sh
+          test ! -f firebase_config.json
+          bash tool/bootstrap_platforms.sh
+          python3 - <<'PY'
+          import plistlib
+          from pathlib import Path
+
+          info = plistlib.loads(Path("ios/Runner/Info.plist").read_bytes())
+          assert "NSLocationWhenInUseUsageDescription" in info, info.keys()
+          assert "GIDClientID" not in info, "GIDClientID phải trống khi chưa cấu hình"
+          assert "CFBundleURLTypes" not in info, "URL scheme phải trống khi chưa cấu hình"
+
+          pbx = Path("ios/Runner.xcodeproj/project.pbxproj").read_text(encoding="utf-8")
+          assert "PRODUCT_BUNDLE_IDENTIFIER = vn.lichviet.vietnameseCalendarPremium;" in pbx
+          assert "PRODUCT_BUNDLE_IDENTIFIER = vn.lichviet.vietnameseCalendarPremium.RunnerTests;" in pbx
+          assert "com.example" not in pbx
+
+          gradle = Path("android/app/build.gradle.kts").read_text(encoding="utf-8")
+          assert 'namespace = "vn.lichviet.vietnamese_calendar_premium"' in gradle
+          assert 'applicationId = "vn.lichviet.vietnamese_calendar_premium"' in gradle
+          print("Unconfigured bootstrap OK")
+          PY
+
+      - name: Configured path
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          data = json.loads(Path("firebase_config.example.json").read_text(encoding="utf-8"))
+          data.update(
+              {
+                  "FIREBASE_PROJECT_ID": "demo-lichviet",
+                  "FIREBASE_API_KEY": "AIzaSyDUMMY_CONFIG_VALUE",
+                  "FIREBASE_APP_ID": "1:000000000000:android:aaaaaaaaaaaaaaaa",
+                  "FIREBASE_MESSAGING_SENDER_ID": "000000000000",
+                  "GOOGLE_SERVER_CLIENT_ID": "000000000000-web.apps.googleusercontent.com",
+                  "GOOGLE_IOS_CLIENT_ID": "",
+                  "GOOGLE_IOS_REVERSED_CLIENT_ID": "",
+              }
+          )
+          Path("firebase_config.json").write_text(
+              json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8"
+          )
+          PY
+          export FIREBASE_CONFIG_JSON="$(cat firebase_config.json)"
+          export GOOGLE_SERVICES_JSON="$(cat docs/setup/examples/google-services.json.example)"
+          export GOOGLE_SERVICE_INFO_PLIST="$(cat docs/setup/examples/GoogleService-Info.plist.example)"
+          bash tool/configure_firebase_ci.sh
+          test -f firebase_config.json
+          test -f google-services.json
+          test -f GoogleService-Info.plist
+          bash tool/bootstrap_platforms.sh
+          python3 - <<'PY'
+          import json
+          import plistlib
+          from pathlib import Path
+
+          root_gs = Path("google-services.json").read_text(encoding="utf-8")
+          data = json.loads(root_gs)
+          package = data["client"][0]["client_info"]["android_client_info"]["package_name"]
+          assert package == "vn.lichviet.vietnamese_calendar_premium", package
+          assert (
+              Path("android/app/google-services.json").read_text(encoding="utf-8")
+              == root_gs
+          )
+
+          root_info = Path("GoogleService-Info.plist").read_text(encoding="utf-8")
+          assert (
+              Path("ios/Runner/GoogleService-Info.plist").read_text(encoding="utf-8")
+              == root_info
+          )
+
+          info = plistlib.loads(Path("ios/Runner/Info.plist").read_bytes())
+          client_id = "000000000000-replace_me.apps.googleusercontent.com"
+          reversed_id = "com.googleusercontent.apps.000000000000-replace_me"
+          assert info.get("GIDClientID") == client_id, info.get("GIDClientID")
+          schemes = [
+              scheme
+              for entry in info.get("CFBundleURLTypes", [])
+              for scheme in entry.get("CFBundleURLSchemes", [])
+          ]
+          assert reversed_id in schemes, schemes
+          assert "NSLocationWhenInUseUsageDescription" in info
+
+          gradle = Path("android/app/build.gradle.kts").read_text(encoding="utf-8")
+          assert 'namespace = "vn.lichviet.vietnamese_calendar_premium"' in gradle
+          assert 'applicationId = "vn.lichviet.vietnamese_calendar_premium"' in gradle
+          print("Configured bootstrap OK")
+          PY
+
+      - name: Derive reversed client ID
+        run: |
+          rm -f GoogleService-Info.plist ios/Runner/GoogleService-Info.plist
+          export FIREBASE_CONFIG_JSON="$(cat firebase_config.json)"
+          export GOOGLE_IOS_CLIENT_ID="123456789012-abcd.apps.googleusercontent.com"
+          bash tool/configure_firebase_ci.sh
+          bash tool/bootstrap_platforms.sh
+          python3 - <<'PY'
+          import plistlib
+          from pathlib import Path
+
+          info = plistlib.loads(Path("ios/Runner/Info.plist").read_bytes())
+          assert info.get("GIDClientID") == "123456789012-abcd.apps.googleusercontent.com"
+          schemes = [
+              scheme
+              for entry in info.get("CFBundleURLTypes", [])
+              for scheme in entry.get("CFBundleURLSchemes", [])
+          ]
+          assert "com.googleusercontent.apps.123456789012-abcd" in schemes, schemes
+          assert "NSLocationWhenInUseUsageDescription" in info
+          print("Derived reversed client ID OK")
+          PY
+
+      - name: Generate pubspec.lock
+        run: |
+          rm -f firebase_config.json google-services.json GoogleService-Info.plist
+          flutter pub get
+          test -f pubspec.lock
+
+      - name: Security policy check
+        run: python3 tool/security_check.py
+
+      - name: Commit pubspec.lock
+        run: |
+          if git ls-files --error-unmatch pubspec.lock >/dev/null 2>&1; then
+            echo "pubspec.lock đã được theo dõi"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pubspec.lock
+          git commit -m "Add pubspec.lock"
+          git push origin HEAD:main

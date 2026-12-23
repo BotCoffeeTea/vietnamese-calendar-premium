@@ -1,0 +1,40 @@
+{
+  "_comment": "Ví dụ google-services.json cho Android (chỉ là mẫu, sao chép thành google-services.json ở thư mục gốc repo và thay giá trị từ Firebase Console). Ứng dụng khởi tạo Firebase từ Dart bằng --dart-define-from-file nên tệp này không bắt buộc và repo không dùng Gradle plugin google-services; nếu dùng, package_name phải khớp vn.lichviet.vietnamese_calendar_premium.",
+  "project_info": {
+    "project_number": "000000000000",
+    "project_id": "replace-with-firebase-project-id",
+    "storage_bucket": "replace-with-firebase-project-id.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:000000000000:android:replace_me",
+        "android_client_info": {
+          "package_name": "vn.lichviet.vietnamese_calendar_premium"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "000000000000-replace_me.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "replace-me-client-api-key"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "000000000000-replace_me.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
