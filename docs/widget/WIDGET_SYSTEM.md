@@ -115,10 +115,20 @@ AppIntentConfiguration để tách cấu hình riêng cho từng instance cùng 
 
 ## Kiểm thử và bằng chứng
 
-- `test/widget_data_test.dart`: 4 test đơn vị dữ liệu widget, 2 test cấu hình/update
-  manager, 1 test deep link, 3 widget test Preview Studio/deep link.
+- `test/widget_data_test.dart`: 10 test (4 test đơn vị dữ liệu widget, 2 test cấu
+  hình/update manager, 1 test deep link, 3 widget test Preview Studio/deep link).
 - `widget-verification.yml`: kiểm tra cú pháp Python/Ruby, analyze, chạy test
   widget, build Android APK/AAB, build iOS không mã hóa ký kèm kiểm tra
   `Runner.app/PlugIns/LichVietWidgetExtension.appex` và upload artifact.
-- Việc Flutter build thành công chỉ xác nhận mã nguồn biên dịch; không thay thế
-  kiểm thử runtime widget native trên launcher/WidgetKit.
+- Widget Verification `#4` trên commit `0d00f43` đã pass (widget-tests 42s,
+  Android 7m27s, iOS 49m0s); artifact `widget-verification-android` 59 MB (sha256
+  `0a91b05099f78a5890c4e47632eae4792bc412d582a7883e8ef4d88fbb8788ec`) và
+  `widget-verification-ios` 17.4 MB (sha256
+  `f81322ca787a389367dce4dda49ad43dbdd02bc5bf600f6f3f850f3198d8ffaa`).
+- CI `#191` pass toàn bộ 246 test Flutter và 13 test backend; Security Audit
+  `#151` và Firebase Emulator `#159` pass.
+- Việc Flutter build thành công chỉ xác nhận mã nguồn biên dịch (và iOS đã chứa
+  `.appex`); không thay thế kiểm thử runtime widget native trên launcher/WidgetKit.
+  Các mục resize, khởi động lại thiết bị, nhiều instance và deep link thực tế vẫn
+  cần kiểm thử trên thiết bị/emulator; iOS chưa có cấu hình riêng cho từng
+  instance cùng họ kích thước.
