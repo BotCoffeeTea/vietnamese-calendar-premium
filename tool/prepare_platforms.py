@@ -9,7 +9,14 @@ from __future__ import annotations
 import json
 import os
 import re
+import subprocess
+import sys
 from pathlib import Path
+
+try:
+    from widget_platforms import patch_android_widgets, patch_ios_widgets
+except ImportError:  # pragma: no cover - khi import ngoài thư mục tool
+    from tool.widget_platforms import patch_android_widgets, patch_ios_widgets
 
 ROOT = Path(__file__).resolve().parent.parent
 ANDROID_PACKAGE_ID = "vn.lichviet.vietnamese_calendar_premium"
@@ -482,6 +489,13 @@ def main() -> None:
     patch_ios_deployment_target()
     patch_ios_app_delegate()
     patch_ios_google_sign_in()
+    patch_android_widgets()
+    patch_ios_widgets()
+    if sys.platform == "darwin" and (ROOT / "ios/Runner.xcodeproj").exists():
+        subprocess.run(
+            ["ruby", str(ROOT / "tool/add_ios_widget_target.rb")],
+            check=True,
+        )
     print("Đã vá cấu hình Android/iOS.")
 
 

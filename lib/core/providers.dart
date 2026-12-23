@@ -28,6 +28,9 @@ import '../features/settings/presentation/settings_controller.dart';
 import '../features/weather/data/weather_repository.dart';
 import '../features/weather/data/weather_service.dart';
 import '../features/weather/domain/weather_models.dart';
+import '../features/widget/data/widget_bridge.dart';
+import '../features/widget/data/widget_config_store.dart';
+import '../features/widget/data/widget_update_manager.dart';
 import 'database/app_database.dart';
 
 final appDatabaseProvider = Provider<AppDatabase>((ref) {
@@ -189,6 +192,21 @@ final weatherProvider = FutureProvider.autoDispose<WeatherData?>((ref) async {
         longitude: settings.weatherLongitude,
         locationName: settings.weatherLocationName,
       );
+});
+
+final widgetConfigStoreProvider = Provider<WidgetConfigStore>((ref) {
+  return WidgetConfigStore();
+});
+
+final widgetBridgeProvider = Provider<WidgetBridge>((ref) {
+  return const MethodChannelWidgetBridge();
+});
+
+final widgetUpdateManagerProvider = Provider<WidgetUpdateManager>((ref) {
+  return WidgetUpdateManager(
+    bridge: ref.watch(widgetBridgeProvider),
+    configStore: ref.watch(widgetConfigStoreProvider),
+  );
 });
 
 SolarDate _today() => SolarDate.fromDateTime(DateTime.now());

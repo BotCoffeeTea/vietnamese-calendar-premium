@@ -14,6 +14,7 @@ import 'backup_screen.dart';
 import 'settings_controller.dart';
 import '../../firebase_sync/presentation/firebase_sync_screen.dart';
 import '../../sync/presentation/sync_screen.dart';
+import '../../widget/presentation/widget_preview_studio_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -125,6 +126,33 @@ class SettingsScreen extends ConsumerWidget {
                           ),
                     ),
                   ],
+                ),
+              ),
+              const SizedBox(height: 22),
+              const SectionTitle(
+                title: 'Widget màn hình chính',
+                subtitle: 'Xem trước, tùy chỉnh và quản lý bốn kích thước widget',
+              ),
+              const SizedBox(height: 10),
+              SurfaceCard(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 4,
+                ),
+                child: ListTile(
+                  leading: const Icon(Icons.widgets_outlined),
+                  title: const Text('Widget & Preview Studio'),
+                  subtitle: const Text(
+                    '1×1, 2×2, 2×4, 4×4; giờ, lịch, sự kiện và lịch truyền thống',
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () {
+                    Navigator.of(context).push<void>(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const WidgetPreviewStudioScreen(),
+                      ),
+                    );
+                  },
                 ),
               ),
               const SizedBox(height: 22),
