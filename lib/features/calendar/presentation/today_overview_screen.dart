@@ -89,7 +89,11 @@ class _TodayOverviewScreenState extends ConsumerState<TodayOverviewScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Tổng quan hôm nay'),
+        title: const Text(
+          'Tổng quan hôm nay',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
           IconButton(
             tooltip: 'Làm mới',

@@ -35,7 +35,13 @@ class _GoodDaysScreenState extends ConsumerState<GoodDaysScreen> {
     final catalogAsync = ref.watch(lichPhapCatalogProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Tìm ngày tốt theo việc')),
+      appBar: AppBar(
+        title: const Text(
+          'Tìm ngày tốt theo việc',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
       body: SafeArea(
         child: catalogAsync.when(
           loading: () => const LoadingView(label: 'Đang tải kho lịch pháp…'),

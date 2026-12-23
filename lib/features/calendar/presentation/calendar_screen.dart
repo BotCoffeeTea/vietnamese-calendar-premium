@@ -44,7 +44,11 @@ class CalendarScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Lịch Việt Nam'),
+        title: const Text(
+          'Lịch Việt Nam',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
           IconButton(
             tooltip: 'Tổng quan hôm nay',

@@ -33,7 +33,13 @@ class _PrayerListScreenState extends ConsumerState<PrayerListScreen> {
     final recentAsync = ref.watch(prayerRecentProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Văn khấn')),
+      appBar: AppBar(
+        title: const Text(
+          'Văn khấn',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openEditor(),
         icon: const Icon(Icons.edit_note_rounded),

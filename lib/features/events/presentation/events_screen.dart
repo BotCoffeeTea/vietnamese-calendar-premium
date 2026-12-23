@@ -47,7 +47,11 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Sự kiện'),
+        title: const Text(
+          'Sự kiện',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
           IconButton(
             tooltip: 'Sự kiện trong năm',

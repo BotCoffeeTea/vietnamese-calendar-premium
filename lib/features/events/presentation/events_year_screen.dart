@@ -75,7 +75,13 @@ class _EventsYearScreenState extends ConsumerState<EventsYearScreen> {
     );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Sự kiện trong năm')),
+      appBar: AppBar(
+        title: const Text(
+          'Sự kiện trong năm',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
       body: SafeArea(
         child: eventsAsync.when(
           loading: () => const LoadingView(),

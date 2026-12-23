@@ -24,7 +24,13 @@ class SettingsScreen extends ConsumerWidget {
     final timezoneMode = ref.watch(reminderTimezoneProvider).valueOrNull ??
         ReminderTimezoneMode.vietnam;
     return Scaffold(
-      appBar: AppBar(title: const Text('Cài đặt')),
+      appBar: AppBar(
+        title: const Text(
+          'Cài đặt',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
       body: SafeArea(
         child: settingsAsync.when(
           loading: () => const LoadingView(label: 'Đang tải cài đặt…'),

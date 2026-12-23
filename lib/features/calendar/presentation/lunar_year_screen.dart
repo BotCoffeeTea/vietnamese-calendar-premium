@@ -70,7 +70,13 @@ class _LunarYearScreenState extends ConsumerState<LunarYearScreen> {
     final canChi = CanChi.forLunarYear(_lunarYear);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Lịch âm năm')),
+      appBar: AppBar(
+        title: const Text(
+          'Lịch âm năm',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 36),

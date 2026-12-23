@@ -72,7 +72,13 @@ class UtilitiesScreen extends StatelessWidget {
     ];
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Tiện ích')),
+      appBar: AppBar(
+        title: const Text(
+          'Tiện ích',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 36),
@@ -88,14 +94,17 @@ class UtilitiesScreen extends StatelessWidget {
               builder: (context, constraints) {
                 final textScale =
                     MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
-                final cellWidth = (constraints.maxWidth - 12) / 2;
-                final cellExtent = (cellWidth / 0.95) + (textScale - 1) * 130;
+                final singleColumn = textScale > 1.3;
+                final columns = singleColumn ? 1 : 2;
+                final cellExtent = singleColumn
+                    ? 280 + (textScale - 1) * 120
+                    : 141 + (textScale - 1) * 80;
                 return GridView.builder(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   itemCount: tools.length,
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
+                    crossAxisCount: columns,
                     mainAxisSpacing: 12,
                     crossAxisSpacing: 12,
                     mainAxisExtent: cellExtent,

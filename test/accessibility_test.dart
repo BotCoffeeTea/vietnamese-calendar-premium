@@ -347,6 +347,12 @@ void main() {
         ],
         size: const Size(320, 2600),
       );
+      await tester.scrollUntilVisible(
+        find.text('Sao chép'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pump();
       expect(find.text('Sao chép'), findsOneWidget);
       expect(find.byTooltip('Yêu thích'), findsOneWidget);
       _expectIconButtonsLabelled(tester);
