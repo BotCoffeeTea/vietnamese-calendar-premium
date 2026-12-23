@@ -4019,9 +4019,10 @@ void main() {
     () async {
       final remote = _FakeSyncRemote();
       final base = DateTime.now();
-      var timeA = base.add(const Duration(hours: 2));
+      final timeA = base.add(const Duration(hours: 2));
       var timeB = base;
       final a = await createDevice(remote, uid: _uid, clock: () => timeA);
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
       final b = await createDevice(remote, clock: () => timeB);
       b.gateway.account = const FirebaseSyncAccount(
         uid: _uid,
@@ -4029,6 +4030,7 @@ void main() {
         displayName: 'Thiết bị B',
       );
       await shareVaultIdentity(a, b);
+      expect((await b.engine.sync()).state, FirebaseSyncState.synced);
 
       await b.events.save(buildEvent(id: 'event-b', title: 'Của B'));
       expect((await b.engine.sync()).state, FirebaseSyncState.synced);
@@ -4071,9 +4073,10 @@ void main() {
     () async {
       final remote = _FakeSyncRemote();
       final base = DateTime.now();
-      var timeA = base.subtract(const Duration(hours: 2));
+      final timeA = base.subtract(const Duration(hours: 2));
       var timeB = base;
       final a = await createDevice(remote, uid: _uid, clock: () => timeA);
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
       final b = await createDevice(remote, clock: () => timeB);
       b.gateway.account = const FirebaseSyncAccount(
         uid: _uid,
@@ -4081,6 +4084,7 @@ void main() {
         displayName: 'Thiết bị B',
       );
       await shareVaultIdentity(a, b);
+      expect((await b.engine.sync()).state, FirebaseSyncState.synced);
 
       await b.events.save(buildEvent(id: 'event-b', title: 'Của B'));
       expect((await b.engine.sync()).state, FirebaseSyncState.synced);
@@ -4109,9 +4113,10 @@ void main() {
     () async {
       final remote = _FakeSyncRemote();
       final base = DateTime.now();
-      var timeA = base;
-      var timeB = base.subtract(const Duration(seconds: 10));
+      final timeA = base;
+      final timeB = base;
       final a = await createDevice(remote, uid: _uid, clock: () => timeA);
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
       final b = await createDevice(remote, clock: () => timeB);
       b.gateway.account = const FirebaseSyncAccount(
         uid: _uid,
@@ -4119,13 +4124,13 @@ void main() {
         displayName: 'Thiết bị B',
       );
       await shareVaultIdentity(a, b);
+      expect((await b.engine.sync()).state, FirebaseSyncState.synced);
 
       await b.events.save(buildEvent(id: 'event-b', title: 'Trước mốc'));
       expect((await b.engine.sync()).state, FirebaseSyncState.synced);
       expect((await a.engine.sync()).state, FirebaseSyncState.synced);
       final boundary = timeB.millisecondsSinceEpoch;
 
-      timeB = DateTime.fromMillisecondsSinceEpoch(boundary);
       await b.events.save(buildEvent(id: 'event-b', title: 'Đúng mốc'));
       expect((await b.engine.sync()).state, FirebaseSyncState.synced);
 
@@ -4147,6 +4152,7 @@ void main() {
     () async {
       final remote = _FakeSyncRemote();
       final a = await createDevice(remote, uid: _uid);
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
       final b = await createDevice(remote);
       b.gateway.account = const FirebaseSyncAccount(
         uid: _uid,
@@ -4154,6 +4160,7 @@ void main() {
         displayName: 'Thiết bị B',
       );
       await shareVaultIdentity(a, b);
+      expect((await b.engine.sync()).state, FirebaseSyncState.synced);
       await b.events.save(buildEvent(id: 'event-b', title: 'Của B'));
       expect((await b.engine.sync()).state, FirebaseSyncState.synced);
       expect((await a.engine.sync()).state, FirebaseSyncState.synced);
@@ -4202,9 +4209,10 @@ void main() {
     () async {
       final remote = _FakeSyncRemote();
       final base = DateTime.now();
-      var timeA = base.add(const Duration(hours: 2));
+      final timeA = base.add(const Duration(hours: 2));
       var timeB = base;
       final a = await createDevice(remote, uid: _uid, clock: () => timeA);
+      expect((await a.engine.sync()).state, FirebaseSyncState.synced);
       final b = await createDevice(remote, clock: () => timeB);
       b.gateway.account = const FirebaseSyncAccount(
         uid: _uid,
@@ -4212,6 +4220,7 @@ void main() {
         displayName: 'Thiết bị B',
       );
       await shareVaultIdentity(a, b);
+      expect((await b.engine.sync()).state, FirebaseSyncState.synced);
 
       final eventB = buildEvent(id: 'event-b', title: 'Của B');
       await b.events.save(eventB);
