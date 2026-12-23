@@ -331,6 +331,55 @@ void main() {
       );
     });
 
+    test('DIAG pre1968', () {
+      final leapMismatch = <String>[];
+      final monthDiffs = <String>[];
+      for (var year = 1800; year <= 1967; year++) {
+        final expectedMonths = _decodeYear(year);
+        final expectedLeap = expectedMonths
+            .where((month) => month.isLeap)
+            .map((month) => month.month)
+            .toSet();
+        final actualLeap = VietnamCalendarEngine.monthsInLunarYear(year)
+            .where((month) => month.isLeap)
+            .map((month) => month.month)
+            .toSet();
+        if (actualLeap.length != expectedLeap.length ||
+            !actualLeap.containsAll(expectedLeap)) {
+          leapMismatch.add('$year: engine $actualLeap, bảng $expectedLeap');
+        }
+        for (final expected in expectedMonths) {
+          final lunar = LunarDate(
+            day: 1,
+            month: expected.month,
+            year: year,
+            isLeap: expected.isLeap,
+          );
+          final expectedSolar = _solarFromJdn(expected.jd);
+          try {
+            final actualStart = VietnamCalendarEngine.lunarToSolar(lunar);
+            if (actualStart != expectedSolar) {
+              monthDiffs.add(
+                '$year-${expected.month}${expected.isLeap ? 'n' : ''}',
+              );
+            }
+          } on ArgumentError {
+            monthDiffs.add('$year-${expected.month}${expected.isLeap ? 'n' : ''}L');
+          }
+        }
+      }
+      expect(
+        leapMismatch,
+        isEmpty,
+        reason: 'PRE LEAP ${leapMismatch.length}: ${leapMismatch.join(';')}',
+      );
+      expect(
+        monthDiffs,
+        isEmpty,
+        reason: 'PRE MONTHS ${monthDiffs.length}: ${monthDiffs.join(';')}',
+      );
+    });
+
     test('mọi ngày 1800–2199: âm lịch từng ngày khớp bảng công bố', () {
       final problems = <String>[];
       LunarDate? previous;
