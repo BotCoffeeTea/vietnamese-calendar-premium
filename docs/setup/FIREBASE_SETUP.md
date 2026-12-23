@@ -160,6 +160,33 @@ Thêm trong GitHub → repository → Settings → Secrets and variables → Act
 | `FIREBASE_CONFIG_JSON` | Toàn bộ nội dung `firebase_config.json` (JSON client công khai) | Có nếu muốn build có đồng bộ Firebase thật |
 | `GOOGLE_SERVICES_JSON` | Toàn bộ nội dung `google-services.json` (tùy chọn) | Không |
 | `GOOGLE_SERVICE_INFO_PLIST` | Toàn bộ nội dung `GoogleService-Info.plist` (tùy chọn) | Không |
+| `ANDROID_DEBUG_KEYSTORE_BASE64` | Nội dung Base64 của keystore JKS debug cố định (alias `androiddebugkey`, mật khẩu store/key `android`) | Khuyến nghị để SHA không đổi giữa các runner |
+
+### Cố định Android Debug keystore cho GitHub Actions
+
+Workflow `.github/workflows/android-debug-fingerprints.yml` đọc repository secret
+`ANDROID_DEBUG_KEYSTORE_BASE64`, giải mã thành
+`$HOME/.android/debug.keystore`, kiểm tra alias `androiddebugkey`, rồi dùng
+chính tệp đó để build APK và in SHA-1/SHA-256. Không lưu keystore trong Git,
+artifact hay cache.
+
+Để tạo secret một lần trên máy tin cậy (nếu chưa được cung cấp keystore đã tạo):
+
+```bash
+keytool -genkeypair -v -storetype JKS -keystore debug.keystore \
+  -storepass android -keypass android -alias androiddebugkey \
+  -keyalg RSA -keysize 2048 -validity 10000 \
+  -dname "CN=Android Debug,O=Android,C=US"
+base64 < debug.keystore | tr -d '\n'
+```
+
+Sao chép chuỗi Base64 làm giá trị của repository secret
+`ANDROID_DEBUG_KEYSTORE_BASE64`. Không dán chuỗi này vào issue, chat công khai,
+file trong repo hoặc log. Nếu secret chưa được cấu hình, workflow vẫn build
+được nhưng cảnh báo rõ rằng fingerprint của runner đó là tạm thời; không dùng
+SHA tạm thời để cấu hình Google Sign-In. Khi secret đã có, lần chạy kế tiếp sẽ
+hiện `Persistent keystore configured: true`; dùng SHA in ra ở lần đó để cập
+nhật Firebase Console (thay fingerprint tạm thời trước đây).
 
 Các workflow `android-build.yml`, `ios-build.yml`, `release.yml` chạy
 `tool/configure_firebase_ci.sh` trước khi bootstrap:
