@@ -299,7 +299,14 @@ void main() {
     await tester.ensureVisible(find.text('Xuất lịch .ics'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Xuất lịch .ics'));
-    await tester.pumpAndSettle();
+    for (var attempt = 0;
+        attempt < 20 && find.text('Lịch .ics đã xuất').evaluate().isEmpty;
+        attempt++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+    }
     expect(find.text('Lịch .ics đã xuất'), findsOneWidget);
     await tester.tap(find.text('Đóng'));
     await tester.pumpAndSettle();
