@@ -31,6 +31,7 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Sổ tay')),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'notes_add_fab',
         onPressed: () => _openEditor(),
         icon: const Icon(Icons.add_rounded),
         label: const Text('Ghi chú'),

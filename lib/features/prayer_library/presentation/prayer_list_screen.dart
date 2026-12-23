@@ -41,6 +41,7 @@ class _PrayerListScreenState extends ConsumerState<PrayerListScreen> {
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'prayer_add_fab',
         onPressed: () => _openEditor(),
         icon: const Icon(Icons.edit_note_rounded),
         label: const Text('Viết bài riêng'),

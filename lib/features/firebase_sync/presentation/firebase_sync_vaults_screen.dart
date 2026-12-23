@@ -284,6 +284,7 @@ class _FirebaseSyncVaultsScreenState
             : null,
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'vaults_add_fab',
         onPressed: _loading || _busy ? null : _createVault,
         icon: const Icon(Icons.add_rounded),
         label: const Text('Tạo vault'),

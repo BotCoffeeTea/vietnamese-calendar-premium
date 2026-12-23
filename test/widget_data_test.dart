@@ -420,6 +420,8 @@ void main() {
     testWidgets('dữ liệu mẫu được ghi rõ trong Preview Studio', (tester) async {
       final bridge = _FakeWidgetBridge();
       await pumpStudio(tester, bridge: bridge, events: const <AppEvent>[]);
+      await tester.tap(find.text('2×2'));
+      await tester.pump();
       final sampleSwitch = find.widgetWithText(
         SwitchListTile,
         'Dùng dữ liệu mẫu',
@@ -432,6 +434,8 @@ void main() {
       await tester.tap(sampleSwitch);
       await tester.pump();
       expect(find.text('Dữ liệu mẫu'), findsWidgets);
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 600));
+      await tester.pump();
       expect(find.textContaining('Sinh nhật Minh'), findsWidgets);
       expect(tester.takeException(), isNull);
     });

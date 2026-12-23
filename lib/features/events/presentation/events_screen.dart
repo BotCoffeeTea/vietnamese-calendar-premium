@@ -67,6 +67,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'events_add_fab',
         onPressed: _openEditor,
         icon: const Icon(Icons.add_rounded),
         label: const Text('Thêm'),
