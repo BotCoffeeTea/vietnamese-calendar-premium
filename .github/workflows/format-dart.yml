@@ -33,7 +33,8 @@ jobs:
           set +e
           flutter test test/calendar_independent_verification_test.dart --plain-name 'bảng Tết/tháng nhuận công bố' --reporter expanded > /tmp/cal.log 2>&1
           status=$?
-          grep -E '^  (năm|Tết)' /tmp/cal.log | head -70
+          grep -E '^  (năm|Tết)' /tmp/cal.log | tr '\n' ';'
+          echo
           exit $status
 
       - name: Format
