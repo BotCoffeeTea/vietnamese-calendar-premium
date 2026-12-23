@@ -199,6 +199,11 @@
   tới; hiển thị số lượng khớp bộ lọc trong phạm vi đang xem, nút xóa lọc và
   giữ nguyên lựa chọn khi chuyển tháng; lựa chọn lọc chỉ lưu trên thiết bị
   (khóa SharedPreferences riêng), không nằm trong bản ghi cài đặt đồng bộ E2EE.
+- Nhãn trợ năng và cỡ chữ lớn: thẻ chạm và nút chỉ có biểu tượng có nhãn
+  semantics/tooltip tiếng Việt, thẻ chạm có vùng chạm tối thiểu 48dp, tiêu đề
+  AppBar/bảng chọn/lưới Tiện ích/ô lịch/tháng/năm tự co giãn hoặc cuộn ngang để
+  không tràn hay chồng chữ ở cỡ chữ 2.0 trên màn hình 320dp; có 12 test widget
+  trợ năng mới (kể cả độ tương phản sáng/tối).
 - Cấu hình Firebase thật & CI secrets: mẫu `firebase_config.example.json` (gồm
   `GOOGLE_IOS_REVERSED_CLIENT_ID`, ghi chú gói Spark/không billing), mẫu
   `docs/setup/examples/google-services.json.example` và
@@ -347,6 +352,10 @@
   xác nhận thiết bị mới và tự khôi phục cài đặt từ xa không phát tín hiệu; mới
   kiểm thử đơn vị + widget test với Sync Engine/Firestore giả, chưa kiểm thử app
   lifecycle/mạng/token thật trên thiết bị.
+- Nhãn trợ năng/cỡ chữ lớn mới được kiểm thử bằng widget test tự động với
+  `TextScaler.linear(2.0)` trên màn hình 320dp; chưa kiểm thử thủ công trên
+  thiết bị thật hay trình đọc màn hình thật (TalkBack/VoiceOver). Không đổi
+  chức năng/hành vi và không thêm phụ thuộc.
 - Chữ ký Ed25519 được lưu nhưng Worker hiện xác thực bằng bearer token.
 - iOS build trong CI là bản không mã hóa ký (chưa có certificate/provisioning).
 - Integration test cần thiết bị/emulator; CI chạy unit/widget tests trên Linux.

@@ -7,17 +7,21 @@ nhắc lịch, văn khấn, thời tiết miễn phí và đồng bộ mã hóa 
 > Trạng thái triển khai, kết quả kiểm thử và các phần còn dang dở được ghi
 > trung thực trong [docs/release/STATUS.md](docs/release/STATUS.md).
 >
-> Đã xác minh trên GitHub Actions tại commit `d183d83`: CI `#148` xanh (203
-> test Flutter, gồm 1 test mới kiểm chứng nguồn/phương pháp/trạng thái lịch
-> pháp, và 13 test backend, Format check bắt buộc), Security Audit `#108` xanh
-> (secret, phụ thuộc, giấy phép, `npm audit`), Firebase Emulator `#116` xanh
+> Đã xác minh trên GitHub Actions tại commit `f86e3a5`: CI `#159` xanh (215
+> test Flutter, gồm 12 test trợ năng mới kiểm tra nhãn/semantics cho nút biểu
+> tượng và thẻ chạm, vùng chạm tối thiểu 48dp, chữ 2.0 trên màn hình 320dp
+> không tràn/chồng chữ và độ tương phản sáng/tối, và 13 test backend, Format
+> check bắt buộc), Security Audit `#119` xanh
+> (secret, phụ thuộc, giấy phép, `npm audit`), Firebase Emulator `#127` xanh
 > (smoke test Auth + Firestore và 29 test Security Rules, gồm bài văn khấn riêng
-> `recordType = prayer`). Cấu hình Firebase thật, `GIDClientID`/URL scheme iOS,
-> package/bundle ID, chép `google-services.json`/`GoogleService-Info.plist`,
-> đường chưa/có cấu hình và sinh `pubspec.lock` đã được kiểm tra trên CI bằng
-> workflow tạm `#1` trên `aa4c728` (đã xóa sau khi xác minh; `pubspec.lock`
-> commit ở `21daf39`). Android APK/AAB và iOS build không mã hóa ký là các bản
-> trước khi thêm Firebase/App Check, chưa build lại với cấu hình Firebase thật.
+> `recordType = prayer`). Accessibility Report `#8` xác nhận 12 test trợ năng
+> pass (workflow tạm đã xóa sau khi xác minh). Cấu hình Firebase thật,
+> `GIDClientID`/URL scheme iOS, package/bundle ID, chép
+> `google-services.json`/`GoogleService-Info.plist`, đường chưa/có cấu hình và
+> sinh `pubspec.lock` đã được kiểm tra trên CI bằng workflow tạm `#1` trên
+> `aa4c728` (đã xóa sau khi xác minh; `pubspec.lock` commit ở `21daf39`).
+> Android APK/AAB và iOS build không mã hóa ký là các bản trước khi thêm
+> Firebase/App Check, chưa build lại với cấu hình Firebase thật.
 > Xem [Trạng thái](docs/release/STATUS.md) để biết phần nào còn
 > PARTIAL/BLOCKED.
 
