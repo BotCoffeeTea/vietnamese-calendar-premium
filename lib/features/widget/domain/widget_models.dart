@@ -58,6 +58,25 @@ enum WidgetThemeMode {
   }
 }
 
+/// Cỡ chữ hiển thị trên widget.
+enum WidgetTextSize {
+  small('Nhỏ', 0.85),
+  medium('Vừa', 1.0),
+  large('Lớn', 1.15);
+
+  const WidgetTextSize(this.label, this.scale);
+
+  final String label;
+  final double scale;
+
+  static WidgetTextSize fromName(String? name) {
+    for (final size in values) {
+      if (size.name == name) return size;
+    }
+    return WidgetTextSize.medium;
+  }
+}
+
 /// Cấu hình riêng cho một hồ sơ/widget.
 class WidgetConfig {
   const WidgetConfig({
@@ -65,6 +84,7 @@ class WidgetConfig {
     required this.size,
     this.colorTheme = WidgetColorTheme.jade,
     this.themeMode = WidgetThemeMode.system,
+    this.textSize = WidgetTextSize.medium,
     this.showClock = true,
     this.showSolarDate = true,
     this.showLunarDate = true,
@@ -87,6 +107,7 @@ class WidgetConfig {
   final WidgetSize size;
   final WidgetColorTheme colorTheme;
   final WidgetThemeMode themeMode;
+  final WidgetTextSize textSize;
   final bool showClock;
   final bool showSolarDate;
   final bool showLunarDate;
@@ -177,6 +198,7 @@ class WidgetConfig {
     WidgetSize? size,
     WidgetColorTheme? colorTheme,
     WidgetThemeMode? themeMode,
+    WidgetTextSize? textSize,
     bool? showClock,
     bool? showSolarDate,
     bool? showLunarDate,
@@ -196,6 +218,7 @@ class WidgetConfig {
       size: size ?? this.size,
       colorTheme: colorTheme ?? this.colorTheme,
       themeMode: themeMode ?? this.themeMode,
+      textSize: textSize ?? this.textSize,
       showClock: showClock ?? this.showClock,
       showSolarDate: showSolarDate ?? this.showSolarDate,
       showLunarDate: showLunarDate ?? this.showLunarDate,
@@ -220,6 +243,7 @@ class WidgetConfig {
       'size': size.id,
       'colorTheme': colorTheme.name,
       'themeMode': themeMode.name,
+      'textSize': textSize.name,
       'showClock': showClock,
       'showSolarDate': showSolarDate,
       'showLunarDate': showLunarDate,
@@ -244,6 +268,7 @@ class WidgetConfig {
       size: size,
       colorTheme: WidgetColorTheme.fromName(json['colorTheme'] as String?),
       themeMode: WidgetThemeMode.fromName(json['themeMode'] as String?),
+      textSize: WidgetTextSize.fromName(json['textSize'] as String?),
       showClock: (json['showClock'] as bool?) ?? defaults.showClock,
       showSolarDate: (json['showSolarDate'] as bool?) ?? defaults.showSolarDate,
       showLunarDate: (json['showLunarDate'] as bool?) ?? defaults.showLunarDate,

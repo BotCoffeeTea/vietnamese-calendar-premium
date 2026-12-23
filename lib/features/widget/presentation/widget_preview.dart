@@ -42,7 +42,12 @@ class WidgetPreview extends StatelessWidget {
                 child: SizedBox(
                   width: logicalSize.width,
                   height: logicalSize.height,
-                  child: _buildContent(context, palette),
+                  child: MediaQuery(
+                    data: MediaQuery.of(context).copyWith(
+                      textScaler: TextScaler.linear(config.textSize.scale),
+                    ),
+                    child: _buildContent(context, palette),
+                  ),
                 ),
               );
             },

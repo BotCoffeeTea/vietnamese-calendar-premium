@@ -261,6 +261,37 @@ void main() {
       expect(reloadedLarge.colorTheme, WidgetColorTheme.jade);
     });
 
+    test('lưu cỡ chữ riêng cho từng hồ sơ, mặc định là Vừa', () async {
+      final store = WidgetConfigStore();
+      final initial = await store.loadAll();
+      expect(
+        initial.values.every(
+          (config) => config.textSize == WidgetTextSize.medium,
+        ),
+        isTrue,
+      );
+      final smallId = WidgetConfig.profileIdForSize(WidgetSize.small);
+      final mediumId = WidgetConfig.profileIdForSize(WidgetSize.medium);
+      final largeId = WidgetConfig.profileIdForSize(WidgetSize.large);
+      await store.saveProfile(
+        initial[smallId]!.copyWith(textSize: WidgetTextSize.large),
+      );
+      await store.saveProfile(
+        initial[largeId]!.copyWith(textSize: WidgetTextSize.small),
+      );
+
+      final reloaded = await store.loadAll();
+      expect(reloaded[smallId]!.textSize, WidgetTextSize.large);
+      expect(reloaded[mediumId]!.textSize, WidgetTextSize.medium);
+      expect(reloaded[largeId]!.textSize, WidgetTextSize.small);
+      final roundTrip = WidgetConfig.fromJson(reloaded[smallId]!.toJson());
+      expect(roundTrip.textSize, WidgetTextSize.large);
+      expect(
+        WidgetConfig.fromJson(<String, Object?>{'size': '2x2'}).textSize,
+        WidgetTextSize.medium,
+      );
+    });
+
     test('update manager ghi payload, hồ sơ và yêu cầu native làm mới',
         () async {
       final store = WidgetConfigStore();
@@ -495,6 +526,41 @@ void main() {
       await tester.pump();
       expect(find.textContaining('Thần ngày:'), findsNothing);
       expect(find.textContaining('Trực:'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('chọn cỡ chữ Lớn cho 4×4 không tràn và áp dụng tỉ lệ', (
+      tester,
+    ) async {
+      final bridge = _FakeWidgetBridge();
+      await pumpStudio(tester, bridge: bridge, events: const <AppEvent>[]);
+      await tester.tap(find.text('4×4'));
+      await tester.pump();
+
+      final largeSegment = find.text('Lớn');
+      await tester.scrollUntilVisible(
+        largeSegment,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(largeSegment);
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 2000));
+      await tester.pump();
+      expect(find.textContaining('Cỡ chữ Lớn'), findsOneWidget);
+      final preview = find.byType(WidgetPreview);
+      expect(preview, findsOneWidget);
+      final mediaQuery = find.descendant(
+        of: preview,
+        matching: find.byType(MediaQuery),
+      );
+      expect(mediaQuery, findsOneWidget);
+      expect(
+        tester.widget<MediaQuery>(mediaQuery).data.textScaler.scale(10),
+        closeTo(11.5, 0.001),
+      );
       expect(tester.takeException(), isNull);
     });
 

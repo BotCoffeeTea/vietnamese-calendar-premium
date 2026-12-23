@@ -290,7 +290,8 @@ class _WidgetPreviewStudioScreenState
                         const SizedBox(height: 8),
                         Text(
                           'Widget ${config.size.label} • ${config.colorTheme.label} • '
-                          '${config.themeMode.label}',
+                          '${config.themeMode.label} • Cỡ chữ '
+                          '${config.textSize.label}',
                           textAlign: TextAlign.center,
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: scheme.onSurfaceVariant,
@@ -358,6 +359,32 @@ class _WidgetPreviewStudioScreenState
                             onSelectionChanged: (values) {
                               _updateConfig(
                                 config.copyWith(themeMode: values.first),
+                              );
+                            },
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Cỡ chữ',
+                          style: theme.textTheme.titleSmall,
+                        ),
+                        const SizedBox(height: 8),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: SegmentedButton<WidgetTextSize>(
+                            showSelectedIcon: false,
+                            segments: WidgetTextSize.values
+                                .map(
+                                  (textSize) => ButtonSegment<WidgetTextSize>(
+                                    value: textSize,
+                                    label: Text(textSize.label),
+                                  ),
+                                )
+                                .toList(growable: false),
+                            selected: <WidgetTextSize>{config.textSize},
+                            onSelectionChanged: (values) {
+                              _updateConfig(
+                                config.copyWith(textSize: values.first),
                               );
                             },
                           ),

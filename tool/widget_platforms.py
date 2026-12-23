@@ -71,6 +71,7 @@ def _android_month_grid() -> str:
     for day in weekdays:
         headers.append(
             f"""                    <TextView
+                        android:id="@+id/widget_weekday_{weekdays.index(day)}"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
@@ -668,6 +669,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import {ANDROID_PACKAGE}.MainActivity
@@ -770,6 +772,7 @@ object WidgetRenderer {{
         val showCanChi = config.optBoolean("showCanChi", false)
         val showSolarTerm = config.optBoolean("showSolarTerm", false)
         val showPhongThuy = config.optBoolean("showPhongThuy", false)
+        val scale = textScale(config)
 
         clickActivity(
             context,
@@ -778,31 +781,31 @@ object WidgetRenderer {{
             "lichviet://widget/day/$todayIso",
             widgetId * 100 + 62,
         )
-
         when (size) {{
             "1x1" -> renderSmall(
                 context, views, palette, clock, weekday, solar, lunar,
                 showClock, showSolar, showLunar, showWeekday, showDots,
-                eventTotal,
+                eventTotal, scale,
             )
             "2x2" -> renderMedium(
                 context, views, palette, clock, weekday, solar, lunar,
                 payload, showClock, showSolar, showLunar, showWeekday,
                 showEvents, showDots, showCanChi, eventText, remaining,
-                eventTotal, hideTitles, widgetId, todayIso,
+                eventTotal, hideTitles, widgetId, todayIso, scale,
             )
             "2x4" -> renderWide(
                 context, views, palette, clock, weekday, solar, lunar,
                 payload, config, showClock, showSolar, showLunar,
                 showWeekday, showMonth, showEvents, showDots, hideTitles,
                 eventText, remaining, eventTotal, widgetId, todayIso,
+                scale,
             )
             else -> renderLarge(
                 context, views, palette, clock, weekday, solar, lunar,
                 payload, config, showClock, showSolar, showLunar,
                 showWeekday, showMonth, showEvents, showDots, showCanChi,
                 showSolarTerm, showPhongThuy, hideTitles, eventText,
-                remaining, eventTotal, widgetId, todayIso,
+                remaining, eventTotal, widgetId, todayIso, scale,
             )
         }}
         manager.updateAppWidget(widgetId, views)
@@ -842,7 +845,12 @@ object WidgetRenderer {{
         showWeekday: Boolean,
         showDots: Boolean,
         eventTotal: Int,
+        textScale: Float,
     ) {{
+        applyTextSize(views, viewId(context, "widget_clock"), 24f, textScale)
+        applyTextSize(views, viewId(context, "widget_weekday"), 10f, textScale)
+        applyTextSize(views, viewId(context, "widget_solar"), 14f, textScale)
+        applyTextSize(views, viewId(context, "widget_lunar"), 9f, textScale)
         views.setTextViewText(viewId(context, "widget_clock"), if (showClock) clock else "")
         views.setTextViewText(viewId(context, "widget_weekday"), if (showWeekday) weekday else "")
         views.setTextViewText(viewId(context, "widget_solar"), if (showSolar) shortSolar(solar) else "")
@@ -880,7 +888,15 @@ object WidgetRenderer {{
         hideTitles: Boolean,
         widgetId: Int,
         todayIso: String,
+        textScale: Float,
     ) {{
+        applyTextSize(views, viewId(context, "widget_clock"), 25f, textScale)
+        applyTextSize(views, viewId(context, "widget_weekday"), 10f, textScale)
+        applyTextSize(views, viewId(context, "widget_solar"), 11f, textScale)
+        applyTextSize(views, viewId(context, "widget_lunar"), 9f, textScale)
+        applyTextSize(views, viewId(context, "widget_canchi"), 8f, textScale)
+        applyTextSize(views, viewId(context, "widget_event_title"), 9f, textScale)
+        applyTextSize(views, viewId(context, "widget_event_count"), 8f, textScale)
         views.setTextViewText(viewId(context, "widget_clock"), if (showClock) clock else "")
         views.setTextViewText(viewId(context, "widget_weekday"), if (showWeekday) weekday else "")
         views.setTextViewText(
@@ -948,7 +964,16 @@ object WidgetRenderer {{
         eventTotal: Int,
         widgetId: Int,
         todayIso: String,
+        textScale: Float,
     ) {{
+        applyTextSize(views, viewId(context, "widget_clock"), 18f, textScale)
+        applyTextSize(views, viewId(context, "widget_date_line"), 8f, textScale)
+        applyTextSize(views, viewId(context, "widget_prev_month"), 16f, textScale)
+        applyTextSize(views, viewId(context, "widget_next_month"), 16f, textScale)
+        applyTextSize(views, viewId(context, "widget_lunar"), 8f, textScale)
+        applyTextSize(views, viewId(context, "widget_event_title"), 8f, textScale)
+        applyTextSize(views, viewId(context, "widget_event_count"), 7f, textScale)
+        applyTextSize(views, viewId(context, "widget_event_hint"), 7f, textScale)
         views.setTextViewText(viewId(context, "widget_clock"), if (showClock) clock else "")
         views.setTextViewText(
             viewId(context, "widget_date_line"),
@@ -986,7 +1011,7 @@ object WidgetRenderer {{
         views.setTextColor(count, palette.muted)
         renderMonth(
             context, views, palette, payload, config, showMonth, showDots,
-            widgetId, todayIso,
+            widgetId, todayIso, textScale,
         )
     }}
 
@@ -1016,7 +1041,25 @@ object WidgetRenderer {{
         eventTotal: Int,
         widgetId: Int,
         todayIso: String,
+        textScale: Float,
     ) {{
+        applyTextSize(views, viewId(context, "widget_clock"), 20f, textScale)
+        applyTextSize(views, viewId(context, "widget_solar"), 9f, textScale)
+        applyTextSize(views, viewId(context, "widget_weekday"), 8f, textScale)
+        applyTextSize(views, viewId(context, "widget_prev_month"), 16f, textScale)
+        applyTextSize(views, viewId(context, "widget_next_month"), 16f, textScale)
+        applyTextSize(views, viewId(context, "widget_lunar"), 8f, textScale)
+        applyTextSize(views, viewId(context, "widget_event_title"), 7.5f, textScale)
+        applyTextSize(views, viewId(context, "widget_event_title_2"), 7f, textScale)
+        applyTextSize(views, viewId(context, "widget_event_count"), 7f, textScale)
+        applyTextSize(views, viewId(context, "widget_holiday_line"), 7f, textScale)
+        applyTextSize(views, viewId(context, "widget_canchi"), 7f, textScale)
+        applyTextSize(views, viewId(context, "widget_solar_term"), 7f, textScale)
+        applyTextSize(views, viewId(context, "widget_truc"), 7f, textScale)
+        applyTextSize(views, viewId(context, "widget_than_ngay"), 7f, textScale)
+        applyTextSize(views, viewId(context, "widget_stars"), 7f, textScale)
+        applyTextSize(views, viewId(context, "widget_hours"), 7f, textScale)
+        applyTextSize(views, viewId(context, "widget_directions"), 7f, textScale)
         views.setTextViewText(viewId(context, "widget_clock"), if (showClock) clock else "")
         views.setTextViewText(viewId(context, "widget_solar"), if (showSolar) solar else "")
         views.setTextViewText(viewId(context, "widget_weekday"), if (showWeekday) weekday else "")
@@ -1117,7 +1160,7 @@ object WidgetRenderer {{
         views.setTextColor(viewId(context, "widget_directions"), palette.muted)
         renderMonth(
             context, views, palette, payload, config, showMonth, showDots,
-            widgetId, todayIso,
+            widgetId, todayIso, textScale,
         )
     }}
 
@@ -1131,6 +1174,7 @@ object WidgetRenderer {{
         showDots: Boolean,
         widgetId: Int,
         todayIso: String,
+        textScale: Float,
     ) {{
         val months = payload.optJSONArray("months")
         val offset = WidgetStorage.monthOffset(context, widgetId)
@@ -1152,6 +1196,14 @@ object WidgetRenderer {{
                 views.setViewVisibility(dot, View.GONE)
             }}
             return
+        }}
+        applyTextSize(views, viewId(context, "widget_month_label"), 8f, textScale)
+        for (index in 0 until 7) {{
+            applyTextSize(views, viewId(context, "widget_weekday_$index"), 6f, textScale)
+        }}
+        for (index in 0 until 42) {{
+            applyTextSize(views, dynamicId(context, "day_text_$index"), 8f, textScale)
+            applyTextSize(views, dynamicId(context, "lunar_text_$index"), 6f, textScale)
         }}
         val monthLabel = viewId(context, "widget_month_label")
         views.setTextViewText(monthLabel, month.optString("label", ""))
@@ -1391,6 +1443,23 @@ object WidgetRenderer {{
 
     private fun dynamicId(context: Context, name: String): Int =
         context.resources.getIdentifier(name, "id", context.packageName)
+
+    private fun textScale(config: JSONObject): Float = when (config.optString("textSize", "medium")) {{
+        "small" -> 0.85f
+        "large" -> 1.15f
+        else -> 1.0f
+    }}
+
+    private fun applyTextSize(
+        views: RemoteViews,
+        id: Int,
+        baseSp: Float,
+        scale: Float,
+    ) {{
+        if (id != 0) {{
+            views.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, baseSp * scale)
+        }}
+    }}
 
     private fun clickActivity(
         context: Context,
@@ -1826,6 +1895,14 @@ private func cfgString(_ config: [String: Any], _ key: String, _ fallback: Strin
     return (config[key] as? String) ?? fallback
 }
 
+private func textScale(_ config: [String: Any]) -> CGFloat {
+    switch cfgString(config, "textSize", "medium") {
+    case "small": return 0.85
+    case "large": return 1.15
+    default: return 1.0
+    }
+}
+
 private func intValue(_ dict: [String: Any], _ key: String, _ fallback: Int) -> Int {
     if let value = dict[key] as? Int { return value }
     if let number = dict[key] as? NSNumber { return number.intValue }
@@ -1992,11 +2069,12 @@ private struct MonthGridView: View {
         let monthNumber = intValue(month, "month", 1)
         let showLunar = cfgBool(config, "showLunarDate", true)
         let showDots = cfgBool(config, "showEventDots", true)
-        let fontDay: CGFloat = compact ? 8 : 9
-        let fontLunar: CGFloat = compact ? 6 : 7
+        let scale = textScale(config)
+        let fontDay: CGFloat = (compact ? 8 : 9) * scale
+        let fontLunar: CGFloat = (compact ? 6 : 7) * scale
         return VStack(alignment: .leading, spacing: 1) {
             Text(label)
-                .font(.system(size: compact ? 8 : 9, weight: .bold))
+                .font(.system(size: (compact ? 8 : 9) * scale, weight: .bold))
                 .foregroundColor(palette.text)
                 .lineLimit(1)
             LazyVGrid(
@@ -2005,7 +2083,7 @@ private struct MonthGridView: View {
             ) {
                 ForEach(0..<7, id: \.self) { index in
                     Text(weekdays[index])
-                        .font(.system(size: compact ? 6 : 7, weight: .semibold))
+                        .font(.system(size: (compact ? 6 : 7) * scale, weight: .semibold))
                         .foregroundColor(palette.muted)
                         .lineLimit(1)
                 }
@@ -2068,38 +2146,39 @@ private struct SmallWidgetView: View {
         let showDots = cfgBool(config, "showEventDots", true)
         let total = intValue(payload, "eventTotalCount", 0)
         let dateIso = (payload["date"] as? String) ?? todayIso(entry.date)
+        let scale = textScale(config)
         VStack(alignment: .leading, spacing: 2) {
             if payload.isEmpty {
                 Text("Lịch Việt Nam")
-                    .font(.system(size: 13, weight: .bold))
+                    .font(.system(size: 13 * scale, weight: .bold))
                     .foregroundColor(palette.accent)
                 Text("Mở ứng dụng để cập nhật lịch")
-                    .font(.system(size: 9))
+                    .font(.system(size: 9 * scale))
                     .foregroundColor(palette.muted)
                     .lineLimit(2)
             } else {
                 if showClock {
                     Text(formatClock(entry.date, cfgBool(config, "use24Hour", true)))
-                        .font(.system(size: 25, weight: .heavy))
+                        .font(.system(size: 25 * scale, weight: .heavy))
                         .foregroundColor(palette.accent)
                         .lineLimit(1)
                 }
                 if showWeekday {
                     Text((payload["weekdayLabel"] as? String) ?? "")
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.system(size: 9 * scale, weight: .semibold))
                         .foregroundColor(palette.text)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 0)
                 if showSolar {
                     Text("\(intValue(payload, "solarDay", 0))/\(intValue(payload, "solarMonth", 0))")
-                        .font(.system(size: 13, weight: .bold))
+                        .font(.system(size: 13 * scale, weight: .bold))
                         .foregroundColor(palette.text)
                         .lineLimit(1)
                 }
                 if showLunar {
                     Text("ÂL \((payload["lunarShortLabel"] as? String) ?? "")")
-                        .font(.system(size: 8))
+                        .font(.system(size: 8 * scale))
                         .foregroundColor(palette.muted)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
@@ -2111,7 +2190,7 @@ private struct SmallWidgetView: View {
                 }
                 if boolValue(payload, "isSample") {
                     Text("Dữ liệu mẫu")
-                        .font(.system(size: 6, weight: .bold))
+                        .font(.system(size: 6 * scale, weight: .bold))
                         .foregroundColor(palette.muted)
                 }
             }
@@ -2138,17 +2217,18 @@ private struct MediumWidgetView: View {
         let total = intValue(payload, "eventTotalCount", 0)
         let dateIso = (payload["date"] as? String) ?? todayIso(entry.date)
         let month = monthOffsetZero(payload)
+        let scale = textScale(config)
         VStack(alignment: .leading, spacing: 3) {
             HStack(alignment: .bottom, spacing: 6) {
                 if showClock {
                     Text(formatClock(entry.date, cfgBool(config, "use24Hour", true)))
-                        .font(.system(size: 20, weight: .heavy))
+                        .font(.system(size: 20 * scale, weight: .heavy))
                         .foregroundColor(palette.accent)
                         .lineLimit(1)
                 }
                 if showWeekday {
                     Text((payload["weekdayLabel"] as? String) ?? "")
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.system(size: 9 * scale, weight: .semibold))
                         .foregroundColor(palette.text)
                         .lineLimit(1)
                 }
@@ -2165,7 +2245,7 @@ private struct MediumWidgetView: View {
                             : nil,
                     ].compactMap { $0 }.joined(separator: " • ")
                 )
-                .font(.system(size: 8, weight: .semibold))
+                .font(.system(size: 8 * scale, weight: .semibold))
                 .foregroundColor(palette.muted)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -2183,20 +2263,20 @@ private struct MediumWidgetView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     if showEvents {
                         Text(eventTitleText(payload, config))
-                            .font(.system(size: 8, weight: .bold))
+                            .font(.system(size: 8 * scale, weight: .bold))
                             .foregroundColor(palette.accent)
                             .lineLimit(2)
                             .minimumScaleFactor(0.7)
                         if total > 1 {
                             Text("+\(total - 1) sự kiện khác")
-                                .font(.system(size: 7))
+                                .font(.system(size: 7 * scale))
                                 .foregroundColor(palette.muted)
                                 .lineLimit(1)
                         }
                     }
                     Spacer(minLength: 0)
                     Text("Chạm ngày để mở chi tiết")
-                        .font(.system(size: 6))
+                        .font(.system(size: 6 * scale))
                         .foregroundColor(palette.muted)
                         .lineLimit(2)
                 }
@@ -2232,24 +2312,25 @@ private struct LargeWidgetView: View {
         let dateIso = (payload["date"] as? String) ?? todayIso(entry.date)
         let month = monthOffsetZero(payload)
         let holidays = (payload["holidays"] as? [[String: Any]]) ?? []
+        let scale = textScale(config)
         VStack(alignment: .leading, spacing: 3) {
             HStack(alignment: .bottom, spacing: 6) {
                 if showClock {
                     Text(formatClock(entry.date, cfgBool(config, "use24Hour", true)))
-                        .font(.system(size: 18, weight: .heavy))
+                        .font(.system(size: 18 * scale, weight: .heavy))
                         .foregroundColor(palette.accent)
                         .lineLimit(1)
                 }
                 if showWeekday {
                     Text((payload["weekdayLabel"] as? String) ?? "")
-                        .font(.system(size: 8, weight: .semibold))
+                        .font(.system(size: 8 * scale, weight: .semibold))
                         .foregroundColor(palette.text)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 0)
                 if boolValue(payload, "isSample") {
                     Text("Dữ liệu mẫu")
-                        .font(.system(size: 6, weight: .bold))
+                        .font(.system(size: 6 * scale, weight: .bold))
                         .foregroundColor(palette.muted)
                 }
             }
@@ -2264,7 +2345,7 @@ private struct LargeWidgetView: View {
                             : nil,
                     ].compactMap { $0 }.joined(separator: " • ")
                 )
-                .font(.system(size: 8))
+                .font(.system(size: 8 * scale))
                 .foregroundColor(palette.muted)
                 .lineLimit(1)
             }
@@ -2281,7 +2362,7 @@ private struct LargeWidgetView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     if showEvents {
                         Text(eventTitleText(payload, config))
-                            .font(.system(size: 8, weight: .bold))
+                            .font(.system(size: 8 * scale, weight: .bold))
                             .foregroundColor(palette.accent)
                             .lineLimit(2)
                             .minimumScaleFactor(0.7)
@@ -2291,7 +2372,7 @@ private struct LargeWidgetView: View {
                                     let title = (item["title"] as? String) ?? ""
                                     let date = (item["date"] as? String) ?? ""
                                     Text("\(title) • \(date)")
-                                        .font(.system(size: 7))
+                                        .font(.system(size: 7 * scale))
                                         .foregroundColor(palette.muted)
                                         .lineLimit(1)
                                 }
@@ -2299,7 +2380,7 @@ private struct LargeWidgetView: View {
                         }
                         if total > limit {
                             Text("+\(total - limit) sự kiện khác")
-                                .font(.system(size: 7))
+                                .font(.system(size: 7 * scale))
                                 .foregroundColor(palette.muted)
                                 .lineLimit(1)
                         }
@@ -2307,25 +2388,25 @@ private struct LargeWidgetView: View {
                     if showEvents && !holidays.isEmpty {
                         let first = holidays[0]
                         Text("Lễ: \((first["name"] as? String) ?? "") • \((first["date"] as? String) ?? "")")
-                            .font(.system(size: 7))
+                            .font(.system(size: 7 * scale))
                             .foregroundColor(palette.muted)
                             .lineLimit(1)
                     }
                     if showCanChi {
                         Text("Can Chi: \((payload["dayCanChi"] as? String) ?? "")")
-                            .font(.system(size: 7))
+                            .font(.system(size: 7 * scale))
                             .foregroundColor(palette.muted)
                             .lineLimit(1)
                     }
                     if showSolarTerm && !((payload["solarTermLabel"] as? String) ?? "").isEmpty {
                         Text("Tiết khí: \((payload["solarTermLabel"] as? String) ?? "")")
-                            .font(.system(size: 7))
+                            .font(.system(size: 7 * scale))
                             .foregroundColor(palette.muted)
                             .lineLimit(2)
                     }
                     if showPhongThuy {
                         Text("Trực: \((payload["trucName"] as? String) ?? "")")
-                            .font(.system(size: 7))
+                            .font(.system(size: 7 * scale))
                             .foregroundColor(palette.muted)
                             .lineLimit(1)
                         let thanNgayName = (payload["thanNgayName"] as? String) ?? ""
@@ -2334,7 +2415,7 @@ private struct LargeWidgetView: View {
                                 ? "hoàng đạo"
                                 : "hắc đạo"
                             Text("Thần ngày: \(thanNgayName) • Ngày \(thanNgayStatus)")
-                                .font(.system(size: 7))
+                                .font(.system(size: 7 * scale))
                                 .foregroundColor(palette.muted)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.7)
@@ -2343,19 +2424,19 @@ private struct LargeWidgetView: View {
                         let bad = ((payload["badStars"] as? [String]) ?? []).joined(separator: ", ")
                         if !good.isEmpty || !bad.isEmpty {
                             Text("Sao tốt: \(good) • Sao xấu: \(bad)")
-                                .font(.system(size: 7))
+                                .font(.system(size: 7 * scale))
                                 .foregroundColor(palette.muted)
                                 .lineLimit(2)
                         }
                         let hours = (payload["auspiciousHours"] as? [String]) ?? []
                         if let firstHour = hours.first {
                             Text("Giờ hoàng đạo: \(firstHour)")
-                                .font(.system(size: 7))
+                                .font(.system(size: 7 * scale))
                                 .foregroundColor(palette.muted)
                                 .lineLimit(1)
                         }
                         Text("Tài Thần: \((payload["taiThanDirection"] as? String) ?? "") • Hỷ Thần: \((payload["hyThanDirection"] as? String) ?? "")")
-                            .font(.system(size: 7))
+                            .font(.system(size: 7 * scale))
                             .foregroundColor(palette.muted)
                             .lineLimit(2)
                     }
