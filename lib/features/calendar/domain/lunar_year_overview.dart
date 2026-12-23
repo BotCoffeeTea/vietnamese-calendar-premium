@@ -124,42 +124,6 @@ _MonthSpan? _monthSpan(LunarDate lunarMonth) {
     final days = VietnamCalendarEngine.daysInLunarMonth(lunarMonth);
     return _MonthSpan(start: start, days: days);
   } on ArgumentError {
-    // Dị bản tháng nhuận sát tháng 11 (ví dụ năm 2034, 2129): lunarToSolar từ
-    // chối tháng nhuận của năm kế tiếp nên tìm mốc ngày dương bằng
-    // solarToLunar, không đổi thuật toán lịch âm.
-    final start = _findLeapMonthStart(lunarMonth);
-    if (start == null) return null;
-    var days = 0;
-    var cursor = start;
-    while (days < 30) {
-      final LunarDate lunar;
-      try {
-        lunar = VietnamCalendarEngine.solarToLunar(cursor);
-      } on RangeError {
-        break;
-      }
-      if (lunar.month != lunarMonth.month || !lunar.isLeap) break;
-      days += 1;
-      cursor = cursor.addDays(1);
-    }
-    if (days == 0) return null;
-    return _MonthSpan(start: start, days: days);
+    return null;
   }
-}
-
-SolarDate? _findLeapMonthStart(LunarDate lunarMonth) {
-  var date = SolarDate(year: lunarMonth.year - 1, month: 12, day: 1);
-  final limit = SolarDate(year: lunarMonth.year, month: 3, day: 1);
-  while (date.compareTo(limit) <= 0) {
-    final LunarDate lunar;
-    try {
-      lunar = VietnamCalendarEngine.solarToLunar(date);
-    } on RangeError {
-      date = date.addDays(1);
-      continue;
-    }
-    if (lunar.month == lunarMonth.month && lunar.isLeap) return date;
-    date = date.addDays(1);
-  }
-  return null;
 }

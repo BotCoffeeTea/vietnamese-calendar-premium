@@ -138,7 +138,6 @@ void main() {
       final months = VietnamCalendarEngine.monthsInLunarYear(year);
       final monthNumbers = <int>{};
       var leapCount = 0;
-      final leapDiscrepancies = <String>[];
       for (final month in months) {
         expect(month.day, 1);
         if (month.isLeap) {
@@ -150,40 +149,22 @@ void main() {
           );
         }
         monthNumbers.add(month.month);
-        try {
-          final solar = VietnamCalendarEngine.lunarToSolar(month);
-          if (!VietnamCalendarEngine.isSupportedSolarDate(solar)) {
-            // Tháng 11/12 âm lịch của năm cuối phạm vi rơi sang năm 2200.
-            expect(
-              year,
-              VietnamCalendarEngine.maxYear,
-              reason: 'Tháng âm $month ra ngoài phạm vi: $solar',
-            );
-            continue;
-          }
+        final solar = VietnamCalendarEngine.lunarToSolar(month);
+        if (!VietnamCalendarEngine.isSupportedSolarDate(solar)) {
+          // Tháng 11/12 âm lịch của năm cuối phạm vi rơi sang năm 2200.
           expect(
-            VietnamCalendarEngine.solarToLunar(solar),
-            month,
-            reason: 'round-trip tháng âm $month',
+            year,
+            VietnamCalendarEngine.maxYear,
+            reason: 'Tháng âm $month ra ngoài phạm vi: $solar',
           );
-        } on ArgumentError catch (error) {
-          // Ghi lại khác biệt nội bộ của Calendar Engine: có năm tháng nhuận
-          // sát tháng 11 bị lunarToSolar từ chối (ví dụ năm 2034). Chỉ chấp
-          // nhận cho tháng nhuận ở tháng 11/12 và có ghi lại số trường hợp.
-          expect(
-            month.isLeap,
-            isTrue,
-            reason: 'tháng thường không round-trip được: $month ($error)',
-          );
-          expect(month.month, greaterThanOrEqualTo(11), reason: '$month');
-          leapDiscrepancies.add('$month');
+          continue;
         }
+        expect(
+          VietnamCalendarEngine.solarToLunar(solar),
+          month,
+          reason: 'round-trip tháng âm $month',
+        );
       }
-      expect(
-        leapDiscrepancies.length,
-        lessThanOrEqualTo(2),
-        reason: 'Khác biệt tháng nhuận năm $year: $leapDiscrepancies',
-      );
       expect(monthNumbers, <int>{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12});
       expect(leapCount, lessThanOrEqualTo(1));
       expect(months.length, anyOf(12, 13));
