@@ -456,6 +456,13 @@ def _android_layouts() -> dict[str, str]:
                 android:textColor="#4B5F5B"
                 android:textSize="7sp" />
             <TextView
+                android:id="@+id/widget_than_ngay"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:textColor="#4B5F5B"
+                android:textSize="7sp" />
+            <TextView
                 android:id="@+id/widget_stars"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -1074,6 +1081,15 @@ object WidgetRenderer {{
             }} else "",
         )
         views.setTextColor(viewId(context, "widget_truc"), palette.muted)
+        val thanNgayName = payload.optString("thanNgayName", "")
+        val thanNgayStatus = if (payload.optBoolean("isHoangDao", false)) "hoàng đạo" else "hắc đạo"
+        views.setTextViewText(
+            viewId(context, "widget_than_ngay"),
+            if (showPhongThuy && thanNgayName.isNotEmpty()) {{
+                "Thần ngày: $thanNgayName • Ngày $thanNgayStatus"
+            }} else "",
+        )
+        views.setTextColor(viewId(context, "widget_than_ngay"), palette.muted)
         val goodStars = payload.optJSONArray("goodStars")
         val badStars = payload.optJSONArray("badStars")
         val stars = StringBuilder()
@@ -2312,6 +2328,17 @@ private struct LargeWidgetView: View {
                             .font(.system(size: 7))
                             .foregroundColor(palette.muted)
                             .lineLimit(1)
+                        let thanNgayName = (payload["thanNgayName"] as? String) ?? ""
+                        if !thanNgayName.isEmpty {
+                            let thanNgayStatus = boolValue(payload, "isHoangDao")
+                                ? "hoàng đạo"
+                                : "hắc đạo"
+                            Text("Thần ngày: \(thanNgayName) • Ngày \(thanNgayStatus)")
+                                .font(.system(size: 7))
+                                .foregroundColor(palette.muted)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                        }
                         let good = ((payload["goodStars"] as? [String]) ?? []).joined(separator: ", ")
                         let bad = ((payload["badStars"] as? [String]) ?? []).joined(separator: ", ")
                         if !good.isEmpty || !bad.isEmpty {

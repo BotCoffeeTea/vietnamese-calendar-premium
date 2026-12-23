@@ -8,6 +8,7 @@ import 'package:vietnamese_calendar_premium/core/database/app_database.dart';
 import 'package:vietnamese_calendar_premium/core/providers.dart';
 import 'package:vietnamese_calendar_premium/core/theme/app_theme.dart';
 import 'package:vietnamese_calendar_premium/features/calendar/domain/lich_phap_catalog.dart';
+import 'package:vietnamese_calendar_premium/features/calendar/domain/lich_phap_engine.dart';
 import 'package:vietnamese_calendar_premium/features/calendar/domain/solar_date.dart';
 import 'package:vietnamese_calendar_premium/features/calendar/domain/vietnam_calendar_engine.dart';
 import 'package:vietnamese_calendar_premium/features/calendar/presentation/day_detail_screen.dart';
@@ -18,6 +19,7 @@ import 'package:vietnamese_calendar_premium/features/widget/data/widget_update_m
 import 'package:vietnamese_calendar_premium/features/widget/domain/widget_data_provider.dart';
 import 'package:vietnamese_calendar_premium/features/widget/domain/widget_deep_link.dart';
 import 'package:vietnamese_calendar_premium/features/widget/domain/widget_models.dart';
+import 'package:vietnamese_calendar_premium/features/widget/presentation/widget_preview.dart';
 import 'package:vietnamese_calendar_premium/features/widget/presentation/widget_preview_studio_screen.dart';
 
 AppEvent _event({
@@ -119,6 +121,10 @@ void main() {
       expect(payload.auspiciousHours, isNotEmpty);
       expect(payload.trucName, isNotEmpty);
       expect(payload.trucGood, almanac.truc.isGood);
+      final info = LichPhapDayInfo.compute(solar: today, catalog: catalog);
+      expect(payload.thanNgayName, info.thanNgay?.name ?? '');
+      expect(payload.isHoangDao, info.isHoangDao);
+      expect(payload.thanNgayName, isNotEmpty);
       expect(payload.events, isEmpty);
       expect(payload.eventTotalCount, 0);
       expect(payload.isSample, isFalse);
@@ -198,6 +204,13 @@ void main() {
       expect(sample.isSample, isTrue);
       expect(sample.events, isNotEmpty);
       expect(sample.date, '2025-01-29');
+
+      final withoutCatalog = WidgetDataProvider().build(
+        events: const <AppEvent>[],
+        now: fixedNow,
+      );
+      expect(withoutCatalog.thanNgayName, isEmpty);
+      expect(withoutCatalog.isHoangDao, isFalse);
     });
   });
 
@@ -437,6 +450,52 @@ void main() {
       await tester.drag(find.byType(Scrollable).first, const Offset(0, 600));
       await tester.pump();
       expect(find.textContaining('Giỗ cụ nội'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('4×4 hiển thị Thần ngày và Hoàng đạo khi bật phong thủy', (
+      tester,
+    ) async {
+      final today = SolarDate.fromDateTime(DateTime.now());
+      final info = LichPhapDayInfo.compute(solar: today, catalog: catalog);
+      expect(info.thanNgay, isNotNull);
+      final status = info.isHoangDao ? 'hoàng đạo' : 'hắc đạo';
+      final expected =
+          'Thần ngày: ${info.thanNgay!.name} • Ngày $status';
+      final bridge = _FakeWidgetBridge();
+      await pumpStudio(tester, bridge: bridge, events: const <AppEvent>[]);
+      await tester.tap(find.text('4×4'));
+      await tester.pump();
+
+      expect(find.text(expected), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      final payload = WidgetDataProvider(catalog: catalog).build(
+        events: const <AppEvent>[],
+        now: DateTime.now(),
+      );
+      final offConfig = WidgetConfig.defaultsFor(WidgetSize.large).copyWith(
+        showPhongThuy: false,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark(),
+          home: Scaffold(
+            body: SizedBox(
+              width: 360,
+              height: 360,
+              child: WidgetPreview(
+                config: offConfig,
+                payload: payload,
+                now: DateTime.now(),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.textContaining('Thần ngày:'), findsNothing);
+      expect(find.textContaining('Trực:'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 

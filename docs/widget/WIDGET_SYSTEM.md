@@ -56,8 +56,9 @@ Internet để hiển thị.
   sự kiện gần nhất; Android hỗ trợ chạm ngày, chạm sự kiện và chuyển tháng trong
   phạm vi dữ liệu tháng đã chuẩn bị (tháng trước/hiện tại/tháng sau).
 - `4×4`: kết hợp lịch tháng, danh sách nhiều sự kiện, ngày lễ/kỷ niệm, Can Chi,
-  tiết khí, Trực, sao tốt/xấu, giờ hoàng đạo, Tài Thần/Hỷ Thần và các thông tin
-  đã có trong ứng dụng.
+  tiết khí, Trực, sao tốt/xấu, giờ hoàng đạo, Tài Thần/Hỷ Thần, Thần ngày và
+  trạng thái Hoàng đạo/Hắc đạo khi bật thông tin phong thủy; chỉ hiển thị Thần
+  ngày khi `LichPhapDayInfo` có dữ liệu thật.
 
 ## Cấu hình và Preview Studio
 

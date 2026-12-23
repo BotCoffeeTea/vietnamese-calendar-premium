@@ -585,6 +585,13 @@ class _LargePreview extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(color: palette.muted, fontSize: 7.5),
             ),
+          if (_thanNgayLine(config, payload).isNotEmpty)
+            Text(
+              _thanNgayLine(config, payload),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: palette.muted, fontSize: 7.5),
+            ),
           if (payload.holidays.isNotEmpty && config.showEvents)
             Text(
               'Lễ: ${payload.holidays.first.name} • ${payload.holidays.first.date}',
@@ -600,6 +607,13 @@ class _LargePreview extends StatelessWidget {
 
 String eventSummary(WidgetEventEntry event) {
   return '${event.title} • ${event.isToday ? 'Hôm nay' : event.date}';
+}
+
+String _thanNgayLine(WidgetConfig config, WidgetPayload payload) {
+  final name = payload.thanNgayName.trim();
+  if (!config.showPhongThuy || name.isEmpty) return '';
+  final status = payload.isHoangDao ? 'hoàng đạo' : 'hắc đạo';
+  return 'Thần ngày: $name • Ngày $status';
 }
 
 String _traditionalLine(WidgetConfig config, WidgetPayload payload) {
