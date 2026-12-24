@@ -1228,7 +1228,8 @@ class FirebaseSyncEngine {
       await _auth.deleteAccount();
     } catch (error) {
       final failure = FirebaseSyncErrorTranslator.translate(error);
-      final needsReauth = FirebaseSyncErrorTranslator.errorCode(error) == 'requires-recent-login';
+      final needsReauth =
+          FirebaseSyncErrorTranslator.errorCode(error) == 'requires-recent-login';
       final state =
           needsReauth ? FirebaseSyncState.reauthRequired : failure.state;
       final message = needsReauth
@@ -2783,7 +2784,10 @@ class FirebaseSyncEngine {
             record: record,
           );
         } on SyncCryptoException catch (error) {
-          throw FirebaseSyncFailure(FirebaseSyncState.cryptoError, error.message);
+          throw FirebaseSyncFailure(
+            FirebaseSyncState.cryptoError,
+            error.message,
+          );
         }
       }
       if (alreadyRotated &&
