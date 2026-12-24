@@ -21,7 +21,7 @@ part 'sync_engine_status.dart';
 ///
 /// Ứng dụng không phụ thuộc vào Sync Engine để hoạt động: mọi lỗi mạng/Firebase
 /// chỉ cập nhật trạng thái đồng bộ, dữ liệu local vẫn được giữ nguyên.
-class FirebaseSyncEngine {
+class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
   FirebaseSyncEngine({
     required AppDatabase database,
     required SecureKeyValueStore storage,
