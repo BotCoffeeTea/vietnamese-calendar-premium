@@ -3,9 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:vietnamese_calendar_premium/app/app.dart';
+import 'package:vietnamese_calendar_premium/app/app_shell.dart';
 import 'package:vietnamese_calendar_premium/core/database/app_database.dart';
 import 'package:vietnamese_calendar_premium/core/providers.dart';
+import 'package:vietnamese_calendar_premium/core/theme/app_theme.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -31,7 +32,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: <Override>[appDatabaseProvider.overrideWithValue(appDb)],
-        child: const LichVietApp(),
+        child: MaterialApp(theme: AppTheme.light(), home: const AppShell()),
       ),
     );
     await tester.pump();
