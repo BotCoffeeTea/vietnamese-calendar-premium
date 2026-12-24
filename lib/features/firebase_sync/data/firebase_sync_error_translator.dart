@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 
 import '../domain/firebase_sync_models.dart';
-import '../domain/firebase_sync_remote.dart';
 import '../domain/record_crypto.dart';
 
 /// Chuẩn hóa lỗi từ mạng, Firebase và lớp mã hóa thành trạng thái đồng bộ.
