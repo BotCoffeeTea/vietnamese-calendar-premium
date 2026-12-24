@@ -88,7 +88,7 @@ void main() {
     // Hủy cây widget trước khi đóng DB để không còn provider nào phát sinh query.
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
-    await appDb.close();
+    await tester.runAsync(() => appDb.close());
   });
 
   testWidgets('thanh điều hướng có đủ 5 mục và phát lựa chọn tab', (
