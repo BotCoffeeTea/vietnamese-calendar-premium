@@ -6,6 +6,7 @@ mixin _FirebaseSyncStatusOperations {
   FirebaseClientConfig get _config;
   FirebaseSyncRemote get _remote;
 
+  Future<FirebaseSyncStatus> status();
   Future<FirebaseSyncAccount?> _safeAccount();
   Future<_DeviceIdentity> _ensureIdentity();
   Future<Map<String, _KnownVault>> _readVaultRegistry(String uid);
