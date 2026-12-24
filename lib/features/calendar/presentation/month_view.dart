@@ -58,7 +58,7 @@ class MonthView extends ConsumerWidget {
       }
     }
     final textScale = MediaQuery.textScalerOf(context).scale(1);
-    final cellExtent = 52 * textScale.clamp(1.0, 2.0);
+    final cellExtent = 46 * textScale.clamp(1.0, 2.0);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -79,7 +79,7 @@ class MonthView extends ConsumerWidget {
                     style: theme.textTheme.titleLarge,
                   ),
                   Text(
-                    'Lịch dương · lịch âm hiển thị trong từng ô',
+                    'Chạm một ngày để xem chi tiết âm lịch',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: scheme.onSurfaceVariant,
@@ -97,7 +97,7 @@ class MonthView extends ConsumerWidget {
         ),
         const SizedBox(height: 10),
         SurfaceCard(
-          padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
+          padding: const EdgeInsets.fromLTRB(8, 10, 8, 10),
           child: Column(
             children: [
               Row(
@@ -132,8 +132,8 @@ class MonthView extends ConsumerWidget {
                 itemCount: totalCells,
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 7,
-                  mainAxisSpacing: 6,
-                  crossAxisSpacing: 6,
+                  mainAxisSpacing: 3,
+                  crossAxisSpacing: 3,
                   mainAxisExtent: cellExtent,
                 ),
                 itemBuilder: (context, index) {
@@ -152,7 +152,7 @@ class MonthView extends ConsumerWidget {
                     label: 'Ngày ${date.display}, âm lịch ${lunar.display}',
                     child: Material(
                       color: Colors.transparent,
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(10),
                       child: InkWell(
                         borderRadius: BorderRadius.circular(14),
                         onTap: () {
@@ -215,7 +215,7 @@ class MonthView extends ConsumerWidget {
                                       ? '1/${lunar.month}${lunar.isLeap ? 'N' : ''}'
                                       : '${lunar.day}',
                                   style: theme.textTheme.labelSmall?.copyWith(
-                                    fontSize: 9.5,
+                                    fontSize: 10,
                                     color: isSelected
                                         ? scheme.onPrimary.withValues(
                                             alpha: 0.92,
