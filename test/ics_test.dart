@@ -297,7 +297,7 @@ void main() {
     expect(find.text('Nhập lịch .ics'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Xuất lịch .ics'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('Xuất lịch .ics'));
     for (var attempt = 0;
         attempt < 20 && find.text('Lịch .ics đã xuất').evaluate().isEmpty;
@@ -309,10 +309,10 @@ void main() {
     }
     expect(find.text('Lịch .ics đã xuất'), findsOneWidget);
     await tester.tap(find.text('Đóng'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 300));
 
     await tester.ensureVisible(find.text('Nhập lịch .ics'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('Nhập lịch .ics'));
     await tester.pump();
     expect(find.text('Vui lòng dán nội dung .ics.'), findsOneWidget);
