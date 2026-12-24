@@ -20,7 +20,7 @@ void main() {
     });
   });
 
-  testWidgets('ứng dụng mở màn hình lịch và có đủ 5 mục điều hướng', (
+  testWidgets('ứng dụng mở màn hình mới và có đủ 5 mục điều hướng', (
     tester,
   ) async {
     final appDb = AppDatabase(
@@ -37,10 +37,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('Lịch Việt Nam'), findsOneWidget);
+    expect(find.text('Hôm nay'), findsWidgets);
     expect(find.text('Lịch'), findsOneWidget);
     expect(find.text('Sự kiện'), findsWidgets);
     expect(find.text('Văn khấn'), findsWidgets);
-    expect(find.text('Tiện ích'), findsWidgets);
     expect(find.text('Cài đặt'), findsWidgets);
 
     await appDb.close();
