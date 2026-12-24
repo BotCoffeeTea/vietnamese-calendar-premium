@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart' as crypto;
@@ -14,6 +13,7 @@ import '../domain/record_crypto.dart';
 import '../domain/record_merge.dart';
 import '../domain/recovery_key.dart';
 import 'firebase_client_config.dart';
+import 'firebase_sync_error_translator.dart';
 import 'sync_local_store.dart';
 
 /// Sync Engine hai chiều với Firestore, mã hóa đầu cuối trên thiết bị.
@@ -86,7 +86,7 @@ class FirebaseSyncEngine {
       if (account == null) return await status();
       return sync();
     } catch (error) {
-      final failure = _translateError(error);
+      final failure = FirebaseSyncErrorTranslator.translate(error);
       await _persistState(failure.state, failure.message);
       return _statusFor(await _safeAccount());
     }
@@ -97,7 +97,7 @@ class FirebaseSyncEngine {
     try {
       await _auth.signOut();
     } catch (error) {
-      final failure = _translateError(error);
+      final failure = FirebaseSyncErrorTranslator.translate(error);
       await _persistState(failure.state, failure.message);
       return _statusFor(await _safeAccount());
     }
@@ -149,7 +149,7 @@ class FirebaseSyncEngine {
       await _recordActivity(FirebaseSyncState.synced, syncedMessage);
       return _statusFor(account);
     } catch (error) {
-      final failure = _translateError(error);
+      final failure = FirebaseSyncErrorTranslator.translate(error);
       await _persistState(failure.state, failure.message);
       await _recordActivity(failure.state, failure.message);
       return _statusFor(await _safeAccount());
@@ -329,7 +329,7 @@ class FirebaseSyncEngine {
           keyEnvelopeWrappedBy: identity.deviceId,
         ),
       );
-    } on _SyncFailure catch (failure) {
+    } on FirebaseSyncFailure catch (failure) {
       if (vaultWritten) {
         try {
           await _remote.deleteVault(account.uid, vaultId);
@@ -355,7 +355,7 @@ class FirebaseSyncEngine {
           // Bỏ qua lỗi dọn dẹp.
         }
       }
-      final failure = _translateError(error);
+      final failure = FirebaseSyncErrorTranslator.translate(error);
       throw FirebaseSyncException(failure.message);
     }
     final keyBase64 = base64.encode(vaultKey);
@@ -453,10 +453,10 @@ class FirebaseSyncEngine {
       );
     } on FirebaseSyncException {
       rethrow;
-    } on _SyncFailure catch (failure) {
+    } on FirebaseSyncFailure catch (failure) {
       throw FirebaseSyncException(failure.message);
     } catch (error) {
-      final failure = _translateError(error);
+      final failure = FirebaseSyncErrorTranslator.translate(error);
       throw FirebaseSyncException(failure.message);
     }
   }
@@ -483,10 +483,10 @@ class FirebaseSyncEngine {
       await _remote.deleteVault(account.uid, vaultId);
     } on FirebaseSyncException {
       rethrow;
-    } on _SyncFailure catch (failure) {
+    } on FirebaseSyncFailure catch (failure) {
       throw FirebaseSyncException(failure.message);
     } catch (error) {
-      final failure = _translateError(error);
+      final failure = FirebaseSyncErrorTranslator.translate(error);
       throw FirebaseSyncException(failure.message);
     }
     await _local.deleteVaultLocalData(vaultId);
@@ -603,12 +603,12 @@ class FirebaseSyncEngine {
       }
       final access = await _requireActiveVault();
       await _startAndCompleteVaultRotation(access);
-    } on _SyncFailure catch (failure) {
+    } on FirebaseSyncFailure catch (failure) {
       throw FirebaseSyncException(failure.message);
     } on SyncCryptoException catch (error) {
       throw FirebaseSyncException(error.message);
     } catch (error) {
-      final failure = _translateError(error);
+      final failure = FirebaseSyncErrorTranslator.translate(error);
       throw FirebaseSyncException(failure.message);
     }
   }
@@ -1160,12 +1160,12 @@ class FirebaseSyncEngine {
       }
     } on FirebaseSyncException {
       rethrow;
-    } on _SyncFailure catch (failure) {
+    } on FirebaseSyncFailure catch (failure) {
       throw FirebaseSyncException(failure.message);
     } on SyncCryptoException catch (error) {
       throw FirebaseSyncException(error.message);
     } catch (error) {
-      final failure = _translateError(error);
+      final failure = FirebaseSyncErrorTranslator.translate(error);
       throw FirebaseSyncException(failure.message);
     }
   }
@@ -1191,7 +1191,7 @@ class FirebaseSyncEngine {
     try {
       reauthenticated = await _auth.reauthenticateWithGoogle();
     } catch (error) {
-      final failure = _translateError(error);
+      final failure = FirebaseSyncErrorTranslator.translate(error);
       if (failure.state == FirebaseSyncState.waitingForNetwork) {
         await _persistState(failure.state, failure.message);
         throw FirebaseSyncException(failure.message);
@@ -1221,14 +1221,14 @@ class FirebaseSyncEngine {
     try {
       await _remote.deleteUserData(account.uid);
     } catch (error) {
-      final failure = _translateError(error);
+      final failure = FirebaseSyncErrorTranslator.translate(error);
       await _persistState(failure.state, failure.message);
       throw FirebaseSyncException(failure.message);
     }
     try {
       await _auth.deleteAccount();
     } catch (error) {
-      final failure = _translateError(error);
+      final failure = FirebaseSyncErrorTranslator.translate(error);
       final needsReauth = _errorCode(error) == 'requires-recent-login';
       final state =
           needsReauth ? FirebaseSyncState.reauthRequired : failure.state;
@@ -1899,7 +1899,7 @@ class FirebaseSyncEngine {
     Map<String, Object?>? remoteFields;
     if (remote != null) {
       if (remote.recordType != recordType) {
-        throw _SyncFailure(
+        throw FirebaseSyncFailure(
           FirebaseSyncState.cryptoError,
           'Loại bản ghi trên máy chủ không khớp: $recordId.',
         );
@@ -1979,7 +1979,7 @@ class FirebaseSyncEngine {
         source: 'local',
       );
       if (!outcome.written) {
-        throw _SyncFailure(
+        throw FirebaseSyncFailure(
           FirebaseSyncState.conflict,
           'Bản ghi $recordId vừa được thiết bị khác tạo trên Firestore. Dữ liệu '
           'trên máy vẫn được giữ; lần đồng bộ sau sẽ hợp nhất.',
@@ -2197,7 +2197,7 @@ class FirebaseSyncEngine {
       final conflict = outcome.conflict;
       attempt += 1;
       if (conflict == null || attempt > 1) {
-        throw _SyncFailure(
+        throw FirebaseSyncFailure(
           FirebaseSyncState.conflict,
           'Có xung đột dữ liệu khi đồng bộ ($recordId). Dữ liệu trên máy vẫn '
           'được giữ và sẽ thử lại.',
@@ -2344,7 +2344,7 @@ class FirebaseSyncEngine {
         await _storage.write(key: _vaultKeyVersionKey, value: '1');
       }
       if (vaultKey.length != 32) {
-        throw const _SyncFailure(
+        throw const FirebaseSyncFailure(
           FirebaseSyncState.cryptoError,
           'Khóa vault trên thiết bị không hợp lệ.',
         );
@@ -2386,7 +2386,7 @@ class FirebaseSyncEngine {
 
     final stored = identity.vaultKeyBase64;
     if (stored == null) {
-      throw const _SyncFailure(
+      throw const FirebaseSyncFailure(
         FirebaseSyncState.cryptoError,
         'Vault đã có trên Firestore nhưng thiết bị này chưa có khóa vault. Cần '
         'khôi phục bằng khóa khôi phục hoặc mã liên kết thiết bị trước khi '
@@ -2395,7 +2395,7 @@ class FirebaseSyncEngine {
     }
     List<int> vaultKey = base64.decode(stored);
     if (vaultKey.length != 32) {
-      throw const _SyncFailure(
+      throw const FirebaseSyncFailure(
         FirebaseSyncState.cryptoError,
         'Khóa vault trên thiết bị không hợp lệ.',
       );
@@ -2412,7 +2412,7 @@ class FirebaseSyncEngine {
       identity.deviceId,
     );
     if (device != null && device.revokedAt != null) {
-      throw const _SyncFailure(
+      throw const FirebaseSyncFailure(
         FirebaseSyncState.permissionError,
         'Thiết bị này đã bị thu hồi. Cần xác minh lại bằng khóa khôi phục '
         'hoặc mã liên kết mới trước khi đồng bộ.',
@@ -2421,7 +2421,7 @@ class FirebaseSyncEngine {
     if (device == null) {
       final syncRows = await _local.readSyncRows(identity.vaultId);
       if (syncRows.isNotEmpty) {
-        throw const _SyncFailure(
+        throw const FirebaseSyncFailure(
           FirebaseSyncState.permissionError,
           'Thiết bị này chưa được xác minh lại trong vault. Hãy dùng khóa '
           'khôi phục hoặc mã liên kết mới trước khi đồng bộ.',
@@ -2468,7 +2468,7 @@ class FirebaseSyncEngine {
           info: _envelopeInfo(identity.vaultId, identity.deviceId),
         );
         if (unwrapped.length != 32) {
-          throw const _SyncFailure(
+          throw const FirebaseSyncFailure(
             FirebaseSyncState.cryptoError,
             'Khóa vault trong phong bọc trên Firestore không hợp lệ.',
           );
@@ -2488,14 +2488,14 @@ class FirebaseSyncEngine {
             );
           }
         } else if (!_bytesEqual(unwrapped, vaultKey)) {
-          throw const _SyncFailure(
+          throw const FirebaseSyncFailure(
             FirebaseSyncState.cryptoError,
             'Khóa vault trên thiết bị không khớp với khóa đã bọc trên '
             'Firestore.',
           );
         }
       } on SyncCryptoException catch (error) {
-        throw _SyncFailure(FirebaseSyncState.cryptoError, error.message);
+        throw FirebaseSyncFailure(FirebaseSyncState.cryptoError, error.message);
       }
     }
     await _remote.writeDevice(
@@ -2534,7 +2534,7 @@ class FirebaseSyncEngine {
       deviceId,
     );
     if (device == null || device.exchangePublicKey.isEmpty) {
-      throw const _SyncFailure(
+      throw const FirebaseSyncFailure(
         FirebaseSyncState.cryptoError,
         'Không tìm thấy thiết bị đã bọc khóa vault để kiểm tra.',
       );
@@ -2545,7 +2545,7 @@ class FirebaseSyncEngine {
         type: KeyPairType.x25519,
       );
     } on FormatException {
-      throw const _SyncFailure(
+      throw const FirebaseSyncFailure(
         FirebaseSyncState.cryptoError,
         'Khóa công khai của thiết bị đã bọc không hợp lệ.',
       );
@@ -2568,7 +2568,7 @@ class FirebaseSyncEngine {
         identity: identity,
         vaultKey: vaultKey,
       );
-    } on _SyncFailure catch (failure) {
+    } on FirebaseSyncFailure catch (failure) {
       throw FirebaseSyncException(failure.message);
     } on SyncCryptoException catch (error) {
       throw FirebaseSyncException(error.message);
@@ -2677,7 +2677,7 @@ class FirebaseSyncEngine {
       identity.deviceId,
     );
     if (device == null || device.revokedAt != null) {
-      throw const _SyncFailure(
+      throw const FirebaseSyncFailure(
         FirebaseSyncState.permissionError,
         'Thiết bị này đã bị thu hồi hoặc chưa được xác minh lại; chưa thể '
         'hoàn tất xoay khóa vault.',
@@ -2784,7 +2784,7 @@ class FirebaseSyncEngine {
             record: record,
           );
         } on SyncCryptoException catch (error) {
-          throw _SyncFailure(FirebaseSyncState.cryptoError, error.message);
+          throw FirebaseSyncFailure(FirebaseSyncState.cryptoError, error.message);
         }
       }
       if (alreadyRotated &&
@@ -2867,7 +2867,7 @@ class FirebaseSyncEngine {
         final conflict = outcome.conflict;
         attempt += 1;
         if (conflict == null || attempt > 2) {
-          throw _SyncFailure(
+          throw FirebaseSyncFailure(
             FirebaseSyncState.conflict,
             'Có xung đột dữ liệu khi xoay khóa vault ($recordId). Dữ liệu '
             'trên máy vẫn được giữ; lần đồng bộ sau sẽ tiếp tục.',
@@ -2964,7 +2964,7 @@ class FirebaseSyncEngine {
                 type: KeyPairType.x25519,
               );
       } on FormatException {
-        throw const _SyncFailure(
+        throw const FirebaseSyncFailure(
           FirebaseSyncState.cryptoError,
           'Khóa công khai của thiết bị trong vault không hợp lệ.',
         );
@@ -2978,7 +2978,7 @@ class FirebaseSyncEngine {
           info: _envelopeInfo(identity.vaultId, device.deviceId),
         );
       } on SyncCryptoException catch (error) {
-        throw _SyncFailure(FirebaseSyncState.cryptoError, error.message);
+        throw FirebaseSyncFailure(FirebaseSyncState.cryptoError, error.message);
       }
       result.add(
         SyncDeviceInfo(
@@ -3403,84 +3403,6 @@ class FirebaseSyncEngine {
     return DateTime.fromMillisecondsSinceEpoch(millis);
   }
 
-  _SyncFailure _translateError(Object error) {
-    if (error is _SyncFailure) return error;
-    if (error is SyncCryptoException) {
-      return _SyncFailure(FirebaseSyncState.cryptoError, error.message);
-    }
-    if (error is FirebaseSyncException) {
-      return _SyncFailure(
-        error.message.toLowerCase().contains('chưa cấu hình')
-            ? FirebaseSyncState.notConfigured
-            : FirebaseSyncState.error,
-        error.message,
-      );
-    }
-    if (error is FirebaseSyncFormatException) {
-      return _SyncFailure(FirebaseSyncState.error, error.message);
-    }
-    if (error is SocketException ||
-        error is HttpException ||
-        error is TimeoutException) {
-      return const _SyncFailure(
-        FirebaseSyncState.waitingForNetwork,
-        'Chưa có kết nối mạng. Dữ liệu trên máy vẫn được giữ và sẽ tự đồng bộ '
-        'khi có Internet.',
-      );
-    }
-    final code = _errorCode(error);
-    if (code != null) {
-      switch (code) {
-        case 'network-request-failed':
-        case 'unavailable':
-        case 'deadline-exceeded':
-          return const _SyncFailure(
-            FirebaseSyncState.waitingForNetwork,
-            'Không kết nối được Firebase. Dữ liệu trên máy vẫn được giữ và sẽ '
-            'tự đồng bộ khi có Internet.',
-          );
-        case 'permission-denied':
-          return const _SyncFailure(
-            FirebaseSyncState.permissionError,
-            'Firestore từ chối truy cập dữ liệu của tài khoản này.',
-          );
-        case 'unauthenticated':
-        case 'user-disabled':
-        case 'user-not-found':
-        case 'user-token-expired':
-        case 'requires-recent-login':
-        case 'invalid-credential':
-        case 'account-exists-with-different-credential':
-          return const _SyncFailure(
-            FirebaseSyncState.authError,
-            'Phiên đăng nhập Firebase không còn hợp lệ. Hãy đăng nhập lại bằng '
-            'Google.',
-          );
-        case 'resource-exhausted':
-        case 'quota-exceeded':
-        case 'too-many-requests':
-          return const _SyncFailure(
-            FirebaseSyncState.quotaExceeded,
-            'Đã vượt hạn mức Firebase. Dữ liệu trên máy vẫn dùng bình thường; '
-            'đồng bộ sẽ thử lại sau.',
-          );
-        default:
-          return _SyncFailure(FirebaseSyncState.error, 'Lỗi Firebase: $code.');
-      }
-    }
-    return _SyncFailure(FirebaseSyncState.error, 'Lỗi đồng bộ: $error');
-  }
-
-  String? _errorCode(Object error) {
-    try {
-      final dynamic dynamicError = error;
-      final Object? code = dynamicError.code;
-      return code is String ? code : null;
-    } catch (_) {
-      return null;
-    }
-  }
-
   int _nowMillis() => _clock().millisecondsSinceEpoch;
 
   bool _bytesEqual(List<int> a, List<int> b) {
@@ -3603,12 +3525,4 @@ class _KnownVault {
       };
 }
 
-class _SyncFailure implements Exception {
-  const _SyncFailure(this.state, this.message);
 
-  final FirebaseSyncState state;
-  final String message;
-
-  @override
-  String toString() => message;
-}
