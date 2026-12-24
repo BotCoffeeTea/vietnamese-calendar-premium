@@ -45,7 +45,9 @@ mixin _FirebaseSyncStatusOperations {
       _local.conflicts(await _currentVaultScope(), limit: limit);
 
   Future<DateTime?> lastLegacyImportAt() async {
-    final raw = await _local.readMeta(FirebaseSyncEngine._legacyImportedMetaKey);
+    final raw = await _local.readMeta(
+      FirebaseSyncEngine._legacyImportedMetaKey,
+    );
     final millis = int.tryParse(raw ?? '');
     if (millis == null) return null;
     return DateTime.fromMillisecondsSinceEpoch(millis);
