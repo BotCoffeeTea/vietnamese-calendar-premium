@@ -38,7 +38,10 @@ void main() {
       );
 
       expect(failure.state, FirebaseSyncState.quotaExceeded);
-      expect(failure.message, contains('Dữ liệu trên máy vẫn dùng bình thường'));
+      expect(
+        failure.message,
+        contains('Dữ liệu trên máy vẫn dùng bình thường'),
+      );
     });
 
     test('keeps unknown Firebase codes visible as a generic error', () {
