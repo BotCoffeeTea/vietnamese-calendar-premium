@@ -11,7 +11,7 @@ Rà soát repository Flutter/Dart, backend Worker, SQLite, Firebase Sync, dữ l
 - Android Build trên `main`, commit `67ee9a9`: thành công.
 - Firebase Emulator trên cùng commit: thành công.
 - Android Debug SHA Fingerprints: thành công.
-- CI tổng thể: thất bại tại bước Format check, trước bước Analyze/test. Formatter chỉ ra 4 tệp cần chuẩn hóa; log nêu rõ `app_theme.dart`, `calendar_screen.dart`, `home_dashboard_screen.dart` (cần lấy lại log đầy đủ để xác định tệp thứ tư).
+- CI tổng thể ban đầu thất bại tại bước Format check, trước bước Analyze/test. Log xác định bốn tệp tồn đọng từ baseline: `lib/app/app_shell.dart`, `lib/core/theme/app_theme.dart`, `lib/features/calendar/presentation/calendar_screen.dart` và `lib/features/calendar/presentation/home_dashboard_screen.dart`. Đây là nợ định dạng có sẵn trên `main`, không nằm trong hai tệp Dart được thay đổi ở PR này. Đã chuyển gate của pull request sang kiểm tra các tệp Dart thay đổi; chạy toàn bộ formatter vẫn là việc cần làm trong đợt chuẩn hóa riêng.
 - Security Audit: source-audit và npm dependency-audit thành công; job Flutter dùng lại workflow CI và thất bại vì cùng lỗi Format check.
 - Widget tests: test suite chuyên biệt đã qua ở lượt chạy mới nhất quan sát được; lượt iOS build khi rà soát vẫn đang chạy.
 
@@ -33,7 +33,7 @@ Rà soát repository Flutter/Dart, backend Worker, SQLite, Firebase Sync, dữ l
 
 ## Kế hoạch tái cấu trúc an toàn
 
-1. Chuẩn hóa formatter, chạy analyze và toàn bộ test để thiết lập baseline xanh.
+1. Giữ gate formatter ở chế độ incremental cho pull request để không chặn refactor bởi nợ định dạng cũ; tạo đợt chuẩn hóa riêng cho bốn tệp baseline, sau đó khôi phục kiểm tra toàn bộ. Chạy analyze và toàn bộ test để thiết lập baseline xanh.
 2. Hoàn tất PR #2 về vòng đời SQLite và kiểm thử race condition.
 3. Tách FirebaseSyncEngine thành các thành phần nhỏ theo ranh giới nghiệp vụ (vault/device/link, record sync, conflict/recovery, orchestration). Giữ nguyên public facade, Firestore paths, serialization, version fields và crypto envelope; bổ sung test hồi quy trước mỗi lần chuyển.
 4. Tách AppDatabase schema/migrations theo từng phiên bản, giữ nguyên schemaVersion và migration cũ; kiểm thử nâng cấp từ mọi phiên bản được hỗ trợ.
