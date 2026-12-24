@@ -13,6 +13,14 @@ import 'package:vietnamese_calendar_premium/features/events/data/ics_service.dar
 import 'package:vietnamese_calendar_premium/features/events/domain/event_models.dart';
 import 'package:vietnamese_calendar_premium/features/settings/presentation/backup_screen.dart';
 
+class _EmptyEventRepository extends EventRepository {
+  _EmptyEventRepository() : super(AppDatabase.instance);
+
+  @override
+  Future<List<AppEvent>> getAll({bool includeDeleted = false}) async =>
+      const <AppEvent>[];
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(sqfliteFfiInit);
@@ -276,14 +284,12 @@ void main() {
   testWidgets('nút xuất và nhập .ics trên màn hình Sao lưu hoạt động', (
     tester,
   ) async {
-    final env = await setup();
-    addTearDown(env.db.close);
     await tester.binding.setSurfaceSize(const Size(400, 3000));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       ProviderScope(
         overrides: <Override>[
-          appDatabaseProvider.overrideWithValue(env.db),
+          eventRepositoryProvider.overrideWithValue(_EmptyEventRepository()),
         ],
         child: MaterialApp(
           theme: AppTheme.light(),

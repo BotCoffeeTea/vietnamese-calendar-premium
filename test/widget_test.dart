@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:vietnamese_calendar_premium/app/app.dart';
 import 'package:vietnamese_calendar_premium/app/app_navigation_bar.dart';
 import 'package:vietnamese_calendar_premium/core/database/app_database.dart';
@@ -12,9 +11,19 @@ import 'package:vietnamese_calendar_premium/features/calendar/domain/lich_phap_c
 import 'package:vietnamese_calendar_premium/features/events/data/event_repository.dart';
 import 'package:vietnamese_calendar_premium/features/events/data/reminder_scheduler.dart';
 import 'package:vietnamese_calendar_premium/features/events/domain/event_models.dart';
+import 'package:vietnamese_calendar_premium/features/events/domain/event_occurrence.dart';
+import 'package:vietnamese_calendar_premium/features/prayer_library/domain/prayer_article.dart';
 import 'package:vietnamese_calendar_premium/features/widget/data/widget_bridge.dart';
 import 'package:vietnamese_calendar_premium/features/widget/data/widget_config_store.dart';
 import 'package:vietnamese_calendar_premium/features/widget/data/widget_update_manager.dart';
+
+class _EmptyEventRepository extends EventRepository {
+  _EmptyEventRepository() : super(AppDatabase.instance);
+
+  @override
+  Future<List<AppEvent>> getAll({bool includeDeleted = false}) async =>
+      const <AppEvent>[];
+}
 
 class _NoopReminderScheduler extends ReminderScheduler {
   _NoopReminderScheduler()
@@ -45,8 +54,6 @@ class _NoopWidgetUpdateManager extends WidgetUpdateManager {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  setUpAll(sqfliteFfiInit);
-
   setUp(() {
     SharedPreferences.setMockInitialValues(<String, Object>{
       'theme_mode': 'light',
@@ -59,14 +66,23 @@ void main() {
   testWidgets('ứng dụng mở màn hình mới và có đủ 5 mục điều hướng', (
     tester,
   ) async {
-    final appDb = AppDatabase(
-      databasePath: ':memory:',
-      databaseFactoryOverride: databaseFactoryFfi,
-    );
     await tester.pumpWidget(
       ProviderScope(
         overrides: <Override>[
-          appDatabaseProvider.overrideWithValue(appDb),
+          eventRepositoryProvider.overrideWithValue(_EmptyEventRepository()),
+          eventsProvider.overrideWith((ref) async => const <AppEvent>[]),
+          upcomingEventsProvider.overrideWith(
+            (ref) async => const <EventOccurrence>[],
+          ),
+          occurrencesOnDateProvider.overrideWith(
+            (ref, date) async => const <EventOccurrence>[],
+          ),
+          prayerFavoritesProvider.overrideWith((ref) async => const <String>{}),
+          prayerRecentProvider.overrideWith((ref) async => const <String>[]),
+          personalPrayerArticlesProvider.overrideWith(
+            (ref) async => const <PrayerArticle>[],
+          ),
+          weatherProvider.overrideWith((ref) async => null),
           reminderSchedulerProvider.overrideWithValue(_NoopReminderScheduler()),
           widgetUpdateManagerProvider.overrideWithValue(
             _NoopWidgetUpdateManager(),
@@ -85,10 +101,9 @@ void main() {
     expect(find.text('Văn khấn'), findsWidgets);
     expect(find.text('Cài đặt'), findsWidgets);
 
-    // Hủy cây widget trước khi đóng DB để không còn provider nào phát sinh query.
+    // Hủy cây widget để không còn provider nào phát sinh truy vấn sau test.
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
-    await tester.runAsync(() => appDb.close());
   });
 
   testWidgets('thanh điều hướng có đủ 5 mục và phát lựa chọn tab', (
