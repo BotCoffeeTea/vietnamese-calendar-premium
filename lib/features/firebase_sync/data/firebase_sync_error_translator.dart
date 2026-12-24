@@ -39,7 +39,7 @@ class FirebaseSyncErrorTranslator {
         'khi có Internet.',
       );
     }
-    final code = _errorCode(error);
+    final code = errorCode(error);
     if (code != null) {
       switch (code) {
         case 'network-request-failed':
@@ -88,7 +88,7 @@ class FirebaseSyncErrorTranslator {
     );
   }
 
-  static String? _errorCode(Object error) {
+  static String? errorCode(Object error) {
     try {
       final dynamic dynamicError = error;
       final Object? code = dynamicError.code;
