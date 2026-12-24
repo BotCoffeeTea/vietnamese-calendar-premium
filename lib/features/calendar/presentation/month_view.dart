@@ -58,7 +58,7 @@ class MonthView extends ConsumerWidget {
       }
     }
     final textScale = MediaQuery.textScalerOf(context).scale(1);
-    final cellExtent = 46 * textScale.clamp(1.0, 2.0);
+    final cellExtent = 58 * textScale.clamp(1.0, 2.0);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
