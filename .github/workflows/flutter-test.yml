@@ -52,7 +52,7 @@ jobs:
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
       - name: Unit and widget tests
-        run: flutter test --coverage --reporter expanded
+        run: flutter test --coverage --reporter expanded --concurrency=1
 
       - name: Upload coverage
         if: always()
