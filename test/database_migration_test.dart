@@ -32,6 +32,22 @@ void main() {
       await appDb.close();
     });
 
+    test('các lệnh close đồng thời chờ đóng xong và có thể mở lại', () async {
+      final appDb = AppDatabase(
+        databasePath: ':memory:',
+        databaseFactoryOverride: databaseFactoryFfi,
+      );
+
+      final first = await appDb.database;
+      await Future.wait(<Future<void>>[appDb.close(), appDb.close()]);
+
+      final reopened = await appDb.database;
+      expect(identical(reopened, first), isFalse);
+      expect(await reopened.query('schema_migrations'), hasLength(1));
+
+      await appDb.close();
+    });
+
     test('tạo đủ bảng schema và ghi phiên bản migration', () async {
       final appDb = AppDatabase(
         databasePath: ':memory:',
