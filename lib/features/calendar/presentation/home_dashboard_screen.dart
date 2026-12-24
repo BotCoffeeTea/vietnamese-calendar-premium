@@ -4,6 +4,7 @@ import '../../../core/providers.dart';
 import '../../../core/widgets/surface_card.dart';
 import '../../events/presentation/events_screen.dart';
 import '../../prayer_library/presentation/prayer_list_screen.dart';
+import '../../utilities/presentation/utilities_screen.dart';
 import '../domain/solar_date.dart';
 import '../domain/vietnam_calendar_engine.dart';
 import '../domain/almanac.dart';
@@ -112,7 +113,8 @@ class HomeDashboardScreen extends ConsumerWidget {
             const SizedBox(width: 10),
             Expanded(child: _FeatureTile(icon: Icons.auto_awesome_rounded,
               title: 'Tiện ích', subtitle: 'Ngày tốt, Can Chi',
-              onTap: () => ref.read(appTabIndexProvider.notifier).state = 2)),
+              onTap: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(builder: (_) => const UtilitiesScreen())))),
           ]),
           const SizedBox(height: 24),
           Center(child: Text('LỊCH VIỆT NAM  •  VẠN NIÊN  •  BẢN SẮC VIỆT',
