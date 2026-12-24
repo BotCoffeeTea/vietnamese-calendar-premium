@@ -16,7 +16,7 @@ on:
 jobs:
   ios:
     runs-on: macos-15-intel
-    timeout-minutes: 50
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@v4
