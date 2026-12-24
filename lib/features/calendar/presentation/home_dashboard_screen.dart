@@ -33,7 +33,7 @@ class HomeDashboardScreen extends ConsumerWidget {
             const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('LỊCH VIỆT NAM', style: theme.textTheme.labelLarge?.copyWith(
+                Text('Lịch Việt Nam', style: theme.textTheme.labelLarge?.copyWith(
                   color: colors.primary, fontWeight: FontWeight.w900,
                   letterSpacing: 1.15)),
                 Text('Tinh hoa lịch Việt', style: theme.textTheme.bodySmall?.copyWith(
