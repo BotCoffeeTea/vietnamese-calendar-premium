@@ -273,25 +273,46 @@ void main() {
     expect(events.any((item) => item.id == 'good-1'), isTrue);
   });
 
-  testWidgets('màn hình Sao lưu hiển thị thao tác xuất và nhập .ics', (
+  testWidgets('nút xuất và nhập .ics trên màn hình Sao lưu hoạt động', (
     tester,
   ) async {
+    final env = await setup();
+    addTearDown(env.db.close);
     await tester.binding.setSurfaceSize(const Size(400, 3000));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
-      const ProviderScope(
+      ProviderScope(
+        overrides: <Override>[
+          appDatabaseProvider.overrideWithValue(env.db),
+        ],
         child: MaterialApp(
-          home: BackupScreen(),
+          theme: AppTheme.light(),
+          home: const BackupScreen(),
         ),
       ),
     );
     await tester.pump();
 
-    // The ICS controls are below the JSON backup/restore sections in the
-    // scrollable page. Give the test viewport enough height to build them.
     expect(find.text('Xuất lịch .ics'), findsOneWidget);
     expect(find.text('Nhập lịch .ics'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Xuất lịch .ics'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Xuất lịch .ics'));
+    for (var attempt = 0;
+        attempt < 20 && find.text('Lịch .ics đã xuất').evaluate().isEmpty;
+        attempt++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+    }
+    expect(find.text('Lịch .ics đã xuất'), findsOneWidget);
+    await tester.tap(find.text('Đóng'));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.ensureVisible(find.text('Nhập lịch .ics'));
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('Nhập lịch .ics'));
     await tester.pump();
     expect(find.text('Vui lòng dán nội dung .ics.'), findsOneWidget);

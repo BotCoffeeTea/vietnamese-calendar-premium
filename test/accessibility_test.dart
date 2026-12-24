@@ -106,11 +106,15 @@ double _contrast(Color first, Color second) {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-class _NoopPrayerRepository extends PrayerRepository {
-  _NoopPrayerRepository() : super(AppDatabase.instance);
+class _RecordingPrayerRepository extends PrayerRepository {
+  _RecordingPrayerRepository() : super(AppDatabase.instance);
+
+  final List<String> recordedReads = <String>[];
 
   @override
-  Future<void> recordRead(String articleId) async {}
+  Future<void> recordRead(String articleId) async {
+    recordedReads.add(articleId);
+  }
 }
 
 void main() {
@@ -343,13 +347,12 @@ void main() {
     'Màn hình chi tiết văn khấn có nhãn sao chép/yêu thích và không tràn',
     (tester) async {
       final article = (await PrayerLibrary.load()).first;
+      final repository = _RecordingPrayerRepository();
       await _pumpScaled(
         tester,
         PrayerDetailScreen(article: article),
         overrides: <Override>[
-          prayerRepositoryProvider.overrideWith(
-            (ref) => _NoopPrayerRepository(),
-          ),
+          prayerRepositoryProvider.overrideWithValue(repository),
           prayerFavoritesProvider.overrideWith((ref) async => <String>{}),
           personalPrayerArticlesProvider.overrideWith(
             (ref) async => <PrayerArticle>[],
@@ -358,22 +361,18 @@ void main() {
         size: const Size(320, 2600),
       );
 
-      // This screen-level test validates accessible labels and layout only.
-      // Repository persistence is covered by repository tests; use a no-op
-      // repository here so asynchronous SQLite work cannot stall widget tests.
       final copyButton = find.text('Sao chép');
-      // ListView lazily builds content below the initial viewport. Scroll in
-      // bounded increments so the finder can discover the copy action without
-      // an unbounded scrollUntilVisible loop.
       await tester.scrollUntilVisible(
         copyButton,
         400,
         scrollable: find.byType(Scrollable).first,
         maxScrolls: 30,
       );
+      await tester.pump();
       expect(copyButton, findsOneWidget);
       expect(find.byTooltip('Yêu thích'), findsOneWidget);
       _expectIconButtonsLabelled(tester);
+      expect(repository.recordedReads, <String>[article.id]);
     },
   );
 

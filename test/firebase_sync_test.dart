@@ -1719,6 +1719,11 @@ void main() {
 
       final history = await b.engine.historyFor(recordId);
       expect(history.length, greaterThanOrEqualTo(2));
+      final recent = await b.engine.recentHistory(limit: 10);
+      expect(recent.any((entry) => entry.recordId == recordId), isTrue);
+      final activity = await b.engine.recentActivity(limit: 10);
+      expect(activity, isNotEmpty);
+      expect(activity.first.state, FirebaseSyncState.synced);
       final localVersion = history.firstWhere(
         (entry) => entry.source == 'local',
       );

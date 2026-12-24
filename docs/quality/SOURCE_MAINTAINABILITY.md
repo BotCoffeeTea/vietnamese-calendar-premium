@@ -58,9 +58,18 @@ Rà soát repository Flutter/Dart, backend Worker, SQLite, Firebase Sync, dữ l
 
 - Đã chuyển logic phân loại lỗi mạng/Firebase/mã hóa sang `firebase_sync_error_translator.dart`; engine chỉ gọi bộ chuyển đổi và xử lý kết quả.
 - Giữ nguyên các ánh xạ trạng thái: mất mạng, permission, authentication, quota, crypto, cấu hình, lỗi định dạng và lỗi không xác định; không đổi thông báo người dùng.
-- Thêm `firebase_sync_error_translator_test.dart` với 6 ca kiểm thử độc lập.
+- Thêm `firebase_sync_error_translator_test.dart` với 9 ca kiểm thử độc lập.
 - `sync_engine.dart` giảm từ 3.615 xuống khoảng 3528 dòng; phần phân loại lỗi không còn nằm trong engine.
-- Commit mới nhất của đợt này: `d9838f83add8a0700e9a4a6acdd03972ee975160`. CI, Android build, iOS build và Firebase Emulator đang được chạy lại trên commit mới; chưa coi đợt này hoàn tất trước khi các workflow báo xanh.
+- Đã rà soát mixin `_FirebaseSyncStatusOperations`: các dependency đều được khai báo, không trùng lặp hay thay đổi visibility; toàn bộ phương thức công khai (`status`, `diagnostics`, `recentHistory`, `historyFor`, `conflicts`, `lastLegacyImportAt`, `restoreHistory`, `recentActivity`, `recentRejections`) giữ nguyên API và hành vi.
+- Commit mới nhất của đợt này: `66cd56b098f237b463a0f0fe6e5f64d664858e5d`. Trạng thái CI, Android build, iOS build và Firebase Emulator trên PR #2 được theo dõi trước khi merge.
+
+### Đợt 2 — khôi phục kiểm thử hồi quy và giữ độ phủ
+
+- Khôi phục test màn hình đầy đủ của ứng dụng (`LichVietApp`) thay cho test thanh điều hướng đơn lẻ; chỉ thay các provider phụ trợ bằng bản no-op để tránh tác dụng phụ của scheduler/widget khi test, vẫn kiểm tra đủ 5 mục điều hướng và không đóng DB khi cây widget còn sống.
+- Khôi phục test hành động xuất/nhập `.ics` trên màn hình Sao lưu (mở hộp thoại xuất thực tế, đóng hộp thoại và kiểm tra thông báo nhập rỗng), thay vì chỉ kiểm tra nút có hiển thị.
+- Khôi phục kiểm tra `PrayerDetailScreen` với repository ghi nhận lời gọi `recordRead`; bổ sung test đơn vị cho `PrayerRepository.recordRead` để xác nhận tăng `read_count` và thứ tự đọc gần nhất.
+- Bổ sung kiểm tra `recentHistory()` và `recentActivity()` trong test xung đột đồng bộ, bảo đảm các phương thức đã chuyển sang mixin trạng thái vẫn hoạt động đúng.
+- Chưa merge; chờ CI xác nhận commit mới trên PR #2.
 
 ### Ranh giới tiếp theo
 
