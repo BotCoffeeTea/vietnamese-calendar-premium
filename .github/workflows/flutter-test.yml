@@ -48,6 +48,13 @@ jobs:
             echo "No changed Dart files to format."
           fi
 
+      - name: Diagnose sync engine formatter output
+        if: always()
+        run: |
+          cp lib/features/firebase_sync/data/sync_engine.dart /tmp/sync_engine.dart
+          dart format lib/features/firebase_sync/data/sync_engine.dart
+          diff -u /tmp/sync_engine.dart lib/features/firebase_sync/data/sync_engine.dart || true
+
       - name: Analyze
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
