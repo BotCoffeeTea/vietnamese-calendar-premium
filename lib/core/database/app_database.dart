@@ -19,8 +19,10 @@ class AppDatabase {
   Future<void>? _closing;
 
   Future<Database> get database async {
-    // Chờ lần đóng trước hoàn tất để không mở hai kết nối cùng một file.
-    await _closing;
+    // Chỉ chờ khi thực sự có thao tác đóng đang chạy. Tránh yield vô ích
+    // trước khi lưu Future mở DB, nếu không close() có thể chạy lọt vào khe này.
+    final closing = _closing;
+    if (closing != null) await closing;
 
     final existing = _databaseFuture;
     if (existing != null) return existing;
