@@ -1,0 +1,52 @@
+# Rà soát khả năng bảo trì mã nguồn
+
+Ngày rà soát: 2026-12-24
+
+## Phạm vi và nguyên tắc
+
+Rà soát repository Flutter/Dart, backend Worker, SQLite, Firebase Sync, dữ liệu lịch và các workflow. Tái cấu trúc phải giữ nguyên hành vi đã có, schema/migration và dữ liệu người dùng, thuật toán lịch âm, giao diện hiện tại, khả năng chạy offline, E2EE và cấu hình Firebase Spark. Không nâng cấp phụ thuộc hàng loạt hoặc thay đổi thuật toán mật mã chỉ để giảm số dòng.
+
+## Trạng thái nền đã xác minh
+
+- Android Build trên `main`, commit `67ee9a9`: thành công.
+- Firebase Emulator trên cùng commit: thành công.
+- Android Debug SHA Fingerprints: thành công.
+- CI tổng thể: thất bại tại bước Format check, trước bước Analyze/test. Formatter chỉ ra 4 tệp cần chuẩn hóa; log nêu rõ `app_theme.dart`, `calendar_screen.dart`, `home_dashboard_screen.dart` (cần lấy lại log đầy đủ để xác định tệp thứ tư).
+- Security Audit: source-audit và npm dependency-audit thành công; job Flutter dùng lại workflow CI và thất bại vì cùng lỗi Format check.
+- Widget tests: test suite chuyên biệt đã qua ở lượt chạy mới nhất quan sát được; lượt iOS build khi rà soát vẫn đang chạy.
+
+## Phát hiện kỹ thuật
+
+### Ưu tiên cao
+
+1. **Khởi tạo SQLite có nguy cơ mở nhiều kết nối đồng thời.** Getter cũ chỉ gán `_database` sau `await openDatabase`; nhiều repository/provider gọi đồng thời có thể cùng đi vào nhánh mở DB. Đã xử lý trên PR #2 bằng cách chia sẻ Future khởi tạo, tuần tự hóa mở lại sau close và thêm test 8 yêu cầu mở đồng thời. Chưa merge; chờ CI.
+2. **FirebaseSyncEngine quá lớn.** `lib/features/firebase_sync/data/sync_engine.dart` có khoảng 3.615 dòng, khiến vòng đời vault, thiết bị, ghép thiết bị, đồng bộ bản ghi, phục hồi/xung đột và lưu trạng thái khó được rà soát độc lập. Đây là ứng viên tách module lớn nhất, nhưng phải tách theo trách nhiệm và giữ nguyên giao thức dữ liệu/mật mã.
+3. **AppDatabase gộp nhiều trách nhiệm.** File vừa quản lý kết nối, schema ban đầu, migration, bảng đồng bộ và bảng nội dung cá nhân. Nên tách schema/migration thành các thành phần nội bộ sau khi bổ sung test migration theo từng phiên bản; không thay đổi thứ tự migration hoặc schemaVersion.
+4. **Providers tập trung toàn ứng dụng.** `lib/core/providers.dart` chứa wiring của hầu hết tính năng. Có thể phân nhóm provider theo feature để giảm coupling, nhưng cần giữ API provider ổn định trong đợt chuyển tiếp để không tạo thay đổi dây chuyền.
+
+### Ưu tiên trung bình
+
+5. **Định dạng mã nguồn chưa đồng nhất.** CI hiện yêu cầu Dart formatter cho `lib`, `test`, `integration_test`; phải format và kiểm tra toàn bộ trước khi merge refactor.
+6. **Tài liệu kiến trúc có dấu hiệu lỗi thời.** Sơ đồ kiến trúc còn mô tả điều hướng cũ và một số thư mục không tồn tại; cần cập nhật sau khi chốt cấu trúc thực tế, tránh dùng tài liệu sai làm cơ sở tái cấu trúc.
+7. **Lớp lưu cài đặt lặp mẫu SharedPreferences.** Nhiều store tự lấy instance và tự encode/decode. Chỉ nên hợp nhất phần truy cập/key-value dùng chung nếu giảm lặp mà không làm thay đổi key đang lưu hoặc kiểu dữ liệu cũ.
+8. **Truy vấn sự kiện đọc hai bảng và hợp nhất trong Dart.** Cần đo trên dữ liệu lớn và xem lại nguồn gốc hai bảng trước khi tối ưu SQL; không gộp bảng khi chưa có migration tương thích.
+
+## Kế hoạch tái cấu trúc an toàn
+
+1. Chuẩn hóa formatter, chạy analyze và toàn bộ test để thiết lập baseline xanh.
+2. Hoàn tất PR #2 về vòng đời SQLite và kiểm thử race condition.
+3. Tách FirebaseSyncEngine thành các thành phần nhỏ theo ranh giới nghiệp vụ (vault/device/link, record sync, conflict/recovery, orchestration). Giữ nguyên public facade, Firestore paths, serialization, version fields và crypto envelope; bổ sung test hồi quy trước mỗi lần chuyển.
+4. Tách AppDatabase schema/migrations theo từng phiên bản, giữ nguyên schemaVersion và migration cũ; kiểm thử nâng cấp từ mọi phiên bản được hỗ trợ.
+5. Phân nhóm Riverpod providers theo feature; tránh provider phụ thuộc ngược vào presentation.
+6. Rà soát repository/query và cache bằng benchmark hoặc test số lượng bản ghi lớn; chỉ tối ưu khi có số liệu.
+7. Cập nhật tài liệu, dependency inventory và quality gates; chạy Android, iOS, widget, Firebase Emulator, Security Audit trước khi merge.
+
+## Tiêu chí hoàn tất
+
+- `dart format --output=none --set-exit-if-changed lib test integration_test` không còn thay đổi.
+- `flutter analyze` không có lỗi.
+- Toàn bộ unit/widget/integration test liên quan đều xanh.
+- Migration test chứng minh dữ liệu cũ không mất.
+- Firebase Emulator và Security Audit xanh.
+- Android APK/AAB build thành công; iOS build không mã hóa ký thành công.
+- Không đổi UI, package/bundle ID, Firebase project, gói Spark, dữ liệu người dùng hoặc định dạng E2EE nếu chưa có kiểm thử tương thích.
