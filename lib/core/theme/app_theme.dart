@@ -10,7 +10,7 @@ class AppColors {
   static const Color jadePale = Color(0xFFF2F8F5);
   static const Color ivory = Color(0xFFF7F9F8);
   static const Color ivoryDeep = Color(0xFFEEF2F0);
-  static const Color champagne = Color(0xFF9B8050);
+  static const Color champagne = Color(0xFF75603B);
   static const Color champagneSoft = Color(0xFFF2EBDD);
   static const Color ink = Color(0xFF192B27);
   static const Color inkSoft = Color(0xFF667772);
