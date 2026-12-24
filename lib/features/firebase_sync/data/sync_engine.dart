@@ -1228,7 +1228,7 @@ class FirebaseSyncEngine {
       await _auth.deleteAccount();
     } catch (error) {
       final failure = FirebaseSyncErrorTranslator.translate(error);
-      final needsReauth = _errorCode(error) == 'requires-recent-login';
+      final needsReauth = FirebaseSyncErrorTranslator.errorCode(error) == 'requires-recent-login';
       final state =
           needsReauth ? FirebaseSyncState.reauthRequired : failure.state;
       final message = needsReauth
