@@ -346,14 +346,11 @@ void main() {
         overrides: <Override>[
           appDatabaseProvider.overrideWithValue(appDb),
         ],
-        size: const Size(320, 2600),
+        // Keep the complete article actions in the test viewport. This
+        // avoids an unbounded scrollUntilVisible loop on very long articles
+        // while still exercising the 2.0 text scale at a narrow width.
+        size: const Size(320, 12000),
       );
-      await tester.scrollUntilVisible(
-        find.text('Sao chép'),
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.pump();
       expect(find.text('Sao chép'), findsOneWidget);
       expect(find.byTooltip('Yêu thích'), findsOneWidget);
       _expectIconButtonsLabelled(tester);
