@@ -357,6 +357,12 @@ void main() {
       expect(find.text('Sao chép'), findsOneWidget);
       expect(find.byTooltip('Yêu thích'), findsOneWidget);
       _expectIconButtonsLabelled(tester);
+
+      // PrayerDetailScreen ghi lịch sử đọc bất đồng bộ trong initState.
+      // Chờ thao tác SQLite hoàn tất trước khi addTearDown đóng kết nối.
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
     },
   );
 
