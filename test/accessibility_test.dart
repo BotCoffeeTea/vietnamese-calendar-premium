@@ -46,13 +46,12 @@ Future<void> _pumpScaled(
         theme: AppTheme.light(),
         darkTheme: AppTheme.dark(),
         themeMode: themeMode,
-        builder:
-            (context, child) => MediaQuery(
-              data: MediaQuery.of(
-                context,
-              ).copyWith(textScaler: const TextScaler.linear(2.0)),
-              child: child!,
-            ),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: const TextScaler.linear(2.0)),
+          child: child!,
+        ),
         home: home,
       ),
     ),
@@ -124,10 +123,10 @@ void main() {
     sqfliteFfiInit();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(const MethodChannel('flutter_tts'), (
-          call,
-        ) async {
-          return 1;
-        });
+      call,
+    ) async {
+      return 1;
+    });
   });
 
   setUp(() {

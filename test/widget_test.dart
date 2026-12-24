@@ -27,7 +27,7 @@ class _EmptyEventRepository extends EventRepository {
 
 class _NoopReminderScheduler extends ReminderScheduler {
   _NoopReminderScheduler()
-    : super(AppDatabase.instance, EventRepository(AppDatabase.instance));
+      : super(AppDatabase.instance, EventRepository(AppDatabase.instance));
 
   @override
   Future<void> syncAll({
@@ -38,10 +38,10 @@ class _NoopReminderScheduler extends ReminderScheduler {
 
 class _NoopWidgetUpdateManager extends WidgetUpdateManager {
   _NoopWidgetUpdateManager()
-    : super(
-        bridge: const MethodChannelWidgetBridge(),
-        configStore: WidgetConfigStore(),
-      );
+      : super(
+          bridge: const MethodChannelWidgetBridge(),
+          configStore: WidgetConfigStore(),
+        );
 
   @override
   Future<void> refresh({

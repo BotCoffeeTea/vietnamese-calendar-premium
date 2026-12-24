@@ -291,12 +291,11 @@ class LichPhapCatalog {
   }) {
     final formula = map['formula'] is String ? map['formula']! as String : null;
     final explicitMethod = _str(map['calculationMethod']);
-    final fallbackMethod =
-        formula == null
-            ? 'Chưa có công thức được xác minh trong bản này; chỉ ghi nhận tên, '
-                'phân loại, ý nghĩa tham khảo và nguồn.'
-            : (calculationMethods[formula] ??
-                'Công thức $formula đã triển khai; chưa đối chiếu bản in.');
+    final fallbackMethod = formula == null
+        ? 'Chưa có công thức được xác minh trong bản này; chỉ ghi nhận tên, '
+            'phân loại, ý nghĩa tham khảo và nguồn.'
+        : (calculationMethods[formula] ??
+            'Công thức $formula đã triển khai; chưa đối chiếu bản in.');
     return LichPhapEntry(
       id: _str(map['id']),
       name: _str(map['name']),

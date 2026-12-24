@@ -45,11 +45,9 @@ void main() {
   }
 
   Future<void> pumpUntilFound(WidgetTester tester, Finder finder) async {
-    for (
-      var attempt = 0;
-      attempt < 30 && finder.evaluate().isEmpty;
-      attempt++
-    ) {
+    for (var attempt = 0;
+        attempt < 30 && finder.evaluate().isEmpty;
+        attempt++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 50)),
       );
@@ -58,11 +56,9 @@ void main() {
   }
 
   Future<void> pumpUntilGone(WidgetTester tester, Finder finder) async {
-    for (
-      var attempt = 0;
-      attempt < 30 && finder.evaluate().isNotEmpty;
-      attempt++
-    ) {
+    for (var attempt = 0;
+        attempt < 30 && finder.evaluate().isNotEmpty;
+        attempt++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 50)),
       );

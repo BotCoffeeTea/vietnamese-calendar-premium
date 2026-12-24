@@ -105,8 +105,7 @@ class IcsService {
     var skipped = 0;
     for (final event in parsed) {
       final key = _duplicateKey(event);
-      final duplicate =
-          existingIds.contains(event.id) ||
+      final duplicate = existingIds.contains(event.id) ||
           existingKeys.contains(key) ||
           seenIds.contains(event.id) ||
           seenKeys.contains(key);
@@ -282,12 +281,9 @@ class IcsService {
     final reminderCustom = int.tryParse(
       values['X-LICHVIET-REMINDER-MINUTES']?.trim() ?? '',
     );
-    var reminderMinutes =
-        alarmTrigger == null
-            ? (reminderCustom != null && reminderCustom >= 0
-                ? reminderCustom
-                : 0)
-            : _parseTriggerMinutes(alarmTrigger);
+    var reminderMinutes = alarmTrigger == null
+        ? (reminderCustom != null && reminderCustom >= 0 ? reminderCustom : 0)
+        : _parseTriggerMinutes(alarmTrigger);
     if (reminderMinutes < 0) reminderMinutes = 0;
     final descriptionRaw = values['DESCRIPTION'];
     final description =
@@ -391,9 +387,9 @@ class IcsService {
 
   String _duplicateKey(AppEvent event) {
     final title = event.title.trim().toLowerCase().replaceAll(
-      RegExp(r'\s+'),
-      ' ',
-    );
+          RegExp(r'\s+'),
+          ' ',
+        );
     final date = _resolveDate(event)?.iso ?? _lunarKey(event);
     return '$title|$date';
   }
@@ -437,9 +433,8 @@ class IcsService {
     for (final segment in segments.skip(1)) {
       final eq = segment.indexOf('=');
       if (eq <= 0) continue;
-      params[segment.substring(0, eq).toUpperCase()] = segment
-          .substring(eq + 1)
-          .replaceAll('"', '');
+      params[segment.substring(0, eq).toUpperCase()] =
+          segment.substring(eq + 1).replaceAll('"', '');
     }
     return _ContentLine(
       name: name,
@@ -496,8 +491,7 @@ class IcsService {
     final hours = int.tryParse(match.group(4) ?? '') ?? 0;
     final minutes = int.tryParse(match.group(5) ?? '') ?? 0;
     final seconds = int.tryParse(match.group(6) ?? '') ?? 0;
-    final total =
-        weeks * 7 * 24 * 60 +
+    final total = weeks * 7 * 24 * 60 +
         days * 24 * 60 +
         hours * 60 +
         minutes +

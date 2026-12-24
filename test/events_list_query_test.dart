@@ -541,7 +541,7 @@ void main() {
       SharedPreferences.setMockInitialValues(<String, Object>{
         EventsQueryStore.prefsKey:
             '{"filter":{"types":["task"],"sources":[],"categories":[]},'
-            '"sort":"title"}',
+                '"sort":"title"}',
       });
       await pumpScreen(tester);
 

@@ -139,10 +139,9 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
                   ),
                   _StatusRow(
                     label: 'Đồng bộ gần nhất',
-                    value:
-                        status?.lastSyncAt == null
-                            ? 'Chưa đồng bộ'
-                            : _formatDate(status!.lastSyncAt!),
+                    value: status?.lastSyncAt == null
+                        ? 'Chưa đồng bộ'
+                        : _formatDate(status!.lastSyncAt!),
                   ),
                   const SizedBox(height: 12),
                   Wrap(
@@ -473,8 +472,7 @@ class _SyncScreenState extends ConsumerState<SyncScreen> {
     ref.invalidate(prayerFavoritesProvider);
     ref.invalidate(prayerRecentProvider);
     ref.invalidate(personalPrayerArticlesProvider);
-    final AppSettings settings =
-        ref.read(settingsProvider).valueOrNull ??
+    final AppSettings settings = ref.read(settingsProvider).valueOrNull ??
         await ref.read(settingsProvider.future);
     await ref
         .read(reminderSchedulerProvider)

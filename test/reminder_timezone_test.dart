@@ -58,7 +58,8 @@ AppEvent buildEvent({
 
 class _RecordingGateway extends ReminderNotificationGateway {
   final List<({int id, String title, String body, DateTime scheduledAt})>
-  scheduled = <({int id, String title, String body, DateTime scheduledAt})>[];
+      scheduled =
+      <({int id, String title, String body, DateTime scheduledAt})>[];
   int cancelCount = 0;
 
   @override
@@ -82,10 +83,10 @@ class _RecordingGateway extends ReminderNotificationGateway {
 
 class _FakeScheduler extends ReminderScheduler {
   _FakeScheduler()
-    : super(
-        AppDatabase(databasePath: ':memory:'),
-        EventRepository(AppDatabase(databasePath: ':memory:')),
-      );
+      : super(
+          AppDatabase(databasePath: ':memory:'),
+          EventRepository(AppDatabase(databasePath: ':memory:')),
+        );
 
   int syncCount = 0;
   bool? lastEnabled;
@@ -264,18 +265,16 @@ void main() {
         reminderMinutesBefore: 7200,
       );
       final now = DateTime.utc(2024, 2, 1, 0, 0);
-      final vietnamPlan =
-          buildReminderPlans(
-            events: <AppEvent>[gio],
-            now: now,
-            mode: ReminderTimezoneMode.vietnam,
-          ).single;
-      final devicePlan =
-          buildReminderPlans(
-            events: <AppEvent>[gio],
-            now: now,
-            mode: ReminderTimezoneMode.device,
-          ).single;
+      final vietnamPlan = buildReminderPlans(
+        events: <AppEvent>[gio],
+        now: now,
+        mode: ReminderTimezoneMode.vietnam,
+      ).single;
+      final devicePlan = buildReminderPlans(
+        events: <AppEvent>[gio],
+        now: now,
+        mode: ReminderTimezoneMode.device,
+      ).single;
       expect(devicePlan.date, vietnamPlan.date);
       expect(
         VietnamCalendarEngine.solarToLunar(devicePlan.date),
@@ -577,13 +576,12 @@ void main() {
       );
       await scheduler.syncAll(enabled: true);
 
-      final expected =
-          DateTime(
-            2024,
-            2,
-            10,
-            8,
-          ).subtract(const Duration(minutes: 4320)).toUtc();
+      final expected = DateTime(
+        2024,
+        2,
+        10,
+        8,
+      ).subtract(const Duration(minutes: 4320)).toUtc();
       expect(gateway.scheduled, hasLength(1));
       expect(gateway.scheduled.single.scheduledAt, expected);
       expect(
@@ -714,10 +712,10 @@ void main() {
         find.textContaining('Giữ giờ nhắc theo múi giờ hiện tại của thiết bị'),
         findsOneWidget,
       );
-      final segmentedAfter = tester
-          .widget<SegmentedButton<ReminderTimezoneMode>>(
-            find.byType(SegmentedButton<ReminderTimezoneMode>),
-          );
+      final segmentedAfter =
+          tester.widget<SegmentedButton<ReminderTimezoneMode>>(
+        find.byType(SegmentedButton<ReminderTimezoneMode>),
+      );
       expect(segmentedAfter.selected, <ReminderTimezoneMode>{
         ReminderTimezoneMode.device,
       });

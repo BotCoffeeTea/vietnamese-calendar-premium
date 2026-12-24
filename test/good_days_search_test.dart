@@ -16,11 +16,11 @@ import 'package:vietnamese_calendar_premium/features/utilities/presentation/good
 import 'package:vietnamese_calendar_premium/features/utilities/presentation/utilities_screen.dart';
 
 LichPhapCatalog emptyCatalog() => LichPhapCatalog.fromJsonStrings(
-  sourcesJson: '{}',
-  trucJson: '{}',
-  tuJson: '{}',
-  saoJson: '{}',
-);
+      sourcesJson: '{}',
+      trucJson: '{}',
+      tuJson: '{}',
+      saoJson: '{}',
+    );
 
 Future<void> pumpGoodDays(
   WidgetTester tester, {
@@ -99,9 +99,8 @@ void main() {
         catalog: catalog,
       );
       expect(results.length, greaterThan(1));
-      final minRank = results
-          .map((result) => result.rank)
-          .reduce((a, b) => a < b ? a : b);
+      final minRank =
+          results.map((result) => result.rank).reduce((a, b) => a < b ? a : b);
       expect(results.first.rank, minRank);
       for (var index = 1; index < results.length; index++) {
         final previous = results[index - 1];
@@ -126,8 +125,8 @@ void main() {
           verdict == 'thuan_loi'
               ? 0
               : verdict == 'xung_dot'
-              ? 1
-              : 2,
+                  ? 1
+                  : 2,
         );
       }
     });

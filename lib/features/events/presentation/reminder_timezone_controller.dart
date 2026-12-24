@@ -5,8 +5,8 @@ import '../domain/reminder_timezone.dart';
 
 final reminderTimezoneProvider =
     AsyncNotifierProvider<ReminderTimezoneController, ReminderTimezoneMode>(
-      ReminderTimezoneController.new,
-    );
+  ReminderTimezoneController.new,
+);
 
 class ReminderTimezoneController extends AsyncNotifier<ReminderTimezoneMode> {
   final ReminderTimezoneStore _store = ReminderTimezoneStore();

@@ -32,10 +32,9 @@ class TodayOverviewSnapshot {
     final almanac = VietnamCalendarEngine.almanacFor(date);
     final termOnDate = VietnamCalendarEngine.solarTermOnDate(date);
     final nextTerm = VietnamCalendarEngine.nextSolarTerm(date);
-    final termLabel =
-        termOnDate != null
-            ? 'Hôm nay: ${termOnDate.label}'
-            : nextTerm != null
+    final termLabel = termOnDate != null
+        ? 'Hôm nay: ${termOnDate.label}'
+        : nextTerm != null
             ? 'Tiết khí tới: ${nextTerm.label} • ${nextTerm.date.display}'
             : 'Không có dữ liệu tiết khí';
     return TodayOverviewSnapshot(
@@ -88,10 +87,9 @@ String? nextAuspiciousHourLabel({
   final tomorrow = SolarDate.fromDateTime(now).addDays(1);
   if (!VietnamCalendarEngine.isSupportedSolarDate(tomorrow)) return null;
   final tomorrowAlmanac = VietnamCalendarEngine.almanacFor(tomorrow);
-  final first =
-      tomorrowAlmanac.auspiciousHours.isEmpty
-          ? null
-          : tomorrowAlmanac.auspiciousHours.first;
+  final first = tomorrowAlmanac.auspiciousHours.isEmpty
+      ? null
+      : tomorrowAlmanac.auspiciousHours.first;
   if (first == null) return null;
   return 'Ngày mai • ${first.branchName} ${first.timeRange}';
 }

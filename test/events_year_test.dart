@@ -111,11 +111,10 @@ void main() {
       final end = SolarDate(year: 2025, month: 12, day: 31);
       for (final event in allEvents) {
         final direct = EventRecurrence.occurrencesBetween(event, start, end);
-        final actual =
-            occurrences
-                .where((item) => item.event.id == event.id)
-                .map((item) => item.date)
-                .toList();
+        final actual = occurrences
+            .where((item) => item.event.id == event.id)
+            .map((item) => item.date)
+            .toList();
         expect(actual, direct, reason: event.id);
         for (final date in actual) {
           expect(date.year, 2025);
@@ -127,9 +126,10 @@ void main() {
       final occurrences = EventYearOverview.occurrencesFor(allEvents, 2025);
       final groups = EventYearOverview.monthsFor(allEvents, 2025);
 
-      final expectedMonths =
-          <int>{for (final item in occurrences) item.date.month}.toList()
-            ..sort();
+      final expectedMonths = <int>{
+        for (final item in occurrences) item.date.month
+      }.toList()
+        ..sort();
       expect(groups.map((group) => group.month).toList(), expectedMonths);
 
       final flattened = <String>[];

@@ -474,11 +474,12 @@ void main() {
     );
     final db = await appDb.database;
 
-    final versions =
-        (await db.query(
-          'schema_migrations',
-          orderBy: 'version',
-        )).map((row) => row['version']).toList();
+    final versions = (await db.query(
+      'schema_migrations',
+      orderBy: 'version',
+    ))
+        .map((row) => row['version'])
+        .toList();
     expect(versions, <Object?>[1, 2, 3, 4, 5]);
 
     final events = await db.query('calendar_events');
@@ -532,11 +533,12 @@ void main() {
     );
     final db = await appDb.database;
 
-    final versions =
-        (await db.query(
-          'schema_migrations',
-          orderBy: 'version',
-        )).map((row) => row['version']).toList();
+    final versions = (await db.query(
+      'schema_migrations',
+      orderBy: 'version',
+    ))
+        .map((row) => row['version'])
+        .toList();
     expect(versions, <Object?>[2, 3, 4, 5]);
 
     final records = await db.query('firebase_sync_records');
@@ -613,11 +615,12 @@ void main() {
     );
     final db = await appDb.database;
 
-    final versions =
-        (await db.query(
-          'schema_migrations',
-          orderBy: 'version',
-        )).map((row) => row['version']).toList();
+    final versions = (await db.query(
+      'schema_migrations',
+      orderBy: 'version',
+    ))
+        .map((row) => row['version'])
+        .toList();
     expect(versions, <Object?>[3, 4, 5]);
 
     final prayers = await db.query('prayer_personal_articles');
@@ -691,11 +694,12 @@ void main() {
     );
     final db = await appDb.database;
 
-    final versions =
-        (await db.query(
-          'schema_migrations',
-          orderBy: 'version',
-        )).map((row) => row['version']).toList();
+    final versions = (await db.query(
+      'schema_migrations',
+      orderBy: 'version',
+    ))
+        .map((row) => row['version'])
+        .toList();
     expect(versions, <Object?>[4, 5]);
 
     final notes = await db.query('notes');

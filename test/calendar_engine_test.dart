@@ -262,10 +262,9 @@ void main() {
           isTrue,
         );
       }
-      final keys =
-          holidays
-              .map((holiday) => '${holiday.date.iso}|${holiday.name}')
-              .toSet();
+      final keys = holidays
+          .map((holiday) => '${holiday.date.iso}|${holiday.name}')
+          .toSet();
       expect(keys.length, holidays.length);
     });
   });

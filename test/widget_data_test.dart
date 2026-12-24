@@ -579,8 +579,8 @@ void main() {
         profileId: instance.profileId,
         colorTheme: WidgetColorTheme.champagne,
       );
-      final bridge =
-          _FakeWidgetBridge()..instances = <WidgetInstanceInfo>[instance];
+      final bridge = _FakeWidgetBridge()
+        ..instances = <WidgetInstanceInfo>[instance];
       bridge.instanceConfigs[instance.id] = instanceConfig;
       await pumpStudio(tester, bridge: bridge, events: const <AppEvent>[]);
 
@@ -637,15 +637,14 @@ void main() {
           WidgetSize.medium,
         ).copyWith(colorTheme: WidgetColorTheme.ivory),
       );
-      final bridge =
-          _FakeWidgetBridge()
-            ..instances = const <WidgetInstanceInfo>[
-              WidgetInstanceInfo(
-                id: 'ios:LichVietWidget:1',
-                size: WidgetSize.medium,
-                profileId: 'size:2x2',
-              ),
-            ];
+      final bridge = _FakeWidgetBridge()
+        ..instances = const <WidgetInstanceInfo>[
+          WidgetInstanceInfo(
+            id: 'ios:LichVietWidget:1',
+            size: WidgetSize.medium,
+            profileId: 'size:2x2',
+          ),
+        ];
       await pumpStudio(tester, bridge: bridge, events: const <AppEvent>[]);
 
       final chip = find.text('2×2 • ios:LichVietWidget:1');

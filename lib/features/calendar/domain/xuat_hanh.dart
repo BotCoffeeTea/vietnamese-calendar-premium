@@ -364,31 +364,28 @@ class XuatHanhCatalog {
     List<Object?> raw, {
     required String systemId,
   }) {
-    return raw
-        .map(_asMap)
-        .map((map) {
-          return XuatHanhDirection(
-            id: _str(map['id']),
-            systemId: systemId,
-            can: _str(map['can']),
-            canIndex:
-                map['canIndex'] is num ? (map['canIndex']! as num).toInt() : -1,
-            direction: _str(map['direction']),
-            meaning: _str(map['meaning']),
-            notion: _str(map['notion']),
-            notionLabel: _str(map['notionLabel']),
-            calculationMethod: _str(map['calculationMethod']),
-            cycle: _str(map['cycle']),
-            goodFor: _strings(map['goodFor']),
-            avoid: _strings(map['avoid']),
-            sourceIds: _strings(map['sources']),
-            confidence: _str(map['confidence']),
-            variantNotes: _str(map['variantNotes']),
-            license: _str(map['license']),
-            version: _str(map['version']),
-          );
-        })
-        .toList(growable: false);
+    return raw.map(_asMap).map((map) {
+      return XuatHanhDirection(
+        id: _str(map['id']),
+        systemId: systemId,
+        can: _str(map['can']),
+        canIndex:
+            map['canIndex'] is num ? (map['canIndex']! as num).toInt() : -1,
+        direction: _str(map['direction']),
+        meaning: _str(map['meaning']),
+        notion: _str(map['notion']),
+        notionLabel: _str(map['notionLabel']),
+        calculationMethod: _str(map['calculationMethod']),
+        cycle: _str(map['cycle']),
+        goodFor: _strings(map['goodFor']),
+        avoid: _strings(map['avoid']),
+        sourceIds: _strings(map['sources']),
+        confidence: _str(map['confidence']),
+        variantNotes: _str(map['variantNotes']),
+        license: _str(map['license']),
+        version: _str(map['version']),
+      );
+    }).toList(growable: false);
   }
 
   static Map<String, Object?> _asMap(Object? raw) {

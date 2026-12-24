@@ -39,10 +39,13 @@ class PrayerRepository {
       limit: 1,
     );
     if (existing.isEmpty) {
-      await db.insert('prayer_favorites', <String, Object?>{
-        'article_id': articleId,
-        'created_at': DateTime.now().millisecondsSinceEpoch,
-      }, conflictAlgorithm: ConflictAlgorithm.replace);
+      await db.insert(
+          'prayer_favorites',
+          <String, Object?>{
+            'article_id': articleId,
+            'created_at': DateTime.now().millisecondsSinceEpoch,
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace);
     } else {
       await db.delete(
         'prayer_favorites',
@@ -63,11 +66,14 @@ class PrayerRepository {
       limit: 1,
     );
     if (existing.isEmpty) {
-      await db.insert('prayer_history', <String, Object?>{
-        'article_id': articleId,
-        'last_read_at': now,
-        'read_count': 1,
-      }, conflictAlgorithm: ConflictAlgorithm.replace);
+      await db.insert(
+          'prayer_history',
+          <String, Object?>{
+            'article_id': articleId,
+            'last_read_at': now,
+            'read_count': 1,
+          },
+          conflictAlgorithm: ConflictAlgorithm.replace);
     } else {
       final count = (existing.first['read_count'] as int?) ?? 1;
       await db.update(
@@ -114,29 +120,32 @@ class PrayerRepository {
     );
     final createdAt =
         existing.isEmpty ? now : (existing.first['created_at'] as int?) ?? now;
-    await db.insert('prayer_personal_articles', <String, Object?>{
-      'id': article.id,
-      'based_on_id': article.basedOnId,
-      'title': article.title,
-      'category': article.category,
-      'occasion': article.occasion,
-      'tradition': article.tradition,
-      'intro': article.intro,
-      'offering_guide': article.offeringGuide,
-      'prayer_text': article.prayerText,
-      'explanation': article.explanation,
-      'source_refs_json': jsonEncode(
-        article.sourceReferences
-            .map((reference) => reference.toJson())
-            .toList(growable: false),
-      ),
-      'editorial_status': article.editorialStatus.name,
-      'license_status': article.licenseStatus.name,
-      'version': article.version,
-      'created_at': createdAt,
-      'updated_at': now,
-      'deleted_at': null,
-    }, conflictAlgorithm: ConflictAlgorithm.replace);
+    await db.insert(
+        'prayer_personal_articles',
+        <String, Object?>{
+          'id': article.id,
+          'based_on_id': article.basedOnId,
+          'title': article.title,
+          'category': article.category,
+          'occasion': article.occasion,
+          'tradition': article.tradition,
+          'intro': article.intro,
+          'offering_guide': article.offeringGuide,
+          'prayer_text': article.prayerText,
+          'explanation': article.explanation,
+          'source_refs_json': jsonEncode(
+            article.sourceReferences
+                .map((reference) => reference.toJson())
+                .toList(growable: false),
+          ),
+          'editorial_status': article.editorialStatus.name,
+          'license_status': article.licenseStatus.name,
+          'version': article.version,
+          'created_at': createdAt,
+          'updated_at': now,
+          'deleted_at': null,
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace);
     LocalDataChangeNotifier.instance.notifyChanged();
   }
 

@@ -27,10 +27,9 @@ class EventRepository {
         table,
         where: includeDeleted ? null : 'deleted_at IS NULL',
       );
-      final source =
-          table == 'personal_events'
-              ? EventSource.personal
-              : EventSource.calendar;
+      final source = table == 'personal_events'
+          ? EventSource.personal
+          : EventSource.calendar;
       for (final row in rows) {
         events.add(AppEvent.fromMap(row, source: source));
       }
@@ -51,10 +50,9 @@ class EventRepository {
       if (rows.isNotEmpty) {
         return AppEvent.fromMap(
           rows.first,
-          source:
-              table == 'personal_events'
-                  ? EventSource.personal
-                  : EventSource.calendar,
+          source: table == 'personal_events'
+              ? EventSource.personal
+              : EventSource.calendar,
         );
       }
     }
@@ -63,14 +61,12 @@ class EventRepository {
 
   Future<void> save(AppEvent event) async {
     final db = await _db;
-    final target =
-        event.source == EventSource.personal
-            ? 'personal_events'
-            : 'calendar_events';
-    final other =
-        event.source == EventSource.personal
-            ? 'calendar_events'
-            : 'personal_events';
+    final target = event.source == EventSource.personal
+        ? 'personal_events'
+        : 'calendar_events';
+    final other = event.source == EventSource.personal
+        ? 'calendar_events'
+        : 'personal_events';
 
     await db.transaction((txn) async {
       await txn.delete(other, where: 'id = ?', whereArgs: <Object?>[event.id]);
@@ -94,14 +90,12 @@ class EventRepository {
     final db = await _db;
     await db.transaction((txn) async {
       for (final event in events) {
-        final target =
-            event.source == EventSource.personal
-                ? 'personal_events'
-                : 'calendar_events';
-        final other =
-            event.source == EventSource.personal
-                ? 'calendar_events'
-                : 'personal_events';
+        final target = event.source == EventSource.personal
+            ? 'personal_events'
+            : 'calendar_events';
+        final other = event.source == EventSource.personal
+            ? 'calendar_events'
+            : 'personal_events';
         await txn.delete(
           other,
           where: 'id = ?',
@@ -119,10 +113,9 @@ class EventRepository {
 
   Future<void> softDelete(AppEvent event) async {
     final db = await _db;
-    final table =
-        event.source == EventSource.personal
-            ? 'personal_events'
-            : 'calendar_events';
+    final table = event.source == EventSource.personal
+        ? 'personal_events'
+        : 'calendar_events';
     final now = DateTime.now();
     await db.update(
       table,
@@ -138,10 +131,9 @@ class EventRepository {
 
   Future<void> restore(AppEvent event) async {
     final db = await _db;
-    final table =
-        event.source == EventSource.personal
-            ? 'personal_events'
-            : 'calendar_events';
+    final table = event.source == EventSource.personal
+        ? 'personal_events'
+        : 'calendar_events';
     final now = DateTime.now();
     await db.update(
       table,

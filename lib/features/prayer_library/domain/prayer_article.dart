@@ -226,11 +226,10 @@ class PrayerArticle {
   /// Tương thích: truyền thống/vùng miền của bài.
   String get region => tradition;
 
-  String get searchText =>
-      '$title $category $occasion $tradition '
-              '$intro $offeringGuide $prayerText $explanation '
-              '${sourceReferences.map((reference) => '${reference.title} ${reference.note} ${reference.author ?? ''} ${reference.year ?? ''} ${reference.page ?? ''} ${reference.url ?? ''}').join(' ')}'
-          .toLowerCase();
+  String get searchText => '$title $category $occasion $tradition '
+          '$intro $offeringGuide $prayerText $explanation '
+          '${sourceReferences.map((reference) => '${reference.title} ${reference.note} ${reference.author ?? ''} ${reference.year ?? ''} ${reference.page ?? ''} ${reference.url ?? ''}').join(' ')}'
+      .toLowerCase();
 
   /// Đọc bài theo cấu trúc dữ liệu mới (bài riêng hoặc JSON mới).
   factory PrayerArticle.fromJson(Map<String, Object?> json) {
@@ -284,20 +283,17 @@ class PrayerArticle {
       category: category,
       occasion: occasion,
       tradition: (json['region'] ?? '') as String,
-      intro:
-          'Bài văn khấn thuộc nhóm “$category”, dịp $occasionLabel. '
+      intro: 'Bài văn khấn thuộc nhóm “$category”, dịp $occasionLabel. '
           'Nội dung được biên tập ngắn gọn theo lưu truyền dân gian, chỉ mang '
           'tính tham khảo, không bắt buộc, có thể có dị bản theo vùng miền và '
           'gia đình. Khi hành lễ có thể đọc tên người, ngày tháng theo phong '
           'tục địa phương.',
-      offeringGuide:
-          'Lễ vật tùy tâm, tùy điều kiện và phong tục từng vùng '
+      offeringGuide: 'Lễ vật tùy tâm, tùy điều kiện và phong tục từng vùng '
           'miền; thường là hương, hoa, trà quả, trầu cau, bánh kẹo hoặc mâm '
           'cúng truyền thống. Không bắt buộc đầy đủ các món; quan trọng là '
           'lòng thành.',
       prayerText: (json['content'] ?? '') as String,
-      explanation:
-          'Khi hành lễ nên ăn mặc chỉnh tề, giữ lòng thành kính, '
+      explanation: 'Khi hành lễ nên ăn mặc chỉnh tề, giữ lòng thành kính, '
           'đọc rõ ràng, không vội vàng. Tên người, ngày tháng trong bài có '
           'thể thay bằng thông tin thực tế. Mỗi vùng miền và gia đình có thể '
           'có cách khấn khác; bài này chỉ là bản tham khảo, chưa đối chiếu '
@@ -306,15 +302,13 @@ class PrayerArticle {
         <PrayerSourceReference>[
           PrayerSourceReference(
             title: 'Ghi chú nguồn của bộ dữ liệu cũ',
-            note:
-                legacySource.isEmpty
-                    ? 'Không có ghi chú nguồn trong dữ liệu cũ.'
-                    : legacySource,
+            note: legacySource.isEmpty
+                ? 'Không có ghi chú nguồn trong dữ liệu cũ.'
+                : legacySource,
           ),
           const PrayerSourceReference(
             title: 'Nguồn tham khảo do người dùng cung cấp',
-            note:
-                'Trang lichngaytot.com do người dùng chỉ định để tham khảo; '
+            note: 'Trang lichngaytot.com do người dùng chỉ định để tham khảo; '
                 'đã mở xác nhận trang tổng hợp tồn tại nhưng trang chỉ liệt kê '
                 'nhóm bài và liên kết, không dẫn sách/tác giả/năm/trang cho '
                 'từng bài; chưa tải hoặc đối chiếu nội dung từng bài, không '
@@ -368,10 +362,9 @@ class PrayerSearchGroup {
   /// Từ khóa chỉ xét tiêu đề, danh mục, dịp và truyền thống để tránh bài nào
   /// cũng khớp vì nhắc tới Thổ Công hay Gia tiên trong phần nội dung.
   bool matches(PrayerArticle article) {
-    final header =
-        '${article.title} ${article.category} '
-                '${article.occasion} ${article.tradition}'
-            .toLowerCase();
+    final header = '${article.title} ${article.category} '
+            '${article.occasion} ${article.tradition}'
+        .toLowerCase();
     return keywords.any((keyword) => header.contains(keyword));
   }
 }

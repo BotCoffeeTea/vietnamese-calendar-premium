@@ -325,14 +325,12 @@ class LichPhapEngine {
         LichPhapFactor(
           layer: '12 thần ngày',
           entryId: thanNgay.id,
-          text:
-              isHoangDao
-                  ? 'Ngày hoàng đạo (${thanNgay.name}) theo 12 thần ngày; quan niệm truyền thống coi là thuận cho việc thường ngày.'
-                  : 'Ngày hắc đạo (${thanNgay.name}) theo 12 thần ngày; quan niệm truyền thống thường coi là kỵ việc lớn.',
-          kind:
-              isHoangDao
-                  ? LichPhapFactorKind.positive
-                  : LichPhapFactorKind.negative,
+          text: isHoangDao
+              ? 'Ngày hoàng đạo (${thanNgay.name}) theo 12 thần ngày; quan niệm truyền thống coi là thuận cho việc thường ngày.'
+              : 'Ngày hắc đạo (${thanNgay.name}) theo 12 thần ngày; quan niệm truyền thống thường coi là kỵ việc lớn.',
+          kind: isHoangDao
+              ? LichPhapFactorKind.positive
+              : LichPhapFactorKind.negative,
           ruleSummary: catalog.methodFor('day_officer_by_month'),
           sourceIds: thanNgay.sourceIds,
           verifiedRule: true,

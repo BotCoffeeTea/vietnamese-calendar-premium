@@ -179,10 +179,9 @@ class _SolarTermsScreenState extends State<SolarTermsScreen> {
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color:
-                                  occurrence.term.isMajor
-                                      ? theme.colorScheme.primaryContainer
-                                      : theme.colorScheme.secondaryContainer,
+                              color: occurrence.term.isMajor
+                                  ? theme.colorScheme.primaryContainer
+                                  : theme.colorScheme.secondaryContainer,
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
@@ -190,12 +189,9 @@ class _SolarTermsScreenState extends State<SolarTermsScreen> {
                                   ? 'Trung khí'
                                   : 'Tiết khí',
                               style: theme.textTheme.labelSmall?.copyWith(
-                                color:
-                                    occurrence.term.isMajor
-                                        ? theme.colorScheme.onPrimaryContainer
-                                        : theme
-                                            .colorScheme
-                                            .onSecondaryContainer,
+                                color: occurrence.term.isMajor
+                                    ? theme.colorScheme.onPrimaryContainer
+                                    : theme.colorScheme.onSecondaryContainer,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -281,8 +277,8 @@ class _AlmanacLookupScreenState extends ConsumerState<AlmanacLookupScreen> {
   Future<void> _openEditor({AppEvent? existing}) async {
     final result = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
-        builder:
-            (_) => EventEditorScreen(event: existing, initialDate: _solarDate),
+        builder: (_) =>
+            EventEditorScreen(event: existing, initialDate: _solarDate),
       ),
     );
     if (result == true) {

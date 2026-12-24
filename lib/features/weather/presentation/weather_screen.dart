@@ -30,93 +30,89 @@ class WeatherScreen extends ConsumerWidget {
         ],
       ),
       body: SafeArea(
-        child:
-            !settings.weatherEnabled
-                ? const EmptyState(
-                  icon: Icons.cloud_off_outlined,
-                  title: 'Thời tiết đang tắt',
-                  message:
-                      'Bật thời tiết trong Cài đặt để xem thông tin thời tiết '
-                      'tại vị trí đã chọn. Lịch và sự kiện không bị ảnh hưởng.',
-                )
-                : weather.when(
-                  loading:
-                      () => const LoadingView(label: 'Đang tải thời tiết…'),
-                  error:
-                      (error, _) => ErrorView(
-                        message: 'Không tải được thời tiết: $error',
-                        onRetry: () => ref.invalidate(weatherProvider),
-                      ),
-                  data: (data) {
-                    if (data == null) {
-                      return const EmptyState(
-                        icon: Icons.location_off_outlined,
-                        title: 'Chưa có dữ liệu thời tiết',
-                        message:
-                            'Kiểm tra vị trí trong Cài đặt hoặc thử lại khi '
-                            'có kết nối Internet.',
-                      );
-                    }
-                    return ListView(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-                      children: [
-                        _CurrentWeatherCard(data: data),
-                        const SizedBox(height: 18),
-                        if (data.daily.isNotEmpty) ...[
-                          const SectionTitle(
-                            title: 'Dự báo 7 ngày',
-                            subtitle:
-                                'Nhiệt độ cao nhất và thấp nhất theo giờ Việt Nam',
-                          ),
-                          const SizedBox(height: 10),
-                          SurfaceCard(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 6,
-                            ),
-                            child: Column(
-                              children: [
-                                for (final day in data.daily)
-                                  _ForecastRow(day: day),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 18),
-                        ],
+        child: !settings.weatherEnabled
+            ? const EmptyState(
+                icon: Icons.cloud_off_outlined,
+                title: 'Thời tiết đang tắt',
+                message:
+                    'Bật thời tiết trong Cài đặt để xem thông tin thời tiết '
+                    'tại vị trí đã chọn. Lịch và sự kiện không bị ảnh hưởng.',
+              )
+            : weather.when(
+                loading: () => const LoadingView(label: 'Đang tải thời tiết…'),
+                error: (error, _) => ErrorView(
+                  message: 'Không tải được thời tiết: $error',
+                  onRetry: () => ref.invalidate(weatherProvider),
+                ),
+                data: (data) {
+                  if (data == null) {
+                    return const EmptyState(
+                      icon: Icons.location_off_outlined,
+                      title: 'Chưa có dữ liệu thời tiết',
+                      message: 'Kiểm tra vị trí trong Cài đặt hoặc thử lại khi '
+                          'có kết nối Internet.',
+                    );
+                  }
+                  return ListView(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+                    children: [
+                      _CurrentWeatherCard(data: data),
+                      const SizedBox(height: 18),
+                      if (data.daily.isNotEmpty) ...[
+                        const SectionTitle(
+                          title: 'Dự báo 7 ngày',
+                          subtitle:
+                              'Nhiệt độ cao nhất và thấp nhất theo giờ Việt Nam',
+                        ),
+                        const SizedBox(height: 10),
                         SurfaceCard(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 6,
+                          ),
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                'Nguồn dữ liệu',
-                                style: theme.textTheme.titleMedium,
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                'Open-Meteo (miễn phí, không cần API key). Ứng dụng '
-                                'lưu cache thời tiết trên thiết bị để vẫn xem được '
-                                'khi mất mạng. Không tự động nâng cấp dịch vụ trả phí.',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
-                              if (data.isStale) ...[
-                                const SizedBox(height: 8),
-                                Text(
-                                  'Đang hiển thị dữ liệu đã lưu. Kết nối lại để cập nhật.',
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: scheme.error,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
+                              for (final day in data.daily)
+                                _ForecastRow(day: day),
                             ],
                           ),
                         ),
+                        const SizedBox(height: 18),
                       ],
-                    );
-                  },
-                ),
+                      SurfaceCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Nguồn dữ liệu',
+                              style: theme.textTheme.titleMedium,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Open-Meteo (miễn phí, không cần API key). Ứng dụng '
+                              'lưu cache thời tiết trên thiết bị để vẫn xem được '
+                              'khi mất mạng. Không tự động nâng cấp dịch vụ trả phí.',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                            if (data.isStale) ...[
+                              const SizedBox(height: 8),
+                              Text(
+                                'Đang hiển thị dữ liệu đã lưu. Kết nối lại để cập nhật.',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: scheme.error,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
       ),
     );
   }

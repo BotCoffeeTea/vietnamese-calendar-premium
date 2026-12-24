@@ -57,10 +57,10 @@ class WidgetDataProvider {
 
     final goodStars =
         lichPhap?.catHits.map((entry) => entry.name).toList(growable: false) ??
-        const <String>[];
+            const <String>[];
     final badStars =
         lichPhap?.hungHits.map((entry) => entry.name).toList(growable: false) ??
-        const <String>[];
+            const <String>[];
 
     return WidgetPayload(
       generatedAt: current.toIso8601String(),
@@ -74,16 +74,14 @@ class WidgetDataProvider {
       lunarMonth: lunar.month,
       lunarYear: lunar.year,
       lunarLeap: lunar.isLeap,
-      lunarShortLabel:
-          lunar.isLeap
-              ? '${lunar.day}/${lunar.month} nhuận'
-              : '${lunar.day}/${lunar.month}',
+      lunarShortLabel: lunar.isLeap
+          ? '${lunar.day}/${lunar.month} nhuận'
+          : '${lunar.day}/${lunar.month}',
       lunarDisplay: '${lunar.day}/${lunar.month}/${lunar.year}',
       dayCanChi: almanac.dayCanChi.name,
       monthCanChiLabel: almanac.monthCanChiLabel,
       yearCanChi: almanac.yearCanChi.name,
-      solarTermLabel:
-          termOnDate?.label ??
+      solarTermLabel: termOnDate?.label ??
           (nextTerm == null ? '' : 'Tiết khí tới: ${nextTerm.label}'),
       trucName: lichPhap?.truc?.name ?? almanac.truc.name,
       trucGood: almanac.truc.isGood,

@@ -246,10 +246,9 @@ class _FakeSyncRemote implements FirebaseSyncRemote {
     _check();
     _maybeFail('writeDevice');
     devices.putIfAbsent(
-          vaultKey(uid, vaultId),
-          () => <String, SyncDeviceInfo>{},
-        )[device.deviceId] =
-        device;
+      vaultKey(uid, vaultId),
+      () => <String, SyncDeviceInfo>{},
+    )[device.deviceId] = device;
   }
 
   @override
@@ -351,10 +350,9 @@ class _FakeSyncRemote implements FirebaseSyncRemote {
   Future<void> writeLink(String uid, String vaultId, SyncLinkInfo link) async {
     _check();
     links.putIfAbsent(
-          vaultKey(uid, vaultId),
-          () => <String, SyncLinkInfo>{},
-        )[link.linkId] =
-        link;
+      vaultKey(uid, vaultId),
+      () => <String, SyncLinkInfo>{},
+    )[link.linkId] = link;
   }
 
   @override
@@ -414,10 +412,9 @@ class _FakeSyncRemote implements FirebaseSyncRemote {
           revision: entry.link.revision + 1,
         );
         links.putIfAbsent(
-              vaultKey(uid, entry.vaultId),
-              () => <String, SyncLinkInfo>{},
-            )[entry.link.linkId] =
-            updated;
+          vaultKey(uid, entry.vaultId),
+          () => <String, SyncLinkInfo>{},
+        )[entry.link.linkId] = updated;
         return SyncLinkClaimOutcome(
           matched: true,
           vaultId: entry.vaultId,
@@ -511,15 +508,15 @@ class _FakeSettingsStore implements SyncSettingsStore {
   _FakeSettingsStore() : values = _defaultSettings();
 
   static Map<String, Object?> _defaultSettings() => <String, Object?>{
-    'themeMode': 'system',
-    'fontScale': 1.0,
-    'notificationsEnabled': true,
-    'weatherEnabled': true,
-    'weatherAutoLocation': false,
-    'weatherLatitude': 21.0278,
-    'weatherLongitude': 105.8342,
-    'weatherLocationName': 'Hà Nội',
-  };
+        'themeMode': 'system',
+        'fontScale': 1.0,
+        'notificationsEnabled': true,
+        'weatherEnabled': true,
+        'weatherAutoLocation': false,
+        'weatherLatitude': 21.0278,
+        'weatherLongitude': 105.8342,
+        'weatherLocationName': 'Hà Nội',
+      };
 
   Map<String, Object?> values;
 
@@ -776,11 +773,9 @@ Future<FirebaseSyncStatus> _syncUntilRejection(
   required int previousCount,
 }) async {
   var result = await engine.sync();
-  for (
-    var index = 0;
-    index < 12 && (await engine.recentRejections()).length <= previousCount;
-    index++
-  ) {
+  for (var index = 0;
+      index < 12 && (await engine.recentRejections()).length <= previousCount;
+      index++) {
     result = await engine.sync();
   }
   return result;
@@ -788,17 +783,17 @@ Future<FirebaseSyncStatus> _syncUntilRejection(
 
 class _ScriptedAutoSyncEngine extends FirebaseSyncEngine {
   _ScriptedAutoSyncEngine()
-    : super(
-        database: AppDatabase(
-          databasePath: ':memory:',
-          databaseFactoryOverride: databaseFactoryFfi,
-        ),
-        storage: InMemoryKeyValueStore(),
-        auth: _FakeAccountGateway(),
-        remote: _FakeSyncRemote(),
-        settingsStore: _FakeSettingsStore(),
-        config: _config,
-      );
+      : super(
+          database: AppDatabase(
+            databasePath: ':memory:',
+            databaseFactoryOverride: databaseFactoryFfi,
+          ),
+          storage: InMemoryKeyValueStore(),
+          auth: _FakeAccountGateway(),
+          remote: _FakeSyncRemote(),
+          settingsStore: _FakeSettingsStore(),
+          config: _config,
+        );
 
   bool configured = true;
   String? uid = _uid;
@@ -815,12 +810,11 @@ class _ScriptedAutoSyncEngine extends FirebaseSyncEngine {
   @override
   Future<FirebaseSyncStatus> status() async {
     return FirebaseSyncStatus(
-      state:
-          !configured
-              ? FirebaseSyncState.notConfigured
-              : (uid == null
-                  ? FirebaseSyncState.notSignedIn
-                  : FirebaseSyncState.signedIn),
+      state: !configured
+          ? FirebaseSyncState.notConfigured
+          : (uid == null
+              ? FirebaseSyncState.notSignedIn
+              : FirebaseSyncState.signedIn),
       configured: configured,
       uid: uid,
     );
@@ -843,10 +837,9 @@ class _ScriptedAutoSyncEngine extends FirebaseSyncEngine {
         state: state,
         configured: configured,
         uid: uid,
-        message:
-            state == FirebaseSyncState.authError
-                ? 'Phiên đăng nhập Firebase không còn hợp lệ. Hãy đăng nhập lại bằng Google.'
-                : null,
+        message: state == FirebaseSyncState.authError
+            ? 'Phiên đăng nhập Firebase không còn hợp lệ. Hãy đăng nhập lại bằng Google.'
+            : null,
       );
     } finally {
       activeSyncs -= 1;
@@ -877,10 +870,9 @@ Future<_ScriptedAutoSyncEngine> pumpAutoSyncWidget(
   bool configured = true,
   String? uid = _uid,
 }) async {
-  final engine =
-      _ScriptedAutoSyncEngine()
-        ..configured = configured
-        ..uid = uid;
+  final engine = _ScriptedAutoSyncEngine()
+    ..configured = configured
+    ..uid = uid;
   await tester.pumpWidget(
     ProviderScope(
       overrides: <Override>[
@@ -1054,7 +1046,8 @@ void main() {
           (await aesCrypto.decryptRecord(
             vaultId: 'vault-1',
             record: record,
-          )).fields,
+          ))
+              .fields,
           plain.fields,
         ),
         isTrue,
@@ -1182,7 +1175,8 @@ void main() {
           (await crypto.decryptRecord(
             vaultId: 'vault-1',
             record: tombstone,
-          )).fields,
+          ))
+              .fields,
           tombstonePlain.fields,
         ),
         isTrue,
@@ -1266,7 +1260,8 @@ void main() {
         (await current.decryptRecord(
           vaultId: 'vault-1',
           record: xRecord,
-        )).fields,
+        ))
+            .fields,
         plain.fields,
       ),
       isTrue,
@@ -1288,7 +1283,8 @@ void main() {
       (await current.decryptRecord(
         vaultId: 'vault-1',
         record: legacyTombstone,
-      )).fields['deleted_at'],
+      ))
+          .fields['deleted_at'],
       777,
     );
     await expectLater(
@@ -1483,9 +1479,9 @@ void main() {
     expect((await a.engine.sync()).state, FirebaseSyncState.synced);
     final favoriteRecord =
         remote.records[vaultKey]![SyncRecordTypes.recordIdFor(
-          SyncRecordTypes.favorite,
-          'prayer-1',
-        )];
+      SyncRecordTypes.favorite,
+      'prayer-1',
+    )];
     expect(favoriteRecord?.deletedAt, isNotNull);
 
     expect((await b.engine.sync()).state, FirebaseSyncState.synced);
@@ -1714,7 +1710,8 @@ void main() {
         (await mergedCrypto.decryptRecord(
           vaultId: vaultId,
           record: mergedBucket[recordId]!,
-        )).fields['title'],
+        ))
+            .fields['title'],
         winnerTitle,
       );
       final conflicts = await b.engine.conflicts();
@@ -1741,7 +1738,8 @@ void main() {
         (await mergedCrypto.decryptRecord(
           vaultId: vaultId,
           record: mergedBucket[recordId]!,
-        )).fields['title'],
+        ))
+            .fields['title'],
         'Sửa trên B',
       );
 
@@ -1861,28 +1859,27 @@ void main() {
   test('nhập vault Cloudflare cũ rồi mã hóa lại lên Firestore', () async {
     final remote = _FakeSyncRemote();
     final a = await createDevice(remote, uid: _uid);
-    final source =
-        _FakeLegacySource()
-          ..payload = <String, Object?>{
-            'events': <Object?>[
-              <String, Object?>{...buildEvent().toMap(), 'source': 'personal'},
-            ],
-            'notes': <Object?>[buildNote().toMap()],
-            'prayerFavorites': <Object?>[
-              <String, Object?>{'article_id': 'prayer-1', 'created_at': 1000},
-            ],
-            'prayerHistory': <Object?>[
-              <String, Object?>{
-                'article_id': 'prayer-1',
-                'last_read_at': 2000,
-                'read_count': 2,
-              },
-            ],
-            'settings': <String, Object?>{
-              ..._FakeSettingsStore._defaultSettings(),
-              'fontScale': 1.15,
-            },
-          };
+    final source = _FakeLegacySource()
+      ..payload = <String, Object?>{
+        'events': <Object?>[
+          <String, Object?>{...buildEvent().toMap(), 'source': 'personal'},
+        ],
+        'notes': <Object?>[buildNote().toMap()],
+        'prayerFavorites': <Object?>[
+          <String, Object?>{'article_id': 'prayer-1', 'created_at': 1000},
+        ],
+        'prayerHistory': <Object?>[
+          <String, Object?>{
+            'article_id': 'prayer-1',
+            'last_read_at': 2000,
+            'read_count': 2,
+          },
+        ],
+        'settings': <String, Object?>{
+          ..._FakeSettingsStore._defaultSettings(),
+          'fontScale': 1.15,
+        },
+      };
     final importer = LegacyCloudflareVaultImporter(
       source: source,
       backup: a.backup,
@@ -3160,11 +3157,10 @@ void main() {
       await expectLater(
         oldCrypto.decryptRecord(
           vaultId: vaultId,
-          record:
-              bucket[SyncRecordTypes.recordIdFor(
-                SyncRecordTypes.event,
-                _eventId,
-              )]!,
+          record: bucket[SyncRecordTypes.recordIdFor(
+            SyncRecordTypes.event,
+            _eventId,
+          )]!,
         ),
         throwsA(isA<SyncCryptoException>()),
       );
@@ -3826,14 +3822,16 @@ void main() {
         (await crypto1.decryptRecord(
           vaultId: vault1,
           record: bucket1[recordId]!,
-        )).fields['title'],
+        ))
+            .fields['title'],
         'Dữ liệu vault 1',
       );
       expect(
         (await crypto2.decryptRecord(
           vaultId: room.vaultId,
           record: bucket2[recordId]!,
-        )).fields['title'],
+        ))
+            .fields['title'],
         'Dữ liệu vault 2',
       );
 
@@ -3854,7 +3852,8 @@ void main() {
         (await crypto1.decryptRecord(
           vaultId: vault1,
           record: bucket1[recordId]!,
-        )).fields['title'],
+        ))
+            .fields['title'],
         'Dữ liệu vault 2',
       );
 

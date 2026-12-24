@@ -47,10 +47,9 @@ class EventListQuery {
     final rawFilter = json['filter'];
     final rawSort = json['sort'];
     return EventListQuery(
-      filter:
-          rawFilter is Map
-              ? CalendarEventFilter.fromJson(rawFilter.cast<String, Object?>())
-              : CalendarEventFilter.none,
+      filter: rawFilter is Map
+          ? CalendarEventFilter.fromJson(rawFilter.cast<String, Object?>())
+          : CalendarEventFilter.none,
       sort: EventListSort.fromName(rawSort is String ? rawSort : null),
     );
   }

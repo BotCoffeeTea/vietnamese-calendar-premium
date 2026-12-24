@@ -87,23 +87,22 @@ class _FirebaseSyncDiagnosticsScreenState
         ],
       ),
       body: SafeArea(
-        child:
-            _loading
-                ? const LoadingView(label: 'Đang đọc nhật ký đồng bộ…')
-                : _error != null
+        child: _loading
+            ? const LoadingView(label: 'Đang đọc nhật ký đồng bộ…')
+            : _error != null
                 ? ErrorView(message: _error!, onRetry: _load)
                 : diagnostics == null
-                ? EmptyState(
-                  icon: Icons.receipt_long_outlined,
-                  title: 'Chưa có nhật ký đồng bộ',
-                  message: 'Chưa đọc được dữ liệu chẩn đoán.',
-                  action: OutlinedButton.icon(
-                    onPressed: _load,
-                    icon: const Icon(Icons.refresh_rounded),
-                    label: const Text('Làm mới'),
-                  ),
-                )
-                : _buildBody(diagnostics),
+                    ? EmptyState(
+                        icon: Icons.receipt_long_outlined,
+                        title: 'Chưa có nhật ký đồng bộ',
+                        message: 'Chưa đọc được dữ liệu chẩn đoán.',
+                        action: OutlinedButton.icon(
+                          onPressed: _load,
+                          icon: const Icon(Icons.refresh_rounded),
+                          label: const Text('Làm mới'),
+                        ),
+                      )
+                    : _buildBody(diagnostics),
       ),
     );
   }
@@ -229,8 +228,7 @@ class _FirebaseSyncDiagnosticsScreenState
         const SizedBox(height: 18),
         const SectionTitle(
           title: 'Bản ghi Firestore bị từ chối',
-          subtitle:
-              'Phát lại/sai revision hoặc metadata — chỉ metadata, '
+          subtitle: 'Phát lại/sai revision hoặc metadata — chỉ metadata, '
               'không có khóa hay plaintext',
         ),
         const SizedBox(height: 10),
@@ -246,11 +244,9 @@ class _FirebaseSyncDiagnosticsScreenState
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             child: Column(
               children: [
-                for (
-                  var index = 0;
-                  index < diagnostics.rejections.length;
-                  index++
-                ) ...[
+                for (var index = 0;
+                    index < diagnostics.rejections.length;
+                    index++) ...[
                   _RejectionRow(entry: diagnostics.rejections[index]),
                   if (index < diagnostics.rejections.length - 1)
                     const Divider(height: 20),
@@ -297,11 +293,9 @@ class _FirebaseSyncDiagnosticsScreenState
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             child: Column(
               children: [
-                for (
-                  var index = 0;
-                  index < diagnostics.activity.length;
-                  index++
-                ) ...[
+                for (var index = 0;
+                    index < diagnostics.activity.length;
+                    index++) ...[
                   _ActivityRow(entry: diagnostics.activity[index]),
                   if (index < diagnostics.activity.length - 1)
                     const Divider(height: 20),

@@ -107,7 +107,8 @@ void main() {
     await env.db.close();
   });
 
-  test('bài riêng tự soạn có trạng thái riêng và khớp nhóm Thanh Minh', () async {
+  test('bài riêng tự soạn có trạng thái riêng và khớp nhóm Thanh Minh',
+      () async {
     final env = await setup();
     const own = PrayerArticle(
       id: 'personal_thanh_minh',

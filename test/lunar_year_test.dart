@@ -34,8 +34,8 @@ class _LunarYearLauncher extends ConsumerWidget {
                     CalendarViewMode.year;
                 Navigator.of(context).push<void>(
                   MaterialPageRoute<void>(
-                    builder:
-                        (_) => const LunarYearScreen(initialLunarYear: 2025),
+                    builder: (_) =>
+                        const LunarYearScreen(initialLunarYear: 2025),
                   ),
                 );
               },
@@ -158,20 +158,23 @@ void main() {
       for (final year in <int>[1800, 2020, 2023, 2034, 2129, 2199]) {
         final months = LunarYearOverview.monthsFor(year);
         expect(months.length, anyOf(12, 13), reason: 'năm $year');
-        expect(months.map((month) => month.month).toSet(), <int>{
-          1,
-          2,
-          3,
-          4,
-          5,
-          6,
-          7,
-          8,
-          9,
-          10,
-          11,
-          12,
-        }, reason: 'năm $year');
+        expect(
+            months.map((month) => month.month).toSet(),
+            <int>{
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+            },
+            reason: 'năm $year');
         expect(
           months.where((month) => month.isLeap).length,
           lessThanOrEqualTo(1),

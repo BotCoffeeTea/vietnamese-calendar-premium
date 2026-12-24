@@ -171,16 +171,20 @@ class FirebaseSyncLocalStore {
           );
         } else {
           final eventId = (fields['event_id'] as String?) ?? record.entityId;
-          await db.insert('reminders', <String, Object?>{
-            'id': (fields['id'] as String?) ?? 'reminder_$eventId',
-            'event_id': eventId,
-            'event_source': (fields['event_source'] as String?) ?? 'calendar',
-            'minutes_before': fields['minutes_before'] ?? 0,
-            'scheduled_at': fields['scheduled_at'],
-            'notification_id': fields['notification_id'],
-            'is_enabled': fields['is_enabled'] ?? 1,
-            'created_at': fields['created_at'] ?? 0,
-          }, conflictAlgorithm: ConflictAlgorithm.replace);
+          await db.insert(
+              'reminders',
+              <String, Object?>{
+                'id': (fields['id'] as String?) ?? 'reminder_$eventId',
+                'event_id': eventId,
+                'event_source':
+                    (fields['event_source'] as String?) ?? 'calendar',
+                'minutes_before': fields['minutes_before'] ?? 0,
+                'scheduled_at': fields['scheduled_at'],
+                'notification_id': fields['notification_id'],
+                'is_enabled': fields['is_enabled'] ?? 1,
+                'created_at': fields['created_at'] ?? 0,
+              },
+              conflictAlgorithm: ConflictAlgorithm.replace);
         }
         break;
       case SyncRecordTypes.note:
@@ -198,10 +202,13 @@ class FirebaseSyncLocalStore {
             whereArgs: <Object?>[record.entityId],
           );
         } else {
-          await db.insert('prayer_favorites', <String, Object?>{
-            'article_id': record.entityId,
-            'created_at': fields['created_at'] ?? 0,
-          }, conflictAlgorithm: ConflictAlgorithm.replace);
+          await db.insert(
+              'prayer_favorites',
+              <String, Object?>{
+                'article_id': record.entityId,
+                'created_at': fields['created_at'] ?? 0,
+              },
+              conflictAlgorithm: ConflictAlgorithm.replace);
         }
         break;
       case SyncRecordTypes.history:
@@ -212,11 +219,14 @@ class FirebaseSyncLocalStore {
             whereArgs: <Object?>[record.entityId],
           );
         } else {
-          await db.insert('prayer_history', <String, Object?>{
-            'article_id': record.entityId,
-            'last_read_at': fields['last_read_at'] ?? 0,
-            'read_count': fields['read_count'] ?? 1,
-          }, conflictAlgorithm: ConflictAlgorithm.replace);
+          await db.insert(
+              'prayer_history',
+              <String, Object?>{
+                'article_id': record.entityId,
+                'last_read_at': fields['last_read_at'] ?? 0,
+                'read_count': fields['read_count'] ?? 1,
+              },
+              conflictAlgorithm: ConflictAlgorithm.replace);
         }
         break;
       case SyncRecordTypes.prayer:
@@ -258,10 +268,9 @@ class FirebaseSyncLocalStore {
       'offering_guide': _stringField(fields['offering_guide']),
       'prayer_text': _stringField(fields['prayer_text']),
       'explanation': _stringField(fields['explanation']),
-      'source_refs_json':
-          fields['source_refs_json'] is String
-              ? fields['source_refs_json']
-              : '[]',
+      'source_refs_json': fields['source_refs_json'] is String
+          ? fields['source_refs_json']
+          : '[]',
       'editorial_status': _stringField(fields['editorial_status']),
       'license_status': _stringField(fields['license_status']),
       'version': _stringField(fields['version'], fallback: '1.0'),
@@ -319,12 +328,18 @@ class FirebaseSyncLocalStore {
   Future<void> adoptLegacyVaultScope(String vaultId) async {
     if (vaultId.isEmpty) return;
     final db = await _database.database;
-    await db.update('firebase_sync_records', <String, Object?>{
-      'vault_id': vaultId,
-    }, where: "vault_id = ''");
-    await db.update('firebase_sync_history', <String, Object?>{
-      'vault_id': vaultId,
-    }, where: "vault_id = ''");
+    await db.update(
+        'firebase_sync_records',
+        <String, Object?>{
+          'vault_id': vaultId,
+        },
+        where: "vault_id = ''");
+    await db.update(
+        'firebase_sync_history',
+        <String, Object?>{
+          'vault_id': vaultId,
+        },
+        where: "vault_id = ''");
     await db.update(
       'conflict_records',
       <String, Object?>{'vault_id': vaultId},
@@ -499,24 +514,27 @@ class FirebaseSyncLocalStore {
     required int createdAt,
   }) async {
     final db = await _database.database;
-    await db.insert('conflict_records', <String, Object?>{
-      'id': _nextId('firebase_conflict'),
-      'vault_id': vaultId,
-      'entity_type': _conflictEntityType,
-      'entity_id': recordId,
-      'local_json': jsonEncode(<String, Object?>{
-        'fields': localFields,
-        'revision': localRevision,
-        'conflictingFields': conflictingFields,
-      }),
-      'remote_json': jsonEncode(<String, Object?>{
-        'fields': remoteFields,
-        'revision': remoteRevision,
-        'deviceId': remoteDeviceId,
-      }),
-      'resolution': resolution,
-      'created_at': createdAt,
-    }, conflictAlgorithm: ConflictAlgorithm.replace);
+    await db.insert(
+        'conflict_records',
+        <String, Object?>{
+          'id': _nextId('firebase_conflict'),
+          'vault_id': vaultId,
+          'entity_type': _conflictEntityType,
+          'entity_id': recordId,
+          'local_json': jsonEncode(<String, Object?>{
+            'fields': localFields,
+            'revision': localRevision,
+            'conflictingFields': conflictingFields,
+          }),
+          'remote_json': jsonEncode(<String, Object?>{
+            'fields': remoteFields,
+            'revision': remoteRevision,
+            'deviceId': remoteDeviceId,
+          }),
+          'resolution': resolution,
+          'created_at': createdAt,
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   Future<List<SyncConflictEntry>> conflicts(
@@ -572,12 +590,11 @@ class FirebaseSyncLocalStore {
       ),
       remoteRevision: ((remoteRaw['revision'] as num?) ?? 0).toInt(),
       remoteDeviceId: (remoteRaw['deviceId'] ?? '') as String,
-      conflictingFields:
-          (localRaw['conflictingFields'] is List
-              ? (localRaw['conflictingFields']! as List)
-                  .map((value) => value.toString())
-                  .toList(growable: false)
-              : const <String>[]),
+      conflictingFields: (localRaw['conflictingFields'] is List
+          ? (localRaw['conflictingFields']! as List)
+              .map((value) => value.toString())
+              .toList(growable: false)
+          : const <String>[]),
       resolution: (row['resolution'] ?? '') as String,
       createdAt: ((row['created_at'] as num?) ?? 0).toInt(),
     );
@@ -691,11 +708,14 @@ class FirebaseSyncLocalStore {
 
   Future<void> writeMeta(String key, String value) async {
     final db = await _database.database;
-    await db.insert('sync_metadata', <String, Object?>{
-      'key': key,
-      'value': value,
-      'updated_at': DateTime.now().millisecondsSinceEpoch,
-    }, conflictAlgorithm: ConflictAlgorithm.replace);
+    await db.insert(
+        'sync_metadata',
+        <String, Object?>{
+          'key': key,
+          'value': value,
+          'updated_at': DateTime.now().millisecondsSinceEpoch,
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   Future<void> deleteMeta(String key) async {

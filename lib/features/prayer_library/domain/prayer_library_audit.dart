@@ -72,9 +72,8 @@ List<PrayerLibraryIssue> findPrayerLibraryIssues(List<PrayerArticle> articles) {
       issues.add(
         PrayerLibraryIssue(
           kind: PrayerLibraryIssueKind.duplicateId,
-          articleIds: group
-              .map((article) => article.id)
-              .toList(growable: false),
+          articleIds:
+              group.map((article) => article.id).toList(growable: false),
           message: 'Trùng ID bài văn khấn: $id',
         ),
       );
@@ -86,9 +85,8 @@ List<PrayerLibraryIssue> findPrayerLibraryIssues(List<PrayerArticle> articles) {
       issues.add(
         PrayerLibraryIssue(
           kind: PrayerLibraryIssueKind.duplicateTitle,
-          articleIds: group
-              .map((article) => article.id)
-              .toList(growable: false),
+          articleIds:
+              group.map((article) => article.id).toList(growable: false),
           message: 'Trùng tiêu đề bài văn khấn: $title',
         ),
       );
@@ -100,9 +98,8 @@ List<PrayerLibraryIssue> findPrayerLibraryIssues(List<PrayerArticle> articles) {
       issues.add(
         PrayerLibraryIssue(
           kind: PrayerLibraryIssueKind.duplicateContent,
-          articleIds: group
-              .map((article) => article.id)
-              .toList(growable: false),
+          articleIds:
+              group.map((article) => article.id).toList(growable: false),
           message: 'Trùng nội dung bài văn khấn (${group.length} bài).',
         ),
       );
@@ -129,12 +126,11 @@ List<PrayerLibraryIssue> findPrayerLibraryIssues(List<PrayerArticle> articles) {
       PrayerLibraryIssue(
         kind: PrayerLibraryIssueKind.variant,
         articleIds: <String>[article.id, ...related],
-        message:
-            related.isEmpty
-                ? 'Bài dị bản theo tiêu đề: ${article.title} '
-                    '(chưa tìm thấy bài cùng dịp để đối chiếu).'
-                : 'Bài dị bản theo tiêu đề: ${article.title}; '
-                    'cùng dịp với: ${related.join(', ')}.',
+        message: related.isEmpty
+            ? 'Bài dị bản theo tiêu đề: ${article.title} '
+                '(chưa tìm thấy bài cùng dịp để đối chiếu).'
+            : 'Bài dị bản theo tiêu đề: ${article.title}; '
+                'cùng dịp với: ${related.join(', ')}.',
       ),
     );
   }

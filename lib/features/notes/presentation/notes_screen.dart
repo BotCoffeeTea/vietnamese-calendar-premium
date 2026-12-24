@@ -76,11 +76,10 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
             Expanded(
               child: notes.when(
                 loading: () => const LoadingView(),
-                error:
-                    (error, _) => ErrorView(
-                      message: 'Không tải được ghi chú: $error',
-                      onRetry: () => ref.invalidate(notesProvider),
-                    ),
+                error: (error, _) => ErrorView(
+                  message: 'Không tải được ghi chú: $error',
+                  onRetry: () => ref.invalidate(notesProvider),
+                ),
                 data: (items) {
                   final query = NoteQuery(search: _query, label: _labelFilter);
                   final filtered = query.apply(items);
@@ -225,10 +224,9 @@ class _NoteCard extends StatelessWidget {
                   note.pinned
                       ? Icons.push_pin_rounded
                       : Icons.push_pin_outlined,
-                  color:
-                      note.pinned
-                          ? theme.colorScheme.primary
-                          : theme.colorScheme.onSurfaceVariant,
+                  color: note.pinned
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
@@ -434,17 +432,16 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
       label: Text(text),
       selected: selected,
       materialTapTargetSize: MaterialTapTargetSize.padded,
-      avatar:
-          label == null
-              ? null
-              : Container(
-                width: 10,
-                height: 10,
-                decoration: BoxDecoration(
-                  color: _labelBackground(theme, label),
-                  shape: BoxShape.circle,
-                ),
+      avatar: label == null
+          ? null
+          : Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(
+                color: _labelBackground(theme, label),
+                shape: BoxShape.circle,
               ),
+            ),
       onSelected: _saving ? null : (_) => setState(() => _label = label),
     );
   }

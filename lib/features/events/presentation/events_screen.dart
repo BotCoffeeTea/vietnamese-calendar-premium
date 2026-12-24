@@ -38,10 +38,9 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
     final allValue = allEvents.valueOrNull;
     final int matchingCount;
     if (_showUpcoming) {
-      matchingCount =
-          upcomingValue == null
-              ? 0
-              : query.filter.filterOccurrences(upcomingValue).length;
+      matchingCount = upcomingValue == null
+          ? 0
+          : query.filter.filterOccurrences(upcomingValue).length;
     } else {
       matchingCount =
           allValue == null ? 0 : query.filter.apply(allValue).length;
@@ -118,28 +117,23 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
               ),
             ),
             Expanded(
-              child:
-                  _showUpcoming
-                      ? upcoming.when(
-                        loading: () => const LoadingView(),
-                        error:
-                            (error, _) => ErrorView(
-                              message: 'Không tải được sự kiện: $error',
-                              onRetry:
-                                  () => ref.invalidate(upcomingEventsProvider),
-                            ),
-                        data:
-                            (items) => _buildUpcomingList(items, theme, query),
-                      )
-                      : allEvents.when(
-                        loading: () => const LoadingView(),
-                        error:
-                            (error, _) => ErrorView(
-                              message: 'Không tải được sự kiện: $error',
-                              onRetry: () => ref.invalidate(eventsProvider),
-                            ),
-                        data: (events) => _buildAllList(events, theme, query),
+              child: _showUpcoming
+                  ? upcoming.when(
+                      loading: () => const LoadingView(),
+                      error: (error, _) => ErrorView(
+                        message: 'Không tải được sự kiện: $error',
+                        onRetry: () => ref.invalidate(upcomingEventsProvider),
                       ),
+                      data: (items) => _buildUpcomingList(items, theme, query),
+                    )
+                  : allEvents.when(
+                      loading: () => const LoadingView(),
+                      error: (error, _) => ErrorView(
+                        message: 'Không tải được sự kiện: $error',
+                        onRetry: () => ref.invalidate(eventsProvider),
+                      ),
+                      data: (events) => _buildAllList(events, theme, query),
+                    ),
             ),
           ],
         ),
@@ -150,29 +144,23 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
   List<EventOccurrence> _filterOccurrences(List<EventOccurrence> items) {
     final normalized = _query.trim().toLowerCase();
     if (normalized.isEmpty) return items;
-    return items
-        .where((item) {
-          final text =
-              '${item.event.title} ${item.event.description} '
-                      '${item.event.kind.label} ${item.event.category.label}'
-                  .toLowerCase();
-          return text.contains(normalized);
-        })
-        .toList(growable: false);
+    return items.where((item) {
+      final text = '${item.event.title} ${item.event.description} '
+              '${item.event.kind.label} ${item.event.category.label}'
+          .toLowerCase();
+      return text.contains(normalized);
+    }).toList(growable: false);
   }
 
   List<AppEvent> _filterEvents(List<AppEvent> events) {
     final normalized = _query.trim().toLowerCase();
     if (normalized.isEmpty) return events;
-    return events
-        .where((event) {
-          final text =
-              '${event.title} ${event.description} '
-                      '${event.kind.label} ${event.category.label}'
-                  .toLowerCase();
-          return text.contains(normalized);
-        })
-        .toList(growable: false);
+    return events.where((event) {
+      final text = '${event.title} ${event.description} '
+              '${event.kind.label} ${event.category.label}'
+          .toLowerCase();
+      return text.contains(normalized);
+    }).toList(growable: false);
   }
 
   Widget _buildUpcomingList(
@@ -198,8 +186,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
         message = 'Thử từ khóa khác hoặc xem danh sách tất cả sự kiện.';
       } else {
         title = 'Chưa có sự kiện sắp tới';
-        message =
-            'Thêm sinh nhật, ngày giỗ, kỷ niệm hoặc nhắc việc để ứng '
+        message = 'Thêm sinh nhật, ngày giỗ, kỷ niệm hoặc nhắc việc để ứng '
             'dụng nhắc bạn đúng ngày.';
       }
       return RefreshIndicator(
@@ -440,11 +427,10 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
   Future<void> _openEditor({AppEvent? existing}) async {
     final result = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
-        builder:
-            (_) => EventEditorScreen(
-              event: existing,
-              initialDate: ref.read(selectedDateProvider),
-            ),
+        builder: (_) => EventEditorScreen(
+          event: existing,
+          initialDate: ref.read(selectedDateProvider),
+        ),
       ),
     );
     if (result == true) {

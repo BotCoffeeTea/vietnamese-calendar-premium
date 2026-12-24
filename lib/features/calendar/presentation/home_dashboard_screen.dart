@@ -71,9 +71,8 @@ class HomeDashboardScreen extends ConsumerWidget {
                 ),
                 IconButton(
                   tooltip: 'Về hôm nay',
-                  onPressed:
-                      () =>
-                          ref.read(selectedDateProvider.notifier).state = today,
+                  onPressed: () =>
+                      ref.read(selectedDateProvider.notifier).state = today,
                   icon: const Icon(Icons.today_rounded),
                 ),
               ],
@@ -104,32 +103,29 @@ class HomeDashboardScreen extends ConsumerWidget {
               title: 'Không bỏ lỡ',
               subtitle: 'Sự kiện và ngày đáng nhớ sắp tới',
               action: 'Sự kiện',
-              onAction:
-                  () => Navigator.of(context).push<void>(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const EventsScreen(),
-                    ),
-                  ),
+              onAction: () => Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (_) => const EventsScreen(),
+                ),
+              ),
             ),
             const SizedBox(height: 12),
             upcoming.when(
-              loading:
-                  () => const SurfaceCard(
-                    child: Padding(
-                      padding: EdgeInsets.all(18),
-                      child: LinearProgressIndicator(),
-                    ),
+              loading: () => const SurfaceCard(
+                child: Padding(
+                  padding: EdgeInsets.all(18),
+                  child: LinearProgressIndicator(),
+                ),
+              ),
+              error: (_, __) => const SurfaceCard(
+                child: ListTile(
+                  leading: Icon(Icons.event_busy_outlined),
+                  title: Text('Chưa tải được sự kiện'),
+                  subtitle: Text(
+                    'Lịch cá nhân vẫn được lưu trên thiết bị.',
                   ),
-              error:
-                  (_, __) => const SurfaceCard(
-                    child: ListTile(
-                      leading: Icon(Icons.event_busy_outlined),
-                      title: Text('Chưa tải được sự kiện'),
-                      subtitle: Text(
-                        'Lịch cá nhân vẫn được lưu trên thiết bị.',
-                      ),
-                    ),
-                  ),
+                ),
+              ),
               data: (items) {
                 if (items.isEmpty)
                   return SurfaceCard(
@@ -146,12 +142,11 @@ class HomeDashboardScreen extends ConsumerWidget {
                         Icons.arrow_forward_ios_rounded,
                         size: 16,
                       ),
-                      onTap:
-                          () => Navigator.of(context).push<void>(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const EventsScreen(),
-                            ),
-                          ),
+                      onTap: () => Navigator.of(context).push<void>(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const EventsScreen(),
+                        ),
+                      ),
                     ),
                   );
                 return Column(
@@ -185,12 +180,11 @@ class HomeDashboardScreen extends ConsumerWidget {
                             ),
                             subtitle: Text(item.date.display),
                             trailing: const Icon(Icons.chevron_right_rounded),
-                            onTap:
-                                () => Navigator.of(context).push<void>(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => const EventsScreen(),
-                                  ),
-                                ),
+                            onTap: () => Navigator.of(context).push<void>(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const EventsScreen(),
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -211,12 +205,11 @@ class HomeDashboardScreen extends ConsumerWidget {
                     icon: Icons.menu_book_rounded,
                     title: 'Văn khấn',
                     subtitle: 'Nghi lễ Việt',
-                    onTap:
-                        () => Navigator.of(context).push<void>(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const PrayerListScreen(),
-                          ),
-                        ),
+                    onTap: () => Navigator.of(context).push<void>(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const PrayerListScreen(),
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -225,12 +218,11 @@ class HomeDashboardScreen extends ConsumerWidget {
                     icon: Icons.auto_awesome_rounded,
                     title: 'Tiện ích',
                     subtitle: 'Ngày tốt, Can Chi',
-                    onTap:
-                        () => Navigator.of(context).push<void>(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const UtilitiesScreen(),
-                          ),
-                        ),
+                    onTap: () => Navigator.of(context).push<void>(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const UtilitiesScreen(),
+                      ),
+                    ),
                   ),
                 ),
               ],

@@ -289,12 +289,12 @@ class FirebaseSyncCheckpoint {
   final Map<String, int> recordRevisions;
 
   Map<String, Object?> toJson() => <String, Object?>{
-    'updatedAt': updatedAt,
-    'lastRevision': lastRevision,
-    'fullSyncAt': fullSyncAt,
-    'syncCount': syncCount,
-    'revisions': recordRevisions,
-  };
+        'updatedAt': updatedAt,
+        'lastRevision': lastRevision,
+        'fullSyncAt': fullSyncAt,
+        'syncCount': syncCount,
+        'revisions': recordRevisions,
+      };
 }
 
 /// Một vault đã biết trên thiết bị (lưu trong Secure Storage theo UID).
@@ -316,12 +316,12 @@ class FirebaseSyncKnownVault {
   final int deviceCount;
 
   Map<String, Object?> toJson() => <String, Object?>{
-    if (keyBase64 != null) 'key': keyBase64,
-    'version': keyVersion,
-    'name': name,
-    'updatedAt': updatedAt,
-    'deviceCount': deviceCount,
-  };
+        if (keyBase64 != null) 'key': keyBase64,
+        'version': keyVersion,
+        'name': name,
+        'updatedAt': updatedAt,
+        'deviceCount': deviceCount,
+      };
 }
 
 /// Trạng thái đồng bộ gần nhất được lưu lại để hiển thị sau khi mở ứng dụng.

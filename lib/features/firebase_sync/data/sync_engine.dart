@@ -32,13 +32,13 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
     required FirebaseClientConfig config,
     Random? random,
     DateTime Function()? clock,
-  }) : _storage = storage,
-       _auth = auth,
-       _remote = remote,
-       _config = config,
-       _local = FirebaseSyncLocalStore(database, settingsStore),
-       _random = random ?? Random.secure(),
-       _clock = clock ?? DateTime.now {
+  })  : _storage = storage,
+        _auth = auth,
+        _remote = remote,
+        _config = config,
+        _local = FirebaseSyncLocalStore(database, settingsStore),
+        _random = random ?? Random.secure(),
+        _clock = clock ?? DateTime.now {
     _metadata = FirebaseSyncMetadataStore(_local, _storage);
   }
 
@@ -139,11 +139,10 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
         crypto: recordCrypto,
       );
       final rejected = _rejectionsThisRun;
-      final syncedMessage =
-          rejected > 0
-              ? 'Đã từ chối $rejected bản ghi Firestore do phát lại hoặc sai '
-                  'revision/metadata; dữ liệu trên máy vẫn giữ nguyên.'
-              : null;
+      final syncedMessage = rejected > 0
+          ? 'Đã từ chối $rejected bản ghi Firestore do phát lại hoặc sai '
+              'revision/metadata; dữ liệu trên máy vẫn giữ nguyên.'
+          : null;
       await _metadata.writeLastSyncAt(_nowMillis());
       await _persistState(FirebaseSyncState.synced, syncedMessage);
       await _recordActivity(FirebaseSyncState.synced, syncedMessage);
@@ -243,10 +242,9 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
         registry[vaultId] = FirebaseSyncKnownVault(
           vaultId: vaultId,
           keyBase64: existing?.keyBase64,
-          keyVersion:
-              existing?.keyBase64 != null
-                  ? existing!.keyVersion
-                  : vault.keyEnvelopeVersion,
+          keyVersion: existing?.keyBase64 != null
+              ? existing!.keyVersion
+              : vault.keyEnvelopeVersion,
           name: vault.name,
           updatedAt: vault.updatedAt,
           deviceCount: deviceCount,
@@ -499,13 +497,13 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
     if (currentVaultId == vaultId) {
       final registry = await _readVaultRegistry(account.uid);
       if (registry.isNotEmpty) {
-        final remaining =
-            registry.values.toList()..sort((a, b) {
-              final aHasKey = a.keyBase64 != null;
-              final bHasKey = b.keyBase64 != null;
-              if (aHasKey != bHasKey) return aHasKey ? -1 : 1;
-              return b.updatedAt.compareTo(a.updatedAt);
-            });
+        final remaining = registry.values.toList()
+          ..sort((a, b) {
+            final aHasKey = a.keyBase64 != null;
+            final bHasKey = b.keyBase64 != null;
+            if (aHasKey != bHasKey) return aHasKey ? -1 : 1;
+            return b.updatedAt.compareTo(a.updatedAt);
+          });
         final target = remaining.first;
         await _setCurrentVault(
           vaultId: target.vaultId,
@@ -886,10 +884,9 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
         }
       }
     }
-    final joinerName =
-        deviceName != null && deviceName.trim().isNotEmpty
-            ? deviceName.trim()
-            : 'Thiết bị ${identity.deviceId.substring(0, 6)}';
+    final joinerName = deviceName != null && deviceName.trim().isNotEmpty
+        ? deviceName.trim()
+        : 'Thiết bị ${identity.deviceId.substring(0, 6)}';
     final challenge = _randomHex(32);
     final outcome = await _remote.claimLinkJoin(
       account.uid,
@@ -972,26 +969,25 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
       );
     }
     try {
-      final approvalMessage =
-          link.approvalNonce != null
-              ? firebaseLinkApprovalMessageV2(
-                linkId: link.linkId,
-                revision: link.revision,
-                approverDeviceId: approverDeviceId,
-                joinerDeviceId: identity.deviceId,
-                joinerIdentityPublicKey: link.joinerIdentityPublicKey!,
-                joinerExchangePublicKey: link.joinerExchangePublicKey!,
-                challenge: link.challenge!,
-                envelopeHash: hashFirebaseLinkEnvelope(envelope),
-                approvalNonce: link.approvalNonce!,
-              )
-              : firebaseLinkApprovalMessage(
-                linkId: link.linkId,
-                joinerDeviceId: identity.deviceId,
-                joinerIdentityPublicKey: link.joinerIdentityPublicKey!,
-                joinerExchangePublicKey: link.joinerExchangePublicKey!,
-                challenge: link.challenge!,
-              );
+      final approvalMessage = link.approvalNonce != null
+          ? firebaseLinkApprovalMessageV2(
+              linkId: link.linkId,
+              revision: link.revision,
+              approverDeviceId: approverDeviceId,
+              joinerDeviceId: identity.deviceId,
+              joinerIdentityPublicKey: link.joinerIdentityPublicKey!,
+              joinerExchangePublicKey: link.joinerExchangePublicKey!,
+              challenge: link.challenge!,
+              envelopeHash: hashFirebaseLinkEnvelope(envelope),
+              approvalNonce: link.approvalNonce!,
+            )
+          : firebaseLinkApprovalMessage(
+              linkId: link.linkId,
+              joinerDeviceId: identity.deviceId,
+              joinerIdentityPublicKey: link.joinerIdentityPublicKey!,
+              joinerExchangePublicKey: link.joinerExchangePublicKey!,
+              challenge: link.challenge!,
+            );
       final verified = await Ed25519().verify(
         utf8.encode(approvalMessage),
         signature: Signature(
@@ -1192,8 +1188,7 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
         await _persistState(failure.state, failure.message);
         throw FirebaseSyncException(failure.message);
       }
-      const message =
-          'Cần xác thực lại bằng Google gần đây để xóa tài khoản. '
+      const message = 'Cần xác thực lại bằng Google gần đây để xóa tài khoản. '
           'Dữ liệu Firestore và dữ liệu đồng bộ trên máy vẫn giữ nguyên; '
           'hãy thử lại.';
       await _persistState(FirebaseSyncState.reauthRequired, message);
@@ -1226,17 +1221,15 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
       await _auth.deleteAccount();
     } catch (error) {
       final failure = FirebaseSyncErrorTranslator.translate(error);
-      final needsReauth =
-          FirebaseSyncErrorTranslator.errorCode(error) ==
+      final needsReauth = FirebaseSyncErrorTranslator.errorCode(error) ==
           'requires-recent-login';
       final state =
           needsReauth ? FirebaseSyncState.reauthRequired : failure.state;
-      final message =
-          needsReauth
-              ? 'Dữ liệu Firestore đã xóa nhưng cần xác thực lại bằng Google gần '
-                  'đây để xóa tài khoản; dữ liệu trên máy vẫn giữ nguyên. Hãy thử '
-                  'lại.'
-              : failure.message;
+      final message = needsReauth
+          ? 'Dữ liệu Firestore đã xóa nhưng cần xác thực lại bằng Google gần '
+              'đây để xóa tài khoản; dữ liệu trên máy vẫn giữ nguyên. Hãy thử '
+              'lại.'
+          : failure.message;
       await _persistState(state, message);
       throw FirebaseSyncException(message);
     }
@@ -1271,8 +1264,7 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
     return const FirebaseSyncStatus(
       state: FirebaseSyncState.notConfigured,
       configured: false,
-      message:
-          'Bản dựng này chưa cấu hình Firebase; ứng dụng vẫn chạy đầy đủ '
+      message: 'Bản dựng này chưa cấu hình Firebase; ứng dụng vẫn chạy đầy đủ '
           'offline. Xem docs/auth/GOOGLE_SIGN_IN.md để cấu hình.',
     );
   }
@@ -1355,8 +1347,7 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
     final localRecords = await _local.readLocalRecords();
     final rows = await _local.readSyncRows(vaultId);
     _applyVanishedTombstones(localRecords: localRecords, rows: rows, now: now);
-    final useIncrementalCandidate =
-        checkpoint != null &&
+    final useIncrementalCandidate = checkpoint != null &&
         rows.isNotEmpty &&
         checkpoint.recordRevisions.isNotEmpty &&
         checkpoint.syncCount < _incrementalFullSyncEvery &&
@@ -1396,13 +1387,12 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
       remoteById[record.recordId] = record;
     }
 
-    final ids =
-        <String>{
-            ...localRecords.keys,
-            ...rows.keys,
-            ...remoteById.keys,
-          }.toList()
-          ..sort();
+    final ids = <String>{
+      ...localRecords.keys,
+      ...rows.keys,
+      ...remoteById.keys,
+    }.toList()
+      ..sort();
 
     for (final id in ids) {
       final local = localRecords[id];
@@ -1598,10 +1588,9 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
       if (localRecords.containsKey(row.recordId)) continue;
       if (!SyncRecordTypes.isKnown(row.recordType)) continue;
       final base = row.baseFields;
-      final fields =
-          base['deleted_at'] != null
-              ? base
-              : <String, Object?>{...base, 'deleted_at': now};
+      final fields = base['deleted_at'] != null
+          ? base
+          : <String, Object?>{...base, 'deleted_at': now};
       localRecords[row.recordId] = SyncPlainRecord(
         recordId: row.recordId,
         recordType: row.recordType,
@@ -1623,8 +1612,7 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
       return SyncRejectionReasons.revisionRegression;
     }
     if (remoteRevision == knownRevision) {
-      final sameMetadata =
-          remote.updatedAt == row.updatedAt &&
+      final sameMetadata = remote.updatedAt == row.updatedAt &&
           remote.deletedAt == row.deletedAt &&
           remote.deviceId == row.deviceId &&
           remote.schemaVersion == row.schemaVersion &&
@@ -1779,8 +1767,7 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
     final recordType =
         local?.recordType ?? row?.recordType ?? remote?.recordType;
     if (recordType == null || !SyncRecordTypes.isKnown(recordType)) return;
-    final entityId =
-        local?.entityId ??
+    final entityId = local?.entityId ??
         row?.entityId ??
         SyncRecordTypes.entityIdFromRecordId(recordId, recordType);
     final baseFields = row?.baseFields;
@@ -1808,11 +1795,11 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
         );
         return;
       }
-      remoteFields =
-          (await crypto.decryptRecord(
-            vaultId: identity.vaultId,
-            record: remote,
-          )).fields;
+      remoteFields = (await crypto.decryptRecord(
+        vaultId: identity.vaultId,
+        record: remote,
+      ))
+          .fields;
       if (row != null &&
           remote.revision == row.revision &&
           !syncFieldsEqual(remoteFields, row.baseFields)) {
@@ -1960,8 +1947,7 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
       return;
     }
 
-    final originalLocal =
-        localFields ??
+    final originalLocal = localFields ??
         (baseFields == null
             ? const <String, Object?>{}
             : <String, Object?>{...baseFields, 'deleted_at': now});
@@ -2019,8 +2005,7 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
             merged.fields,
           );
         }
-        final rowChanged =
-            row == null ||
+        final rowChanged = row == null ||
             row.revision != activeRemote.revision ||
             !syncFieldsEqual(row.baseFields, merged.fields);
         if (rowChanged) {
@@ -2055,8 +2040,7 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
       }
 
       final rowRevision = row?.revision ?? 0;
-      final nextRevision =
-          (rowRevision > activeRemote.revision
+      final nextRevision = (rowRevision > activeRemote.revision
               ? rowRevision
               : activeRemote.revision) +
           1;
@@ -2097,11 +2081,11 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
         );
       }
       activeRemote = conflict;
-      activeRemoteFields =
-          (await crypto.decryptRecord(
-            vaultId: identity.vaultId,
-            record: conflict,
-          )).fields;
+      activeRemoteFields = (await crypto.decryptRecord(
+        vaultId: identity.vaultId,
+        record: conflict,
+      ))
+          .fields;
     }
   }
 
@@ -2213,10 +2197,9 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
       identityPublicKey: identityPublicKey,
       exchangePublicKey: exchangePublicKey,
       vaultId: vaultId,
-      vaultKeyBase64:
-          vaultKeyBase64 == null || vaultKeyBase64.isEmpty
-              ? null
-              : vaultKeyBase64,
+      vaultKeyBase64: vaultKeyBase64 == null || vaultKeyBase64.isEmpty
+          ? null
+          : vaultKeyBase64,
       vaultKeyVersion: int.tryParse(vaultKeyVersionRaw ?? ''),
     );
   }
@@ -2338,7 +2321,7 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
         keyBase64: base64.encode(vaultKey),
         keyVersion:
             int.tryParse(await _storage.read(key: _vaultKeyVersionKey) ?? '') ??
-            localVersion,
+                localVersion,
         name: remoteVault.name.isEmpty ? null : remoteVault.name,
         updatedAt: remoteVault.updatedAt,
       );
@@ -2349,10 +2332,9 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
     final wrappedBy = device.keyEnvelopeWrappedBy;
     if (envelope != null) {
       final wrapperId = wrappedBy ?? identity.deviceId;
-      final wrapperKey =
-          wrapperId == identity.deviceId
-              ? identity.exchangePublicKey
-              : await _exchangePublicKeyFor(account, identity, wrapperId);
+      final wrapperKey = wrapperId == identity.deviceId
+          ? identity.exchangePublicKey
+          : await _exchangePublicKeyFor(account, identity, wrapperId);
       final codec = VaultKeyEnvelopeCodec(random: _random);
       try {
         final unwrapped = await codec.unwrap(
@@ -2409,7 +2391,7 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
       keyBase64: base64.encode(vaultKey),
       keyVersion:
           int.tryParse(await _storage.read(key: _vaultKeyVersionKey) ?? '') ??
-          localVersion,
+              localVersion,
       name: remoteVault.name.isEmpty ? null : remoteVault.name,
       updatedAt: remoteVault.updatedAt,
     );
@@ -2487,10 +2469,9 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
       vaultId,
       identity.deviceId,
     );
-    final name =
-        deviceName != null && deviceName.trim().isNotEmpty
-            ? deviceName.trim()
-            : existing != null && existing.deviceName.trim().isNotEmpty
+    final name = deviceName != null && deviceName.trim().isNotEmpty
+        ? deviceName.trim()
+        : existing != null && existing.deviceName.trim().isNotEmpty
             ? existing.deviceName
             : 'Thiết bị ${identity.deviceId.substring(0, 6)}';
     await _remote.writeDevice(
@@ -2520,13 +2501,12 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
     for (final device in devices) {
       if (device.revokedAt != null) continue;
       try {
-        final otherKey =
-            device.deviceId == identity.deviceId
-                ? identity.exchangePublicKey
-                : SimplePublicKey(
-                  base64.decode(device.exchangePublicKey),
-                  type: KeyPairType.x25519,
-                );
+        final otherKey = device.deviceId == identity.deviceId
+            ? identity.exchangePublicKey
+            : SimplePublicKey(
+                base64.decode(device.exchangePublicKey),
+                type: KeyPairType.x25519,
+              );
         final envelope = await codec.wrap(
           vaultKeyBytes: vaultKey,
           ownExchangeKeyPair: identity.exchangeKeyPair,
@@ -2606,10 +2586,9 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
       await _remote.writeDevice(account.uid, identity.vaultId, device);
     }
     final vaultEnvelope = await _wrapVaultKey(identity, rotation.newKey);
-    final nextVersion =
-        vault.keyEnvelopeVersion > rotation.newVersion
-            ? vault.keyEnvelopeVersion
-            : rotation.newVersion;
+    final nextVersion = vault.keyEnvelopeVersion > rotation.newVersion
+        ? vault.keyEnvelopeVersion
+        : rotation.newVersion;
     final now = max(_nowMillis(), vault.updatedAt);
     await _remote.writeVault(
       account.uid,
@@ -2856,13 +2835,12 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
       if (device.deviceId == identity.deviceId) hasSelf = true;
       late SimplePublicKey otherKey;
       try {
-        otherKey =
-            device.deviceId == identity.deviceId
-                ? identity.exchangePublicKey
-                : SimplePublicKey(
-                  base64.decode(device.exchangePublicKey),
-                  type: KeyPairType.x25519,
-                );
+        otherKey = device.deviceId == identity.deviceId
+            ? identity.exchangePublicKey
+            : SimplePublicKey(
+                base64.decode(device.exchangePublicKey),
+                type: KeyPairType.x25519,
+              );
       } on FormatException {
         throw const FirebaseSyncFailure(
           FirebaseSyncState.cryptoError,
@@ -2948,20 +2926,18 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
     final deviceId = identity.deviceId;
     return SyncDeviceInfo(
       deviceId: deviceId,
-      deviceName:
-          deviceName != null && deviceName.trim().isNotEmpty
-              ? deviceName.trim()
-              : 'Thiết bị ${deviceId.substring(0, 6)}',
+      deviceName: deviceName != null && deviceName.trim().isNotEmpty
+          ? deviceName.trim()
+          : 'Thiết bị ${deviceId.substring(0, 6)}',
       identityPublicKey: base64.encode(identity.identityPublicKey.bytes),
       exchangePublicKey: base64.encode(identity.exchangePublicKey.bytes),
       createdAt: createdAt,
       lastSeenAt: _nowMillis(),
       revokedAt: null,
       keyEnvelope: keyEnvelope,
-      keyEnvelopeWrappedBy:
-          keyEnvelope == null
-              ? null
-              : (keyEnvelopeWrappedBy ?? identity.deviceId),
+      keyEnvelopeWrappedBy: keyEnvelope == null
+          ? null
+          : (keyEnvelopeWrappedBy ?? identity.deviceId),
     );
   }
 
@@ -3113,10 +3089,9 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
   Future<void> _recordActivity(FirebaseSyncState state, String? message) async {
     try {
       final trimmed = message?.trim();
-      final safeMessage =
-          trimmed == null || trimmed.isEmpty
-              ? null
-              : trimmed.length > 300
+      final safeMessage = trimmed == null || trimmed.isEmpty
+          ? null
+          : trimmed.length > 300
               ? trimmed.substring(0, 300)
               : trimmed;
       await _local.addActivity(
@@ -3158,8 +3133,7 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
   List<int> _randomBytes(int length) =>
       List<int>.generate(length, (_) => _random.nextInt(256));
 
-  String _randomHex(int byteLength) =>
-      _randomBytes(
+  String _randomHex(int byteLength) => _randomBytes(
         byteLength,
       ).map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
 }

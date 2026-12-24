@@ -528,13 +528,12 @@ void main() {
                 ],
               ),
               occurrencesOnDateProvider.overrideWith(
-                (ref, date) async =>
-                    date == today
-                        ? <EventOccurrence>[
-                          EventOccurrence(event: birthday, date: today),
-                          EventOccurrence(event: anniversary, date: today),
-                        ]
-                        : const <EventOccurrence>[],
+                (ref, date) async => date == today
+                    ? <EventOccurrence>[
+                        EventOccurrence(event: birthday, date: today),
+                        EventOccurrence(event: anniversary, date: today),
+                      ]
+                    : const <EventOccurrence>[],
               ),
               weatherProvider.overrideWith((ref) async => null),
             ],
@@ -636,13 +635,12 @@ void main() {
                 ],
               ),
               occurrencesOnDateProvider.overrideWith(
-                (ref, date) async =>
-                    date == today
-                        ? <EventOccurrence>[
-                          EventOccurrence(event: birthday, date: today),
-                          EventOccurrence(event: anniversary, date: today),
-                        ]
-                        : const <EventOccurrence>[],
+                (ref, date) async => date == today
+                    ? <EventOccurrence>[
+                        EventOccurrence(event: birthday, date: today),
+                        EventOccurrence(event: anniversary, date: today),
+                      ]
+                    : const <EventOccurrence>[],
               ),
               weatherProvider.overrideWith((ref) async => null),
             ],

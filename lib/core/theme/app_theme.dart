@@ -30,48 +30,46 @@ class AppTheme {
       seedColor: AppColors.jade,
       brightness: brightness,
     );
-    final scheme =
-        isDark
-            ? base.copyWith(
-              primary: const Color(0xFF9BCDB8),
-              onPrimary: AppColors.darkSurface,
-              primaryContainer: AppColors.darkJadeMist,
-              onPrimaryContainer: const Color(0xFFE4F3E9),
-              secondary: const Color(0xFFE0C39B),
-              onSecondary: AppColors.darkSurface,
-              secondaryContainer: const Color(0xFF453729),
-              onSecondaryContainer: const Color(0xFFF4E8D6),
-              surface: AppColors.darkSurface,
-              onSurface: const Color(0xFFEDF2EC),
-              surfaceContainerHighest: AppColors.darkCard,
-              onSurfaceVariant: const Color(0xFFB4C1B8),
-              outline: const Color(0xFF485A50),
-              outlineVariant: const Color(0xFF304139),
-            )
-            : base.copyWith(
-              primary: AppColors.jade,
-              onPrimary: Colors.white,
-              primaryContainer: AppColors.jadeMist,
-              onPrimaryContainer: AppColors.ink,
-              secondary: AppColors.champagne,
-              onSecondary: Colors.white,
-              secondaryContainer: AppColors.champagneSoft,
-              onSecondaryContainer: AppColors.ink,
-              surface: AppColors.ivory,
-              onSurface: AppColors.ink,
-              surfaceContainerHighest: AppColors.ivoryDeep,
-              onSurfaceVariant: AppColors.inkSoft,
-              outline: AppColors.outline,
-              outlineVariant: AppColors.outlineSoft,
-              error: AppColors.danger,
-              onError: Colors.white,
-            );
-    final baseText =
-        ThemeData(
-          brightness: brightness,
-          useMaterial3: true,
-          colorScheme: scheme,
-        ).textTheme;
+    final scheme = isDark
+        ? base.copyWith(
+            primary: const Color(0xFF9BCDB8),
+            onPrimary: AppColors.darkSurface,
+            primaryContainer: AppColors.darkJadeMist,
+            onPrimaryContainer: const Color(0xFFE4F3E9),
+            secondary: const Color(0xFFE0C39B),
+            onSecondary: AppColors.darkSurface,
+            secondaryContainer: const Color(0xFF453729),
+            onSecondaryContainer: const Color(0xFFF4E8D6),
+            surface: AppColors.darkSurface,
+            onSurface: const Color(0xFFEDF2EC),
+            surfaceContainerHighest: AppColors.darkCard,
+            onSurfaceVariant: const Color(0xFFB4C1B8),
+            outline: const Color(0xFF485A50),
+            outlineVariant: const Color(0xFF304139),
+          )
+        : base.copyWith(
+            primary: AppColors.jade,
+            onPrimary: Colors.white,
+            primaryContainer: AppColors.jadeMist,
+            onPrimaryContainer: AppColors.ink,
+            secondary: AppColors.champagne,
+            onSecondary: Colors.white,
+            secondaryContainer: AppColors.champagneSoft,
+            onSecondaryContainer: AppColors.ink,
+            surface: AppColors.ivory,
+            onSurface: AppColors.ink,
+            surfaceContainerHighest: AppColors.ivoryDeep,
+            onSurfaceVariant: AppColors.inkSoft,
+            outline: AppColors.outline,
+            outlineVariant: AppColors.outlineSoft,
+            error: AppColors.danger,
+            onError: Colors.white,
+          );
+    final baseText = ThemeData(
+      brightness: brightness,
+      useMaterial3: true,
+      colorScheme: scheme,
+    ).textTheme;
     final text = baseText.copyWith(
       displaySmall: baseText.displaySmall?.copyWith(
         fontWeight: FontWeight.w800,

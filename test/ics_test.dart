@@ -35,7 +35,7 @@ void main() {
   });
 
   Future<({AppDatabase db, EventRepository events, IcsService ics})>
-  setup() async {
+      setup() async {
     final db = AppDatabase(
       databasePath: ':memory:',
       databaseFactoryOverride: databaseFactoryFfi,
@@ -108,8 +108,7 @@ void main() {
   test('nhập .ics tạo sự kiện mới với ngày giờ, lặp năm và nhắc', () async {
     final env = await setup();
     addTearDown(env.db.close);
-    const raw =
-        'BEGIN:VCALENDAR\r\n'
+    const raw = 'BEGIN:VCALENDAR\r\n'
         'VERSION:2.0\r\n'
         'BEGIN:VEVENT\r\n'
         'UID:imported-1\r\n'
@@ -208,8 +207,7 @@ void main() {
       );
       await env.events.save(existing);
 
-      const raw =
-          'BEGIN:VCALENDAR\r\n'
+      const raw = 'BEGIN:VCALENDAR\r\n'
           'BEGIN:VEVENT\r\n'
           'UID:existing-1\r\n'
           'DTSTART:20240611T080000\r\n'
@@ -261,8 +259,7 @@ void main() {
       throwsA(isA<IcsException>()),
     );
 
-    const raw =
-        'BEGIN:VCALENDAR\r\n'
+    const raw = 'BEGIN:VCALENDAR\r\n'
         'BEGIN:VEVENT\r\n'
         'UID:bad-1\r\n'
         'SUMMARY:Thiếu ngày\r\n'
@@ -304,11 +301,9 @@ void main() {
     await tester.ensureVisible(find.text('Xuất lịch .ics'));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('Xuất lịch .ics'));
-    for (
-      var attempt = 0;
-      attempt < 20 && find.text('Lịch .ics đã xuất').evaluate().isEmpty;
-      attempt++
-    ) {
+    for (var attempt = 0;
+        attempt < 20 && find.text('Lịch .ics đã xuất').evaluate().isEmpty;
+        attempt++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 50)),
       );

@@ -20,8 +20,7 @@ class MonthView extends ConsumerWidget {
     final scheme = theme.colorScheme;
     final selected = ref.watch(selectedDateProvider);
     final eventsAsync = ref.watch(eventsProvider);
-    final filter =
-        ref.watch(calendarEventFilterProvider).valueOrNull ??
+    final filter = ref.watch(calendarEventFilterProvider).valueOrNull ??
         CalendarEventFilter.none;
     final today = SolarDate.fromDateTime(DateTime.now());
     final year = selected.year;
@@ -103,14 +102,14 @@ class MonthView extends ConsumerWidget {
             children: [
               Row(
                 children: const <String>[
-                      'T2',
-                      'T3',
-                      'T4',
-                      'T5',
-                      'T6',
-                      'T7',
-                      'CN',
-                    ]
+                  'T2',
+                  'T3',
+                  'T4',
+                  'T5',
+                  'T6',
+                  'T7',
+                  'CN',
+                ]
                     .map(
                       (label) => Expanded(
                         child: Center(
@@ -170,20 +169,18 @@ class MonthView extends ConsumerWidget {
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 180),
                           decoration: BoxDecoration(
-                            color:
-                                isSelected
-                                    ? scheme.primary
-                                    : isToday
+                            color: isSelected
+                                ? scheme.primary
+                                : isToday
                                     ? scheme.primaryContainer
                                     : Colors.transparent,
                             borderRadius: BorderRadius.circular(14),
-                            border:
-                                isToday && !isSelected
-                                    ? Border.all(
-                                      color: scheme.primary,
-                                      width: 1.2,
-                                    )
-                                    : null,
+                            border: isToday && !isSelected
+                                ? Border.all(
+                                    color: scheme.primary,
+                                    width: 1.2,
+                                  )
+                                : null,
                           ),
                           padding: const EdgeInsets.symmetric(
                             horizontal: 2,
@@ -197,18 +194,16 @@ class MonthView extends ConsumerWidget {
                                 child: Text(
                                   '${date.day}',
                                   style: theme.textTheme.titleSmall?.copyWith(
-                                    color:
-                                        isSelected
-                                            ? scheme.onPrimary
-                                            : inCurrentMonth
+                                    color: isSelected
+                                        ? scheme.onPrimary
+                                        : inCurrentMonth
                                             ? scheme.onSurface
                                             : scheme.onSurface.withValues(
-                                              alpha: 0.35,
-                                            ),
-                                    fontWeight:
-                                        isToday || isSelected
-                                            ? FontWeight.w800
-                                            : FontWeight.w600,
+                                                alpha: 0.35,
+                                              ),
+                                    fontWeight: isToday || isSelected
+                                        ? FontWeight.w800
+                                        : FontWeight.w600,
                                   ),
                                 ),
                               ),
@@ -221,12 +216,11 @@ class MonthView extends ConsumerWidget {
                                       : '${lunar.day}',
                                   style: theme.textTheme.labelSmall?.copyWith(
                                     fontSize: 10,
-                                    color:
-                                        isSelected
-                                            ? scheme.onPrimary.withValues(
-                                              alpha: 0.92,
-                                            )
-                                            : inCurrentMonth
+                                    color: isSelected
+                                        ? scheme.onPrimary.withValues(
+                                            alpha: 0.92,
+                                          )
+                                        : inCurrentMonth
                                             ? scheme.onSurfaceVariant
                                             : scheme.onSurfaceVariant
                                                 .withValues(alpha: 0.45),
@@ -241,19 +235,17 @@ class MonthView extends ConsumerWidget {
                                   children: [
                                     if (hasHoliday)
                                       _Dot(
-                                        color:
-                                            isSelected
-                                                ? scheme.onPrimary
-                                                : scheme.secondary,
+                                        color: isSelected
+                                            ? scheme.onPrimary
+                                            : scheme.secondary,
                                       ),
                                     if (hasHoliday && hasEvent)
                                       const SizedBox(width: 2),
                                     if (hasEvent)
                                       _Dot(
-                                        color:
-                                            isSelected
-                                                ? scheme.onPrimary
-                                                : scheme.primary,
+                                        color: isSelected
+                                            ? scheme.onPrimary
+                                            : scheme.primary,
                                       ),
                                   ],
                                 ),
@@ -292,10 +284,9 @@ class MonthView extends ConsumerWidget {
         targetYear > VietnamCalendarEngine.maxYear) {
       return;
     }
-    final day =
-        selected.day
-            .clamp(1, SolarDate.daysInMonth(targetYear, targetMonth))
-            .toInt();
+    final day = selected.day
+        .clamp(1, SolarDate.daysInMonth(targetYear, targetMonth))
+        .toInt();
     ref.read(selectedDateProvider.notifier).state = SolarDate(
       year: targetYear,
       month: targetMonth,

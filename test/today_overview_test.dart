@@ -89,21 +89,27 @@ void main() {
       suggestPrayerArticle(
         prayers,
         const LunarDate(day: 1, month: 1, year: 2024),
-      )!.title.toLowerCase(),
+      )!
+          .title
+          .toLowerCase(),
       contains('tết'),
     );
     expect(
       suggestPrayerArticle(
         prayers,
         const LunarDate(day: 15, month: 7, year: 2024),
-      )!.title.toLowerCase(),
+      )!
+          .title
+          .toLowerCase(),
       contains('rằm tháng bảy'),
     );
     expect(
       suggestPrayerArticle(
         prayers,
         const LunarDate(day: 1, month: 2, year: 2024),
-      )!.title.toLowerCase(),
+      )!
+          .title
+          .toLowerCase(),
       contains('mùng một'),
     );
   });

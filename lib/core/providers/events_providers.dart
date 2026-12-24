@@ -24,8 +24,8 @@ final eventsProvider = FutureProvider<List<AppEvent>>((ref) async {
 
 final occurrencesOnDateProvider =
     FutureProvider.family<List<EventOccurrence>, SolarDate>((ref, date) async {
-      return ref.watch(eventRepositoryProvider).occurrencesOn(date);
-    });
+  return ref.watch(eventRepositoryProvider).occurrencesOn(date);
+});
 
 final upcomingEventsProvider = FutureProvider<List<EventOccurrence>>((
   ref,
