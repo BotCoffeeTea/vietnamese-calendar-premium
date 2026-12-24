@@ -15,14 +15,32 @@ class AppDatabase {
 
   final String? databasePath;
   final DatabaseFactory? databaseFactoryOverride;
-  Database? _database;
+  Future<Database>? _databaseFuture;
+  Future<void>? _closing;
 
   Future<Database> get database async {
-    final existing = _database;
+    // Chờ lần đóng trước hoàn tất để không mở hai kết nối cùng một file.
+    await _closing;
+
+    final existing = _databaseFuture;
     if (existing != null) return existing;
+
+    final opening = _openDatabase();
+    _databaseFuture = opening;
+    try {
+      return await opening;
+    } catch (_) {
+      if (identical(_databaseFuture, opening)) {
+        _databaseFuture = null;
+      }
+      rethrow;
+    }
+  }
+
+  Future<Database> _openDatabase() async {
     final path = databasePath ?? p.join(await getDatabasesPath(), databaseName);
     final factory = databaseFactoryOverride ?? databaseFactory;
-    final opened = await factory.openDatabase(
+    return factory.openDatabase(
       path,
       options: OpenDatabaseOptions(
         version: schemaVersion,
@@ -39,14 +57,23 @@ class AppDatabase {
         },
       ),
     );
-    _database = opened;
-    return opened;
   }
 
   Future<void> close() async {
-    final db = _database;
-    _database = null;
-    if (db != null) await db.close();
+    final opening = _databaseFuture;
+    if (opening == null) return;
+
+    // Ngăn request mới dùng kết nối trong lúc close đang chạy.
+    _databaseFuture = null;
+    final closing = opening.then((db) => db.close());
+    _closing = closing;
+    try {
+      await closing;
+    } finally {
+      if (identical(_closing, closing)) {
+        _closing = null;
+      }
+    }
   }
 
   static Future<void> createSchema(Database db, int version) async {
