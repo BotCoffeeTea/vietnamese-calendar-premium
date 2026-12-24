@@ -11,6 +11,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -23,7 +25,28 @@ jobs:
         run: flutter pub get
 
       - name: Format check
-        run: dart format --output=none --set-exit-if-changed lib test integration_test
+        shell: bash
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" && -n "$GITHUB_BASE_REF" ]]; then
+            git fetch --no-tags origin "$GITHUB_BASE_REF"
+            base="$(git merge-base "origin/$GITHUB_BASE_REF" HEAD)"
+            mapfile -t dart_files < <(
+              git diff --name-only --diff-filter=ACMR "$base" HEAD -- \
+                ':(glob)lib/**/*.dart' \
+                ':(glob)test/**/*.dart' \
+                ':(glob)integration_test/**/*.dart'
+            )
+          else
+            mapfile -t dart_files < <(
+              git ls-files 'lib/**/*.dart' 'test/**/*.dart' 'integration_test/**/*.dart'
+            )
+          fi
+
+          if (("${#dart_files[@]}" > 0)); then
+            dart format --output=none --set-exit-if-changed "${dart_files[@]}"
+          else
+            echo "No changed Dart files to format."
+          fi
 
       - name: Analyze
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
