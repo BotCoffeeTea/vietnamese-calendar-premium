@@ -43,6 +43,9 @@ void main() {
     expect(find.text('Văn khấn'), findsWidgets);
     expect(find.text('Cài đặt'), findsWidgets);
 
+    // Hủy cây widget trước khi đóng DB để không còn provider nào phát sinh query.
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
     await appDb.close();
   });
 }
