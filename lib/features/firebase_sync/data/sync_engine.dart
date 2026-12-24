@@ -1230,7 +1230,7 @@ class FirebaseSyncEngine {
       final failure = FirebaseSyncErrorTranslator.translate(error);
       final needsReauth =
           FirebaseSyncErrorTranslator.errorCode(error) ==
-              'requires-recent-login';
+          'requires-recent-login';
       final state =
           needsReauth ? FirebaseSyncState.reauthRequired : failure.state;
       final message = needsReauth
