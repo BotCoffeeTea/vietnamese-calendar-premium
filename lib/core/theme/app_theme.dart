@@ -92,7 +92,7 @@ class AppTheme {
         letterSpacing: -0.4,
       ),
       titleLarge: baseText.titleLarge?.copyWith(
-        fontWeight: FontWeight.w650,
+        fontWeight: FontWeight.w600,
         letterSpacing: -0.2,
       ),
       titleMedium: baseText.titleMedium?.copyWith(
