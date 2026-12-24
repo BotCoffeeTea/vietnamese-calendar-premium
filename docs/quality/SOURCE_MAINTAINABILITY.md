@@ -11,7 +11,7 @@ Rà soát repository Flutter/Dart, backend Worker, SQLite, Firebase Sync, dữ l
 - Android Build trên `main`, commit `67ee9a9`: thành công.
 - Firebase Emulator trên cùng commit: thành công.
 - Android Debug SHA Fingerprints: thành công.
-- CI tổng thể ban đầu thất bại tại bước Format check, trước bước Analyze/test. Log xác định bốn tệp tồn đọng từ baseline: `lib/app/app_shell.dart`, `lib/core/theme/app_theme.dart`, `lib/features/calendar/presentation/calendar_screen.dart` và `lib/features/calendar/presentation/home_dashboard_screen.dart`. Đây là nợ định dạng có sẵn trên `main`, không nằm trong hai tệp Dart được thay đổi ở PR này. Đã chuyển gate của pull request sang kiểm tra các tệp Dart thay đổi; chạy toàn bộ formatter vẫn là việc cần làm trong đợt chuẩn hóa riêng.
+- CI tổng thể ban đầu thất bại tại bước Format check, trước bước Analyze/test. Log xác định bốn tệp tồn đọng từ baseline: `lib/app/app_shell.dart`, `lib/core/theme/app_theme.dart`, `lib/features/calendar/presentation/calendar_screen.dart` và `lib/features/calendar/presentation/home_dashboard_screen.dart`. Đây là nợ định dạng có sẵn trên `main`. Đã chuẩn hóa toàn bộ `lib`, `test`, `integration_test` bằng Dart formatter của Flutter 3.29.3 và khôi phục gate kiểm tra toàn bộ trên PR.
 - Security Audit: source-audit và npm dependency-audit thành công; job Flutter dùng lại workflow CI và thất bại vì cùng lỗi Format check.
 - Widget tests: test suite chuyên biệt đã qua ở lượt chạy mới nhất quan sát được; trên commit `b8baa90` cả 5 kiểm tra của PR #2 đều qua (flutter-test, backend-test, android, ios, emulator-smoke).
 
@@ -20,13 +20,13 @@ Rà soát repository Flutter/Dart, backend Worker, SQLite, Firebase Sync, dữ l
 ### Ưu tiên cao
 
 1. **Khởi tạo SQLite có nguy cơ mở nhiều kết nối đồng thời.** Getter cũ chỉ gán `_database` sau `await openDatabase`; nhiều repository/provider gọi đồng thời có thể cùng đi vào nhánh mở DB. Đã xử lý trên PR #2 bằng cách chia sẻ Future khởi tạo, tuần tự hóa mở lại sau close và thêm test 8 yêu cầu mở đồng thời. PR #2 chưa merge; commit `b8baa90` đã qua đủ 5 kiểm tra CI.
-2. **FirebaseSyncEngine quá lớn.** `lib/features/firebase_sync/data/sync_engine.dart` có khoảng 3528 dòng, khiến vòng đời vault, thiết bị, ghép thiết bị, đồng bộ bản ghi, phục hồi/xung đột và lưu trạng thái khó được rà soát độc lập. Đây là ứng viên tách module lớn nhất, nhưng phải tách theo trách nhiệm và giữ nguyên giao thức dữ liệu/mật mã.
-3. **AppDatabase gộp nhiều trách nhiệm.** File vừa quản lý kết nối, schema ban đầu, migration, bảng đồng bộ và bảng nội dung cá nhân. Nên tách schema/migration thành các thành phần nội bộ sau khi bổ sung test migration theo từng phiên bản; không thay đổi thứ tự migration hoặc schemaVersion.
-4. **Providers tập trung toàn ứng dụng.** `lib/core/providers.dart` chứa wiring của hầu hết tính năng. Có thể phân nhóm provider theo feature để giảm coupling, nhưng cần giữ API provider ổn định trong đợt chuyển tiếp để không tạo thay đổi dây chuyền.
+2. **FirebaseSyncEngine quá lớn.** `lib/features/firebase_sync/data/sync_engine.dart` từng có khoảng 3528 dòng, khiến vòng đời vault, thiết bị, ghép thiết bị, đồng bộ bản ghi, phục hồi/xung đột và lưu trạng thái khó được rà soát độc lập. Đã tách phân loại lỗi, mixin trạng thái và lưu trữ metadata theo từng đợt, giữ nguyên giao thức dữ liệu/mật mã.
+3. **AppDatabase gộp nhiều trách nhiệm.** File từng vừa quản lý kết nối, schema ban đầu, migration, bảng đồng bộ và bảng nội dung cá nhân. Đã tách schema/migration sang `AppDatabaseSchema`, giữ nguyên `schemaVersion = 5` và thứ tự migration; đã bổ sung test nâng cấp từ mọi phiên bản được hỗ trợ.
+4. **Providers tập trung toàn ứng dụng.** `lib/core/providers.dart` từng chứa wiring của hầu hết tính năng. Đã phân nhóm provider theo tính năng trong `lib/core/providers/` và giữ `providers.dart` làm barrel ổn định cho mã nguồn và kiểm thử.
 
 ### Ưu tiên trung bình
 
-5. **Định dạng mã nguồn chưa đồng nhất.** CI hiện yêu cầu Dart formatter cho `lib`, `test`, `integration_test`; phải format và kiểm tra toàn bộ trước khi merge refactor.
+5. **Định dạng mã nguồn chưa đồng nhất.** Đã format toàn bộ `lib`, `test`, `integration_test` và khôi phục kiểm tra formatter toàn bộ trong CI.
 6. **Tài liệu kiến trúc có dấu hiệu lỗi thời.** Sơ đồ kiến trúc còn mô tả điều hướng cũ và một số thư mục không tồn tại; cần cập nhật sau khi chốt cấu trúc thực tế, tránh dùng tài liệu sai làm cơ sở tái cấu trúc.
 7. **Lớp lưu cài đặt lặp mẫu SharedPreferences.** Nhiều store tự lấy instance và tự encode/decode. Chỉ nên hợp nhất phần truy cập/key-value dùng chung nếu giảm lặp mà không làm thay đổi key đang lưu hoặc kiểu dữ liệu cũ.
 8. **Truy vấn sự kiện đọc hai bảng và hợp nhất trong Dart.** Cần đo trên dữ liệu lớn và xem lại nguồn gốc hai bảng trước khi tối ưu SQL; không gộp bảng khi chưa có migration tương thích.
@@ -78,6 +78,25 @@ Rà soát repository Flutter/Dart, backend Worker, SQLite, Firebase Sync, dữ l
 - Thêm `firebase_sync_metadata_store_test.dart` kiểm tra round-trip, tương thích dữ liệu cũ thiếu trường/sai kiểu/hỏng JSON, giới hạn nonce, cập nhật một phần vault và việc xóa metadata trạng thái không ảnh hưởng dữ liệu khác; toàn bộ chạy offline với SQLite trong bộ nhớ.
 - `sync_engine.dart` giảm còn khoảng 3.208 dòng; các phương thức trạng thái công khai và hành vi offline giữ nguyên.
 
+### Đợt 4 — tách schema và migration khỏi AppDatabase
+
+- Chuyển toàn bộ định nghĩa bảng, chỉ mục và các bước migration phiên bản 1–5 sang `app_database_schema.dart`; `AppDatabase` chỉ còn quản lý vòng đời kết nối và các phương thức ủy quyền tương thích.
+- Giữ nguyên `schemaVersion = 5`, tên bảng, tên cột, chỉ mục và thứ tự migration; bảng notes vẫn thêm `pinned`/`label` ở v5 và dữ liệu cũ giữ nguyên.
+- Thêm `database_schema_migrations_test.dart` nâng cấp thực tế từ v1, v2, v3, v4 lên v5 trên tệp SQLite, kiểm tra dữ liệu người dùng, bản ghi sync theo vault, bài văn khấn riêng, ghi chú và tính idempotent của v5.
+- Cập nhật `docs/database/DATABASE.md` khớp schema v5 và vị trí schema/migration mới.
+
+### Đợt 5 — phân nhóm Riverpod providers theo tính năng
+
+- Tách `lib/core/providers.dart` thành các tệp theo miền trong `lib/core/providers/`: lõi, lịch, sự kiện, ghi chú, văn khấn, sao lưu, đồng bộ/Firebase, thời tiết và widget.
+- Giữ `providers.dart` là barrel export để mọi import hiện có và toàn bộ kiểm thử dùng API provider cũ không phải sửa.
+- Không đổi tên, kiểu, phụ thuộc hay hành vi của 33 provider công khai.
+
+### Đợt 6 — chuẩn hóa định dạng và siết quality gate
+
+- Chạy Dart formatter (Flutter 3.29.3, sau `flutter pub get`) trên toàn bộ `lib`, `test`, `integration_test`; xử lý nợ định dạng baseline và khôi phục bước kiểm tra formatter toàn bộ trong `flutter-test.yml`.
+- Siết `flutter analyze` trong các workflow để cảnh báo không còn bị bỏ qua (`--no-fatal-infos`, bỏ `--no-fatal-warnings`); lỗi biên dịch và cảnh báo đều chặn CI.
+- Lịch sử có hai commit format tự động của bot (một lượt đầu chạy thiếu `flutter pub get` nên dùng style mới, lượt sau đã chuẩn hóa lại theo cấu hình package); nội dung cuối cùng đã được kiểm tra bằng gate formatter toàn bộ.
+
 ### Ranh giới tiếp theo
 
-Tách `AppDatabase` schema/migrations theo từng phiên bản, giữ nguyên `schemaVersion = 5`, thứ tự migration và dữ liệu cũ; bổ sung test nâng cấp từ mọi phiên bản được hỗ trợ trước khi chuyển mã.
+Rà soát hiệu năng truy vấn đọc sự kiện hai bảng bằng kiểm thử/đo lường trước khi tối ưu SQL; cập nhật `integration_test/app_test.dart` theo nhãn điều hướng hiện tại và rà soát cảnh báo `flutter analyze` còn lại nếu có.

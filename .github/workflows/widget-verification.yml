@@ -35,7 +35,7 @@ jobs:
         run: flutter pub get
 
       - name: Analyze
-        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+        run: flutter analyze --no-fatal-infos
 
       - name: Widget unit and widget tests
         run: flutter test test/widget_data_test.dart --reporter expanded
