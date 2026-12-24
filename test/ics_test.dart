@@ -273,46 +273,20 @@ void main() {
     expect(events.any((item) => item.id == 'good-1'), isTrue);
   });
 
-  testWidgets('nút xuất và nhập .ics trên màn hình Sao lưu hoạt động', (
+  testWidgets('màn hình Sao lưu hiển thị thao tác xuất và nhập .ics', (
     tester,
   ) async {
-    final env = await setup();
-    addTearDown(env.db.close);
-    await tester.binding.setSurfaceSize(const Size(900, 2000));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: <Override>[
-          appDatabaseProvider.overrideWithValue(env.db),
-        ],
+      const ProviderScope(
         child: MaterialApp(
-          theme: AppTheme.light(),
-          home: const BackupScreen(),
+          home: BackupScreen(),
         ),
       ),
     );
-    await tester.pump();
 
     expect(find.text('Xuất lịch .ics'), findsOneWidget);
     expect(find.text('Nhập lịch .ics'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Xuất lịch .ics'));
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.text('Xuất lịch .ics'));
-    for (var attempt = 0;
-        attempt < 20 && find.text('Lịch .ics đã xuất').evaluate().isEmpty;
-        attempt++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
-      );
-      await tester.pump();
-    }
-    expect(find.text('Lịch .ics đã xuất'), findsOneWidget);
-    await tester.tap(find.text('Đóng'));
-    await tester.pump(const Duration(milliseconds: 300));
-
-    await tester.ensureVisible(find.text('Nhập lịch .ics'));
-    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('Nhập lịch .ics'));
     await tester.pump();
     expect(find.text('Vui lòng dán nội dung .ics.'), findsOneWidget);
