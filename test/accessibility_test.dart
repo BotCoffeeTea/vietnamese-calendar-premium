@@ -362,9 +362,15 @@ void main() {
       // Repository persistence is covered by repository tests; use a no-op
       // repository here so asynchronous SQLite work cannot stall widget tests.
       final copyButton = find.text('Sao chép');
-      expect(copyButton, findsOneWidget);
-      await tester.ensureVisible(copyButton);
-      await tester.pump();
+      // ListView lazily builds content below the initial viewport. Scroll in
+      // bounded increments so the finder can discover the copy action without
+      // an unbounded scrollUntilVisible loop.
+      await tester.scrollUntilVisible(
+        copyButton,
+        400,
+        scrollable: find.byType(Scrollable).first,
+        maxScrolls: 30,
+      );
       expect(copyButton, findsOneWidget);
       expect(find.byTooltip('Yêu thích'), findsOneWidget);
       _expectIconButtonsLabelled(tester);
