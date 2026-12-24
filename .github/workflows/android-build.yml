@@ -9,6 +9,7 @@ on:
       - 'lib/**'
       - 'android/**'
       - 'tool/**'
+      - 'test/**'
       - 'pubspec.yaml'
       - 'pubspec.lock'
       - '.github/workflows/android-build.yml'
