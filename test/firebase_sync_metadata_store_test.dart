@@ -165,8 +165,7 @@ void main() {
     expect(await metadata.readUsedLinkNonces('vault-khac'), isEmpty);
   });
 
-  test('nonce liên kết: dữ liệu cũ hỏng hoặc sai kiểu không làm lỗi',
-      () async {
+  test('nonce liên kết: dữ liệu cũ hỏng hoặc sai kiểu không làm lỗi', () async {
     await storage.write(
       key: 'firebase_link_used_nonces_vault-hong',
       value: 'khong-json',
