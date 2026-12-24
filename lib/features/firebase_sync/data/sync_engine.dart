@@ -1228,8 +1228,7 @@ class FirebaseSyncEngine {
       await _auth.deleteAccount();
     } catch (error) {
       final failure = FirebaseSyncErrorTranslator.translate(error);
-      final needsReauth =
-          FirebaseSyncErrorTranslator.errorCode(error) ==
+      final needsReauth = FirebaseSyncErrorTranslator.errorCode(error) ==
           'requires-recent-login';
       final state =
           needsReauth ? FirebaseSyncState.reauthRequired : failure.state;
@@ -3528,5 +3527,3 @@ class _KnownVault {
         'deviceCount': deviceCount,
       };
 }
-
-
