@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:vietnamese_calendar_premium/core/database/app_database.dart';
 import 'package:vietnamese_calendar_premium/features/calendar/domain/lunar_date.dart';
@@ -11,6 +12,26 @@ void main() {
   setUpAll(sqfliteFfiInit);
 
   group('AppDatabase', () {
+    test('dùng chung một kết nối khi nhiều tác vụ mở đồng thời', () async {
+      final appDb = AppDatabase(
+        databasePath: ':memory:',
+        databaseFactoryOverride: databaseFactoryFfi,
+      );
+
+      final databases = await Future.wait(
+        List<Future<Database>>.generate(8, (_) => appDb.database),
+      );
+
+      expect(databases, hasLength(8));
+      expect(
+        databases.every((database) => identical(database, databases.first)),
+        isTrue,
+      );
+      expect(await databases.first.query('schema_migrations'), hasLength(1));
+
+      await appDb.close();
+    });
+
     test('tạo đủ bảng schema và ghi phiên bản migration', () async {
       final appDb = AppDatabase(
         databasePath: ':memory:',
