@@ -60,6 +60,13 @@ class AppDatabase {
   }
 
   Future<void> close() async {
+    // Mọi lệnh close đồng thời phải chờ cùng một thao tác đóng.
+    final activeClosing = _closing;
+    if (activeClosing != null) {
+      await activeClosing;
+      return;
+    }
+
     final opening = _databaseFuture;
     if (opening == null) return;
 
