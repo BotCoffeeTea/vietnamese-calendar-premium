@@ -1359,7 +1359,7 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
       final skewed = await _detectClockSkew(
         account: account,
         identity: identity,
-        checkpoint: checkpoint!,
+        checkpoint: checkpoint,
         now: now,
       );
       if (skewed) useIncremental = false;

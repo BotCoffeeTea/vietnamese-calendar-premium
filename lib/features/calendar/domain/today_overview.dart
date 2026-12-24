@@ -2,7 +2,6 @@ import '../../prayer_library/domain/prayer_article.dart';
 import 'almanac.dart';
 import 'lunar_date.dart';
 import 'solar_date.dart';
-import 'solar_terms.dart';
 import 'vietnam_calendar_engine.dart';
 
 /// Dữ liệu tổng hợp cho màn hình Tổng quan hôm nay.
