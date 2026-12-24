@@ -62,7 +62,7 @@ class HomeDashboardScreen extends ConsumerWidget {
           const SizedBox(height: 24),
           _Heading(title: 'Không bỏ lỡ',
             subtitle: 'Sự kiện và ngày đáng nhớ sắp tới',
-            action: 'Tất cả',
+            action: 'Sự kiện',
             onAction: () => Navigator.of(context).push<void>(
               MaterialPageRoute<void>(builder: (_) => const EventsScreen()))),
           const SizedBox(height: 12),
@@ -111,7 +111,7 @@ class HomeDashboardScreen extends ConsumerWidget {
                 MaterialPageRoute<void>(builder: (_) => const PrayerListScreen())))),
             const SizedBox(width: 10),
             Expanded(child: _FeatureTile(icon: Icons.auto_awesome_rounded,
-              title: 'Tra cứu', subtitle: 'Ngày tốt, Can Chi',
+              title: 'Tiện ích', subtitle: 'Ngày tốt, Can Chi',
               onTap: () => ref.read(appTabIndexProvider.notifier).state = 2)),
           ]),
           const SizedBox(height: 24),
