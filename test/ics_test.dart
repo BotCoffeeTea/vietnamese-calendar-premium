@@ -276,6 +276,8 @@ void main() {
   testWidgets('màn hình Sao lưu hiển thị thao tác xuất và nhập .ics', (
     tester,
   ) async {
+    await tester.binding.setSurfaceSize(const Size(400, 3000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       const ProviderScope(
         child: MaterialApp(
@@ -283,7 +285,10 @@ void main() {
         ),
       ),
     );
+    await tester.pump();
 
+    // The ICS controls are below the JSON backup/restore sections in the
+    // scrollable page. Give the test viewport enough height to build them.
     expect(find.text('Xuất lịch .ics'), findsOneWidget);
     expect(find.text('Nhập lịch .ics'), findsOneWidget);
 
