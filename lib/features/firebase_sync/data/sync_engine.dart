@@ -14,6 +14,7 @@ import '../domain/recovery_key.dart';
 import 'firebase_client_config.dart';
 import 'firebase_sync_error_translator.dart';
 import 'sync_local_store.dart';
+import 'sync_metadata_store.dart';
 
 part 'sync_engine_status.dart';
 
@@ -37,7 +38,9 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
         _config = config,
         _local = FirebaseSyncLocalStore(database, settingsStore),
         _random = random ?? Random.secure(),
-        _clock = clock ?? DateTime.now;
+        _clock = clock ?? DateTime.now {
+    _metadata = FirebaseSyncMetadataStore(_local, _storage);
+  }
 
   // Cùng khóa Secure Storage với SyncService Cloudflare để giữ nguyên vault và
   // thiết bị khi chuyển sang Firebase.
@@ -49,16 +52,10 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
   static const String _vaultKeyVersionKey = 'sync_vault_key_version';
   static const String _pendingVaultRotationKey =
       'sync_vault_key_rotation_pending';
-  static const String _vaultRegistryKeyPrefix = 'sync_vault_registry_';
-  static const String _linkUsedNoncesKeyPrefix = 'firebase_link_used_nonces_';
-  static const int _linkUsedNoncesLimit = 20;
   static const int _incrementalFullSyncEvery = 10;
   static const int _incrementalCheckpointMaxAgeMs = 24 * 60 * 60 * 1000;
   static const int _clockSkewToleranceMs = 5 * 60 * 1000;
 
-  static const String _stateMetaKey = 'firebase_sync_state';
-  static const String _lastSyncMetaKey = 'firebase_last_sync_at';
-  static const String _legacyImportedMetaKey = 'legacy_cloudflare_imported_at';
   static const String _envelopeInfoPrefix = 'lichviet-firebase-key-v1';
 
   final SecureKeyValueStore _storage;
@@ -66,6 +63,7 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
   final FirebaseSyncRemote _remote;
   final FirebaseClientConfig _config;
   final FirebaseSyncLocalStore _local;
+  late final FirebaseSyncMetadataStore _metadata;
   final Random _random;
   final DateTime Function() _clock;
 
@@ -145,7 +143,7 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
           ? 'Đã từ chối $rejected bản ghi Firestore do phát lại hoặc sai '
               'revision/metadata; dữ liệu trên máy vẫn giữ nguyên.'
           : null;
-      await _local.writeMeta(_lastSyncMetaKey, '${_nowMillis()}');
+      await _metadata.writeLastSyncAt(_nowMillis());
       await _persistState(FirebaseSyncState.synced, syncedMessage);
       await _recordActivity(FirebaseSyncState.synced, syncedMessage);
       return _statusFor(account);
@@ -241,7 +239,7 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
           hasLocalKey: existing?.keyBase64 != null,
           keyEnvelopeVersion: vault.keyEnvelopeVersion,
         );
-        registry[vaultId] = _KnownVault(
+        registry[vaultId] = FirebaseSyncKnownVault(
           vaultId: vaultId,
           keyBase64: existing?.keyBase64,
           keyVersion: existing?.keyBase64 != null
@@ -1254,14 +1252,8 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
     ]) {
       await _storage.delete(key: key);
     }
-    for (final key in const <String>[
-      _stateMetaKey,
-      _lastSyncMetaKey,
-      _legacyImportedMetaKey,
-    ]) {
-      await _local.deleteMeta(key);
-    }
-    await _storage.delete(key: _vaultRegistryKeyFor(account.uid));
+    await _metadata.deleteSyncStateMetadata();
+    await _metadata.deleteVaultRegistry(account.uid);
     await _persistState(FirebaseSyncState.notSignedIn, null);
   }
 
@@ -1272,7 +1264,7 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
     await _storage.delete(key: _pendingVaultRotationKey);
     await _local.deleteMeta(FirebaseSyncLocalStore.activityMetaKey);
     await _local.deleteMeta(FirebaseSyncLocalStore.rejectionsMetaKey);
-    await _local.writeMeta(_legacyImportedMetaKey, '${_nowMillis()}');
+    await _metadata.writeLegacyImportAt(_nowMillis());
   }
 
   FirebaseSyncStatus _notConfiguredStatus() {
@@ -1470,7 +1462,7 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
     );
     await _writeSyncCheckpoint(
       vaultId,
-      _SyncCheckpoint(
+      FirebaseSyncCheckpoint(
         updatedAt: maxUpdatedAt,
         lastRevision: maxRevision,
         fullSyncAt: useIncremental ? (checkpoint?.fullSyncAt ?? now) : now,
@@ -1490,7 +1482,7 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
   Future<bool> _detectClockSkew({
     required FirebaseSyncAccount account,
     required _DeviceIdentity identity,
-    required _SyncCheckpoint checkpoint,
+    required FirebaseSyncCheckpoint checkpoint,
     required int now,
   }) async {
     if (checkpoint.updatedAt > now + _clockSkewToleranceMs) return true;
@@ -2958,63 +2950,14 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
     );
   }
 
-  String _syncCheckpointMetaKey(String vaultId) =>
-      '${FirebaseSyncLocalStore.syncCheckpointMetaPrefix}$vaultId';
-
-  Future<_SyncCheckpoint?> _readSyncCheckpoint(String vaultId) async {
-    final raw = await _local.readMeta(_syncCheckpointMetaKey(vaultId));
-    if (raw == null || raw.isEmpty) return null;
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is! Map<Object?, Object?>) return null;
-      final map = decoded.map((key, value) => MapEntry(key.toString(), value));
-      final updatedAt = map['updatedAt'];
-      final lastRevision = map['lastRevision'];
-      final fullSyncAt = map['fullSyncAt'];
-      final syncCount = map['syncCount'];
-      if (updatedAt is! num ||
-          lastRevision is! num ||
-          fullSyncAt is! num ||
-          syncCount is! num) {
-        return null;
-      }
-      final recordRevisions = <String, int>{};
-      final rawRevisions = map['revisions'];
-      if (rawRevisions is Map<Object?, Object?>) {
-        for (final entry in rawRevisions.entries) {
-          final key = entry.key;
-          final value = entry.value;
-          if (key is String && value is num) {
-            recordRevisions[key] = value.toInt();
-          }
-        }
-      }
-      return _SyncCheckpoint(
-        updatedAt: updatedAt.toInt(),
-        lastRevision: lastRevision.toInt(),
-        fullSyncAt: fullSyncAt.toInt(),
-        syncCount: syncCount.toInt(),
-        recordRevisions: recordRevisions,
-      );
-    } catch (_) {
-      return null;
-    }
-  }
+  Future<FirebaseSyncCheckpoint?> _readSyncCheckpoint(String vaultId) =>
+      _metadata.readCheckpoint(vaultId);
 
   Future<void> _writeSyncCheckpoint(
     String vaultId,
-    _SyncCheckpoint checkpoint,
+    FirebaseSyncCheckpoint checkpoint,
   ) {
-    return _local.writeMeta(
-      _syncCheckpointMetaKey(vaultId),
-      jsonEncode(<String, Object?>{
-        'updatedAt': checkpoint.updatedAt,
-        'lastRevision': checkpoint.lastRevision,
-        'fullSyncAt': checkpoint.fullSyncAt,
-        'syncCount': checkpoint.syncCount,
-        'revisions': checkpoint.recordRevisions,
-      }),
-    );
+    return _metadata.writeCheckpoint(vaultId, checkpoint);
   }
 
   Future<_PendingVaultRotation?> _readPendingVaultRotation() async {
@@ -3068,42 +3011,18 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
     );
   }
 
-  static String _vaultRegistryKeyFor(String uid) =>
-      '$_vaultRegistryKeyPrefix$uid';
-
   Future<String> _currentVaultScope() async =>
       (await _storage.read(key: _vaultIdKey)) ?? '';
 
-  Future<List<String>> _readUsedLinkNonces(String vaultId) async {
-    final raw = await _storage.read(
-      key: '$_linkUsedNoncesKeyPrefix$vaultId',
-    );
-    if (raw == null || raw.isEmpty) return <String>[];
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is! List) return <String>[];
-      return decoded.whereType<String>().toList();
-    } on FormatException {
-      return <String>[];
-    }
-  }
+  Future<List<String>> _readUsedLinkNonces(String vaultId) =>
+      _metadata.readUsedLinkNonces(vaultId);
 
   Future<void> _rememberLinkNonce(
     String vaultId,
     String linkId,
     String nonce,
-  ) async {
-    final entry = '$linkId|$nonce';
-    final used = await _readUsedLinkNonces(vaultId);
-    used.remove(entry);
-    used.insert(0, entry);
-    if (used.length > _linkUsedNoncesLimit) {
-      used.removeRange(_linkUsedNoncesLimit, used.length);
-    }
-    await _storage.write(
-      key: '$_linkUsedNoncesKeyPrefix$vaultId',
-      value: jsonEncode(used),
-    );
+  ) {
+    return _metadata.rememberLinkNonce(vaultId, linkId, nonce);
   }
 
   String _normalizeVaultName(String name) {
@@ -3117,59 +3036,14 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
     return trimmed;
   }
 
-  Future<Map<String, _KnownVault>> _readVaultRegistry(String uid) async {
-    final raw = await _storage.read(key: _vaultRegistryKeyFor(uid));
-    if (raw == null || raw.isEmpty) return <String, _KnownVault>{};
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is! Map<Object?, Object?>) return <String, _KnownVault>{};
-      final registry = <String, _KnownVault>{};
-      for (final entry in decoded.entries) {
-        final vaultId = entry.key.toString();
-        final value = entry.value;
-        if (value is! Map<Object?, Object?>) continue;
-        final map = value.map(
-          (key, value) => MapEntry(key.toString(), value),
-        );
-        String? keyBase64;
-        final keyRaw = map['key'];
-        if (keyRaw is String && keyRaw.isNotEmpty) {
-          try {
-            if (base64.decode(keyRaw).length == 32) keyBase64 = keyRaw;
-          } on FormatException {
-            keyBase64 = null;
-          }
-        }
-        final versionRaw = map['version'];
-        final nameRaw = map['name'];
-        final updatedRaw = map['updatedAt'];
-        final deviceCountRaw = map['deviceCount'];
-        registry[vaultId] = _KnownVault(
-          vaultId: vaultId,
-          keyBase64: keyBase64,
-          keyVersion: versionRaw is num ? versionRaw.toInt() : 1,
-          name: nameRaw is String ? nameRaw.trim() : '',
-          updatedAt: updatedRaw is num ? updatedRaw.toInt() : 0,
-          deviceCount: deviceCountRaw is num ? deviceCountRaw.toInt() : 0,
-        );
-      }
-      return registry;
-    } catch (_) {
-      return <String, _KnownVault>{};
-    }
-  }
+  Future<Map<String, FirebaseSyncKnownVault>> _readVaultRegistry(String uid) =>
+      _metadata.readVaultRegistry(uid);
 
   Future<void> _writeVaultRegistry(
     String uid,
-    Map<String, _KnownVault> registry,
+    Map<String, FirebaseSyncKnownVault> registry,
   ) {
-    final data = <String, Object?>{
-      for (final entry in registry.values) entry.vaultId: entry.toJson(),
-    };
-    return _storage.write(
-      key: _vaultRegistryKeyFor(uid),
-      value: jsonEncode(data),
-    );
+    return _metadata.writeVaultRegistry(uid, registry);
   }
 
   Future<void> _rememberVault({
@@ -3180,25 +3054,20 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
     String? name,
     int? updatedAt,
     int? deviceCount,
-  }) async {
-    final registry = await _readVaultRegistry(uid);
-    final existing = registry[vaultId];
-    registry[vaultId] = _KnownVault(
+  }) {
+    return _metadata.rememberVault(
+      uid: uid,
       vaultId: vaultId,
-      keyBase64: keyBase64 ?? existing?.keyBase64,
-      keyVersion: keyVersion ?? existing?.keyVersion ?? 1,
-      name: name ?? existing?.name ?? '',
-      updatedAt: updatedAt ?? existing?.updatedAt ?? 0,
-      deviceCount: deviceCount ?? existing?.deviceCount ?? 0,
+      keyBase64: keyBase64,
+      keyVersion: keyVersion,
+      name: name,
+      updatedAt: updatedAt,
+      deviceCount: deviceCount,
     );
-    await _writeVaultRegistry(uid, registry);
   }
 
-  Future<void> _removeVaultFromRegistry(String uid, String vaultId) async {
-    final registry = await _readVaultRegistry(uid);
-    if (registry.remove(vaultId) == null) return;
-    await _writeVaultRegistry(uid, registry);
-  }
+  Future<void> _removeVaultFromRegistry(String uid, String vaultId) =>
+      _metadata.removeVaultFromRegistry(uid, vaultId);
 
   Future<void> _registerCurrentVaultInRegistry(String uid) async {
     final vaultId = await _storage.read(key: _vaultIdKey);
@@ -3253,50 +3122,19 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
     }
   }
 
-  Future<void> _persistState(FirebaseSyncState state, String? message) async {
-    await _local.writeMeta(
-      _stateMetaKey,
-      jsonEncode(<String, Object?>{
-        'state': state.name,
-        'message': message,
-        'updatedAt': _nowMillis(),
-      }),
-    );
-  }
-
-  Future<_PersistedState?> _readPersistedState() async {
-    final raw = await _local.readMeta(_stateMetaKey);
-    if (raw == null || raw.isEmpty) return null;
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is! Map<Object?, Object?>) return null;
-      final name = decoded['state'];
-      if (name is! String) return null;
-      final state = FirebaseSyncState.values.firstWhere(
-        (value) => value.name == name,
-        orElse: () => FirebaseSyncState.error,
-      );
-      if (state == FirebaseSyncState.connecting ||
-          state == FirebaseSyncState.syncing) {
-        // Trạng thái tạm của lần chạy bị ngắt giữa chừng: coi như chưa có.
-        return null;
-      }
-      final message = decoded['message'];
-      return _PersistedState(
+  Future<void> _persistState(FirebaseSyncState state, String? message) =>
+      _metadata.writeState(
         state: state,
-        message: message is String ? message : null,
+        message: message,
+        updatedAt: _nowMillis(),
       );
-    } catch (_) {
-      return null;
-    }
-  }
 
-  Future<DateTime?> _readLastSyncAt() async {
-    final raw = await _local.readMeta(_lastSyncMetaKey);
-    final millis = int.tryParse(raw ?? '');
-    if (millis == null) return null;
-    return DateTime.fromMillisecondsSinceEpoch(millis);
-  }
+  Future<FirebaseSyncPersistedState?> _readPersistedState() =>
+      _metadata.readPersistedState();
+
+  Future<DateTime?> _readLastSyncAt() => _metadata.readLastSyncAt();
+
+  Future<DateTime?> _readLegacyImportAt() => _metadata.readLegacyImportAt();
 
   int _nowMillis() => _clock().millisecondsSinceEpoch;
 
@@ -3350,13 +3188,6 @@ class _VaultAccess {
   final List<int> vaultKey;
 }
 
-class _PersistedState {
-  const _PersistedState({required this.state, required this.message});
-
-  final FirebaseSyncState state;
-  final String? message;
-}
-
 class _PendingVaultRotation {
   const _PendingVaultRotation({
     required this.vaultId,
@@ -3373,49 +3204,4 @@ class _PendingVaultRotation {
   final int oldVersion;
   final int newVersion;
   final int startedAt;
-}
-
-class _SyncCheckpoint {
-  const _SyncCheckpoint({
-    required this.updatedAt,
-    required this.lastRevision,
-    required this.fullSyncAt,
-    required this.syncCount,
-    this.recordRevisions = const <String, int>{},
-  });
-
-  final int updatedAt;
-  final int lastRevision;
-  final int fullSyncAt;
-  final int syncCount;
-
-  /// Revision của từng bản ghi đã biết lấy từ Firestore (hoặc bản đã đẩy lên),
-  /// dùng làm mốc revision thay vì chỉ dựa vào `updatedAt` do thiết bị ghi.
-  final Map<String, int> recordRevisions;
-}
-
-class _KnownVault {
-  const _KnownVault({
-    required this.vaultId,
-    required this.keyBase64,
-    required this.keyVersion,
-    required this.name,
-    required this.updatedAt,
-    required this.deviceCount,
-  });
-
-  final String vaultId;
-  final String? keyBase64;
-  final int keyVersion;
-  final String name;
-  final int updatedAt;
-  final int deviceCount;
-
-  Map<String, Object?> toJson() => <String, Object?>{
-        if (keyBase64 != null) 'key': keyBase64,
-        'version': keyVersion,
-        'name': name,
-        'updatedAt': updatedAt,
-        'deviceCount': deviceCount,
-      };
 }

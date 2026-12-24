@@ -9,11 +9,9 @@ mixin _FirebaseSyncStatusOperations {
   Future<FirebaseSyncStatus> status();
   Future<FirebaseSyncAccount?> _safeAccount();
   Future<_DeviceIdentity> _ensureIdentity();
-  Future<Map<String, _KnownVault>> _readVaultRegistry(String uid);
+  Future<Map<String, FirebaseSyncKnownVault>> _readVaultRegistry(String uid);
   Future<String> _currentVaultScope();
-  Future<DateTime?> _readLastSyncAt();
-  Future<_PersistedState?> _readPersistedState();
-  Future<void> _persistState(FirebaseSyncState state, String? message);
+  Future<DateTime?> _readLegacyImportAt();
   int _nowMillis();
 
   /// Khôi phục một phiên bản cũ của bản ghi thành dữ liệu hiện tại.
@@ -44,14 +42,7 @@ mixin _FirebaseSyncStatusOperations {
   Future<List<SyncConflictEntry>> conflicts({int limit = 40}) async =>
       _local.conflicts(await _currentVaultScope(), limit: limit);
 
-  Future<DateTime?> lastLegacyImportAt() async {
-    final raw = await _local.readMeta(
-      FirebaseSyncEngine._legacyImportedMetaKey,
-    );
-    final millis = int.tryParse(raw ?? '');
-    if (millis == null) return null;
-    return DateTime.fromMillisecondsSinceEpoch(millis);
-  }
+  Future<DateTime?> lastLegacyImportAt() => _readLegacyImportAt();
 
   /// Nhật ký các lần đồng bộ gần đây (mới nhất trước).
   Future<List<SyncActivityEntry>> recentActivity({int limit = 20}) =>

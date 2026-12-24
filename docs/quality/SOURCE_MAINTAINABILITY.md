@@ -13,13 +13,13 @@ Rà soát repository Flutter/Dart, backend Worker, SQLite, Firebase Sync, dữ l
 - Android Debug SHA Fingerprints: thành công.
 - CI tổng thể ban đầu thất bại tại bước Format check, trước bước Analyze/test. Log xác định bốn tệp tồn đọng từ baseline: `lib/app/app_shell.dart`, `lib/core/theme/app_theme.dart`, `lib/features/calendar/presentation/calendar_screen.dart` và `lib/features/calendar/presentation/home_dashboard_screen.dart`. Đây là nợ định dạng có sẵn trên `main`, không nằm trong hai tệp Dart được thay đổi ở PR này. Đã chuyển gate của pull request sang kiểm tra các tệp Dart thay đổi; chạy toàn bộ formatter vẫn là việc cần làm trong đợt chuẩn hóa riêng.
 - Security Audit: source-audit và npm dependency-audit thành công; job Flutter dùng lại workflow CI và thất bại vì cùng lỗi Format check.
-- Widget tests: test suite chuyên biệt đã qua ở lượt chạy mới nhất quan sát được; lượt iOS build khi rà soát vẫn đang chạy.
+- Widget tests: test suite chuyên biệt đã qua ở lượt chạy mới nhất quan sát được; trên commit `b8baa90` cả 5 kiểm tra của PR #2 đều qua (flutter-test, backend-test, android, ios, emulator-smoke).
 
 ## Phát hiện kỹ thuật
 
 ### Ưu tiên cao
 
-1. **Khởi tạo SQLite có nguy cơ mở nhiều kết nối đồng thời.** Getter cũ chỉ gán `_database` sau `await openDatabase`; nhiều repository/provider gọi đồng thời có thể cùng đi vào nhánh mở DB. Đã xử lý trên PR #2 bằng cách chia sẻ Future khởi tạo, tuần tự hóa mở lại sau close và thêm test 8 yêu cầu mở đồng thời. Chưa merge; chờ CI.
+1. **Khởi tạo SQLite có nguy cơ mở nhiều kết nối đồng thời.** Getter cũ chỉ gán `_database` sau `await openDatabase`; nhiều repository/provider gọi đồng thời có thể cùng đi vào nhánh mở DB. Đã xử lý trên PR #2 bằng cách chia sẻ Future khởi tạo, tuần tự hóa mở lại sau close và thêm test 8 yêu cầu mở đồng thời. PR #2 chưa merge; commit `b8baa90` đã qua đủ 5 kiểm tra CI.
 2. **FirebaseSyncEngine quá lớn.** `lib/features/firebase_sync/data/sync_engine.dart` có khoảng 3528 dòng, khiến vòng đời vault, thiết bị, ghép thiết bị, đồng bộ bản ghi, phục hồi/xung đột và lưu trạng thái khó được rà soát độc lập. Đây là ứng viên tách module lớn nhất, nhưng phải tách theo trách nhiệm và giữ nguyên giao thức dữ liệu/mật mã.
 3. **AppDatabase gộp nhiều trách nhiệm.** File vừa quản lý kết nối, schema ban đầu, migration, bảng đồng bộ và bảng nội dung cá nhân. Nên tách schema/migration thành các thành phần nội bộ sau khi bổ sung test migration theo từng phiên bản; không thay đổi thứ tự migration hoặc schemaVersion.
 4. **Providers tập trung toàn ứng dụng.** `lib/core/providers.dart` chứa wiring của hầu hết tính năng. Có thể phân nhóm provider theo feature để giảm coupling, nhưng cần giữ API provider ổn định trong đợt chuyển tiếp để không tạo thay đổi dây chuyền.
@@ -69,8 +69,15 @@ Rà soát repository Flutter/Dart, backend Worker, SQLite, Firebase Sync, dữ l
 - Khôi phục test hành động xuất/nhập `.ics` trên màn hình Sao lưu (mở hộp thoại xuất thực tế, đóng hộp thoại và kiểm tra thông báo nhập rỗng), thay vì chỉ kiểm tra nút có hiển thị.
 - Khôi phục kiểm tra `PrayerDetailScreen` với repository ghi nhận lời gọi `recordRead`; bổ sung test đơn vị cho `PrayerRepository.recordRead` để xác nhận tăng `read_count` và thứ tự đọc gần nhất.
 - Bổ sung kiểm tra `recentHistory()` và `recentActivity()` trong test xung đột đồng bộ, bảo đảm các phương thức đã chuyển sang mixin trạng thái vẫn hoạt động đúng.
-- Chưa merge; chờ CI xác nhận commit mới trên PR #2.
+- PR #2 chưa merge; commit `b8baa90` đã qua đủ 5 kiểm tra CI (flutter-test 2m17s, backend-test 10s, android 7m21s, ios 42m34s, emulator-smoke 42s).
+
+### Đợt 3 — tách lưu trữ metadata cục bộ khỏi Sync Engine
+
+- Đã chuyển phần đọc/ghi và phân tích JSON của checkpoint đồng bộ, nonce liên kết đã dùng, vault registry và trạng thái đồng bộ sang `sync_metadata_store.dart`.
+- Giữ nguyên khóa lưu trữ: `sync_metadata` với `firebase_sync_checkpoint_<vaultId>`, `firebase_sync_state`, `firebase_last_sync_at`, `legacy_cloudflare_imported_at`; Secure Storage với `sync_vault_registry_<uid>`, `firebase_link_used_nonces_<vaultId>`; cùng cấu trúc JSON, giới hạn 20 nonce và thứ tự mới nhất trước.
+- Thêm `firebase_sync_metadata_store_test.dart` kiểm tra round-trip, tương thích dữ liệu cũ thiếu trường/sai kiểu/hỏng JSON, giới hạn nonce, cập nhật một phần vault và việc xóa metadata trạng thái không ảnh hưởng dữ liệu khác; toàn bộ chạy offline với SQLite trong bộ nhớ.
+- `sync_engine.dart` giảm còn khoảng 3.208 dòng; các phương thức trạng thái công khai và hành vi offline giữ nguyên.
 
 ### Ranh giới tiếp theo
 
-Tách lưu trữ metadata cục bộ (checkpoint, nonce đã dùng, vault registry, trạng thái sync) thành thành phần riêng. Trước khi chuyển mã cần thêm test round-trip/khôi phục dữ liệu cũ cho từng định dạng JSON và kiểm tra offline; không đổi secure-storage keys, local metadata keys hoặc cấu trúc JSON đang lưu.
+Tách `AppDatabase` schema/migrations theo từng phiên bản, giữ nguyên `schemaVersion = 5`, thứ tự migration và dữ liệu cũ; bổ sung test nâng cấp từ mọi phiên bản được hỗ trợ trước khi chuyển mã.
