@@ -4,21 +4,21 @@ class AppColors {
   AppColors._();
 
   // Bảng màu trung tính, điểm nhấn xanh lá trầm.
-  static const Color jade = Color(0xFF176B5B);
-  static const Color jadeBright = Color(0xFF2B8A76);
-  static const Color jadeMist = Color(0xFFE5F2ED);
-  static const Color jadePale = Color(0xFFF2F8F5);
-  static const Color ivory = Color(0xFFF7F9F8);
-  static const Color ivoryDeep = Color(0xFFEEF2F0);
-  static const Color champagne = Color(0xFF75603B);
-  static const Color champagneSoft = Color(0xFFF2EBDD);
-  static const Color ink = Color(0xFF192B27);
-  static const Color inkSoft = Color(0xFF667772);
-  static const Color outline = Color(0xFFD8E1DD);
-  static const Color outlineSoft = Color(0xFFE8EEEB);
-  static const Color darkSurface = Color(0xFF111B19);
-  static const Color darkCard = Color(0xFF1A2925);
-  static const Color darkJadeMist = Color(0xFF244A40);
+  static const Color jade = Color(0xFF24445A);
+  static const Color jadeBright = Color(0xFF376A82);
+  static const Color jadeMist = Color(0xFFE6EFF3);
+  static const Color jadePale = Color(0xFFF3F6F7);
+  static const Color ivory = Color(0xFFF4F6F7);
+  static const Color ivoryDeep = Color(0xFFE8EEF0);
+  static const Color champagne = Color(0xFF87452F);
+  static const Color champagneSoft = Color(0xFFF4E9E3);
+  static const Color ink = Color(0xFF1E2A32);
+  static const Color inkSoft = Color(0xFF5E6C74);
+  static const Color outline = Color(0xFFD7E0E4);
+  static const Color outlineSoft = Color(0xFFE8EEF1);
+  static const Color darkSurface = Color(0xFF10191F);
+  static const Color darkCard = Color(0xFF1A2932);
+  static const Color darkJadeMist = Color(0xFF294552);
   static const Color danger = Color(0xFFB5473C);
 }
 
