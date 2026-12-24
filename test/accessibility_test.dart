@@ -19,6 +19,7 @@ import 'package:vietnamese_calendar_premium/features/events/presentation/events_
 import 'package:vietnamese_calendar_premium/features/events/presentation/events_year_screen.dart';
 import 'package:vietnamese_calendar_premium/features/notes/domain/note_item.dart';
 import 'package:vietnamese_calendar_premium/features/prayer_library/data/prayer_library.dart';
+import 'package:vietnamese_calendar_premium/features/prayer_library/data/prayer_repository.dart';
 import 'package:vietnamese_calendar_premium/features/prayer_library/domain/prayer_article.dart';
 import 'package:vietnamese_calendar_premium/features/prayer_library/presentation/prayer_detail_screen.dart';
 import 'package:vietnamese_calendar_premium/features/prayer_library/presentation/prayer_list_screen.dart';
@@ -103,6 +104,13 @@ double _contrast(Color first, Color second) {
   final lighter = a > b ? a : b;
   final darker = a > b ? b : a;
   return (lighter + 0.05) / (darker + 0.05);
+}
+
+class _NoopPrayerRepository extends PrayerRepository {
+  _NoopPrayerRepository() : super(AppDatabase.instance);
+
+  @override
+  Future<void> recordRead(String articleId) async {}
 }
 
 void main() {
@@ -335,31 +343,31 @@ void main() {
     'Màn hình chi tiết văn khấn có nhãn sao chép/yêu thích và không tràn',
     (tester) async {
       final article = (await PrayerLibrary.load()).first;
-      final appDb = AppDatabase(
-        databasePath: ':memory:',
-        databaseFactoryOverride: databaseFactoryFfi,
-      );
-      addTearDown(appDb.close);
       await _pumpScaled(
         tester,
         PrayerDetailScreen(article: article),
         overrides: <Override>[
-          appDatabaseProvider.overrideWithValue(appDb),
+          prayerRepositoryProvider.overrideWith(
+            (ref) => _NoopPrayerRepository(),
+          ),
+          prayerFavoritesProvider.overrideWith((ref) async => <String>{}),
+          personalPrayerArticlesProvider.overrideWith(
+            (ref) async => <PrayerArticle>[],
+          ),
         ],
-        // Keep the complete article actions in the test viewport. This
-        // avoids an unbounded scrollUntilVisible loop on very long articles
-        // while still exercising the 2.0 text scale at a narrow width.
-        size: const Size(320, 12000),
+        size: const Size(320, 2600),
       );
-      expect(find.text('Sao chép'), findsOneWidget);
+
+      // This screen-level test validates accessible labels and layout only.
+      // Repository persistence is covered by repository tests; use a no-op
+      // repository here so asynchronous SQLite work cannot stall widget tests.
+      final copyButton = find.text('Sao chép');
+      expect(copyButton, findsOneWidget);
+      await tester.ensureVisible(copyButton);
+      await tester.pump();
+      expect(copyButton, findsOneWidget);
       expect(find.byTooltip('Yêu thích'), findsOneWidget);
       _expectIconButtonsLabelled(tester);
-
-      // PrayerDetailScreen ghi lịch sử đọc bất đồng bộ trong initState.
-      // Chờ thao tác SQLite hoàn tất trước khi addTearDown đóng kết nối.
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 200)),
-      );
     },
   );
 
