@@ -22,7 +22,7 @@ void main() {
     expect(find.text('Lịch'), findsOneWidget);
     expect(find.text('Sự kiện'), findsWidgets);
     expect(find.text('Văn khấn'), findsWidgets);
-    expect(find.text('Tiện ích'), findsWidgets);
+    expect(find.text('Hôm nay'), findsWidgets);
     expect(find.text('Cài đặt'), findsWidgets);
   });
 }
