@@ -20,7 +20,7 @@ Rà soát repository Flutter/Dart, backend Worker, SQLite, Firebase Sync, dữ l
 ### Ưu tiên cao
 
 1. **Khởi tạo SQLite có nguy cơ mở nhiều kết nối đồng thời.** Getter cũ chỉ gán `_database` sau `await openDatabase`; nhiều repository/provider gọi đồng thời có thể cùng đi vào nhánh mở DB. Đã xử lý trên PR #2 bằng cách chia sẻ Future khởi tạo, tuần tự hóa mở lại sau close và thêm test 8 yêu cầu mở đồng thời. Chưa merge; chờ CI.
-2. **FirebaseSyncEngine quá lớn.** `lib/features/firebase_sync/data/sync_engine.dart` có khoảng 3.615 dòng, khiến vòng đời vault, thiết bị, ghép thiết bị, đồng bộ bản ghi, phục hồi/xung đột và lưu trạng thái khó được rà soát độc lập. Đây là ứng viên tách module lớn nhất, nhưng phải tách theo trách nhiệm và giữ nguyên giao thức dữ liệu/mật mã.
+2. **FirebaseSyncEngine quá lớn.** `lib/features/firebase_sync/data/sync_engine.dart` có khoảng 3528 dòng, khiến vòng đời vault, thiết bị, ghép thiết bị, đồng bộ bản ghi, phục hồi/xung đột và lưu trạng thái khó được rà soát độc lập. Đây là ứng viên tách module lớn nhất, nhưng phải tách theo trách nhiệm và giữ nguyên giao thức dữ liệu/mật mã.
 3. **AppDatabase gộp nhiều trách nhiệm.** File vừa quản lý kết nối, schema ban đầu, migration, bảng đồng bộ và bảng nội dung cá nhân. Nên tách schema/migration thành các thành phần nội bộ sau khi bổ sung test migration theo từng phiên bản; không thay đổi thứ tự migration hoặc schemaVersion.
 4. **Providers tập trung toàn ứng dụng.** `lib/core/providers.dart` chứa wiring của hầu hết tính năng. Có thể phân nhóm provider theo feature để giảm coupling, nhưng cần giữ API provider ổn định trong đợt chuyển tiếp để không tạo thay đổi dây chuyền.
 
@@ -50,3 +50,18 @@ Rà soát repository Flutter/Dart, backend Worker, SQLite, Firebase Sync, dữ l
 - Firebase Emulator và Security Audit xanh.
 - Android APK/AAB build thành công; iOS build không mã hóa ký thành công.
 - Không đổi UI, package/bundle ID, Firebase project, gói Spark, dữ liệu người dùng hoặc định dạng E2EE nếu chưa có kiểm thử tương thích.
+
+
+## Nhật ký tái cấu trúc
+
+### Đợt 1 — tách phân loại lỗi Firebase khỏi Sync Engine
+
+- Đã chuyển logic phân loại lỗi mạng/Firebase/mã hóa sang `firebase_sync_error_translator.dart`; engine chỉ gọi bộ chuyển đổi và xử lý kết quả.
+- Giữ nguyên các ánh xạ trạng thái: mất mạng, permission, authentication, quota, crypto, cấu hình, lỗi định dạng và lỗi không xác định; không đổi thông báo người dùng.
+- Thêm `firebase_sync_error_translator_test.dart` với 6 ca kiểm thử độc lập.
+- `sync_engine.dart` giảm từ 3.615 xuống khoảng 3528 dòng; phần phân loại lỗi không còn nằm trong engine.
+- Commit mới nhất của đợt này: `d9838f83add8a0700e9a4a6acdd03972ee975160`. CI, Android build, iOS build và Firebase Emulator đang được chạy lại trên commit mới; chưa coi đợt này hoàn tất trước khi các workflow báo xanh.
+
+### Ranh giới tiếp theo
+
+Tách lưu trữ metadata cục bộ (checkpoint, nonce đã dùng, vault registry, trạng thái sync) thành thành phần riêng. Trước khi chuyển mã cần thêm test round-trip/khôi phục dữ liệu cũ cho từng định dạng JSON và kiểm tra offline; không đổi secure-storage keys, local metadata keys hoặc cấu trúc JSON đang lưu.
