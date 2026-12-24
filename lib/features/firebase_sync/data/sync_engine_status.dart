@@ -1,7 +1,20 @@
 part of 'sync_engine.dart';
 
 /// Lịch sử, nhật ký và chẩn đoán trạng thái đồng bộ.
-extension FirebaseSyncStatusOperations on FirebaseSyncEngine {
+mixin _FirebaseSyncStatusOperations {
+  FirebaseSyncLocalStore get _local;
+  FirebaseClientConfig get _config;
+  FirebaseSyncRemote get _remote;
+
+  Future<FirebaseSyncAccount?> _safeAccount();
+  Future<_DeviceIdentity> _ensureIdentity();
+  Future<Map<String, _KnownVault>> _readVaultRegistry(String uid);
+  Future<String> _currentVaultScope();
+  Future<DateTime?> _readLastSyncAt();
+  Future<_PersistedState?> _readPersistedState();
+  Future<void> _persistState(FirebaseSyncState state, String? message);
+  int _nowMillis();
+
   /// Khôi phục một phiên bản cũ của bản ghi thành dữ liệu hiện tại.
   ///
   /// Đây là một chỉnh sửa địa phương: lần đồng bộ sau sẽ hợp nhất và đẩy lên
@@ -31,7 +44,7 @@ extension FirebaseSyncStatusOperations on FirebaseSyncEngine {
       _local.conflicts(await _currentVaultScope(), limit: limit);
 
   Future<DateTime?> lastLegacyImportAt() async {
-    final raw = await _local.readMeta(_legacyImportedMetaKey);
+    final raw = await _local.readMeta(FirebaseSyncEngine._legacyImportedMetaKey);
     final millis = int.tryParse(raw ?? '');
     if (millis == null) return null;
     return DateTime.fromMillisecondsSinceEpoch(millis);
