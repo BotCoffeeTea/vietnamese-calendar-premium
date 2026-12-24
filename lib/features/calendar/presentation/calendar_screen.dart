@@ -50,11 +50,11 @@ class CalendarScreen extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'LỊCH VIỆT NAM',
+              'Lịch Việt Nam',
               style: theme.textTheme.labelSmall?.copyWith(
                 color: theme.colorScheme.primary,
                 fontWeight: FontWeight.w800,
-                letterSpacing: 1.5,
+                letterSpacing: 0.6,
               ),
             ),
             Text('Vạn niên', style: theme.textTheme.titleLarge),
