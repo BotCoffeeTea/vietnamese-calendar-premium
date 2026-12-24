@@ -44,10 +44,21 @@ class CalendarScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'Lịch Việt Nam',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+        titleSpacing: 20,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'LỊCH VIỆT NAM',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.primary,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.5,
+              ),
+            ),
+            Text('Vạn niên', style: theme.textTheme.titleLarge),
+          ],
         ),
         actions: [
           IconButton(
@@ -59,7 +70,7 @@ class CalendarScreen extends ConsumerWidget {
                 ),
               );
             },
-            icon: const Icon(Icons.wb_sunny_outlined),
+            icon: const Icon(Icons.auto_awesome_outlined),
           ),
           IconButton(
             tooltip: 'Về hôm nay',
@@ -69,20 +80,19 @@ class CalendarScreen extends ConsumerWidget {
               ref.read(calendarViewModeProvider.notifier).state =
                   CalendarViewMode.month;
             },
-            icon: const Icon(Icons.today_rounded),
+            icon: const Icon(Icons.today_outlined),
           ),
+          const SizedBox(width: 6),
         ],
       ),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 36),
+          padding: const EdgeInsets.fromLTRB(16, 2, 16, 36),
           children: [
-            const _WeatherStrip(),
-            const SizedBox(height: 12),
+            _CalendarIntro(date: selected),
+            const SizedBox(height: 14),
             const _ViewModeSelector(),
             const SizedBox(height: 12),
-            CalendarEventFilterBar(matchingCount: matchingCount),
-            const SizedBox(height: 14),
             if (viewMode == CalendarViewMode.day)
               DayDetailContent(
                 date: selected,
@@ -91,17 +101,21 @@ class CalendarScreen extends ConsumerWidget {
                     _openEditor(context, ref, selected, existing: event),
               )
             else ...[
-              _SelectedDaySummary(date: selected),
-              const SizedBox(height: 16),
-              if (viewMode == CalendarViewMode.week)
+              if (viewMode == CalendarViewMode.month)
+                const MonthView()
+              else if (viewMode == CalendarViewMode.week)
                 const WeekView()
-              else if (viewMode == CalendarViewMode.year)
-                const YearView()
               else
-                const MonthView(),
-              const SizedBox(height: 24),
+                const YearView(),
+              const SizedBox(height: 12),
+              _SelectedDaySummary(date: selected),
+              const SizedBox(height: 14),
+              CalendarEventFilterBar(matchingCount: matchingCount),
+              const SizedBox(height: 14),
               const _UpcomingPreview(),
             ],
+            const SizedBox(height: 12),
+            const _WeatherStrip(),
             const SizedBox(height: 8),
             Text(
               'Lịch âm, Can Chi và lịch vạn niên được tính offline. '
@@ -115,6 +129,7 @@ class CalendarScreen extends ConsumerWidget {
       ),
     );
   }
+
 
   Future<void> _openEditor(
     BuildContext context,
@@ -159,6 +174,69 @@ class CalendarScreen extends ConsumerWidget {
           SolarDate(year: selected.year, month: 12, day: 31),
         );
     }
+  }
+}
+
+class _CalendarIntro extends StatelessWidget {
+  const _CalendarIntro({required this.date});
+
+  final SolarDate date;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final lunar = VietnamCalendarEngine.solarToLunar(date);
+    final today = SolarDate.fromDateTime(DateTime.now()) == date;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 8, 4, 2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  today ? 'Hôm nay' : 'Ngày đang chọn',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '${VietnamCalendarEngine.weekdayLabel(date.weekday)}, ${date.display}',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Âm lịch ${lunar.day} tháng ${lunar.month}${lunar.isLeap ? ' nhuận' : ''} năm ${lunar.year}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: theme.colorScheme.primaryContainer,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Icon(
+              Icons.wb_twilight_rounded,
+              color: theme.colorScheme.onPrimaryContainer,
+              size: 25,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
