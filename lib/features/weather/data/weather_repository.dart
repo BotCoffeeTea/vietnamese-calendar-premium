@@ -65,17 +65,14 @@ class WeatherRepository {
         locationName: locationName,
       );
       final now = DateTime.now();
-      await db.insert(
-          'weather_cache',
-          <String, Object?>{
-            'location_key': locationKey,
-            'latitude': latitude,
-            'longitude': longitude,
-            'payload': jsonEncode(fresh.toJson()),
-            'fetched_at': now.millisecondsSinceEpoch,
-            'expires_at': now.add(_cacheDuration).millisecondsSinceEpoch,
-          },
-          conflictAlgorithm: ConflictAlgorithm.replace);
+      await db.insert('weather_cache', <String, Object?>{
+        'location_key': locationKey,
+        'latitude': latitude,
+        'longitude': longitude,
+        'payload': jsonEncode(fresh.toJson()),
+        'fetched_at': now.millisecondsSinceEpoch,
+        'expires_at': now.add(_cacheDuration).millisecondsSinceEpoch,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
       return fresh;
     } catch (error) {
       if (cached != null) {

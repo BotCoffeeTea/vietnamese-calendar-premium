@@ -34,9 +34,8 @@ class _LunarYearLauncher extends ConsumerWidget {
                     CalendarViewMode.year;
                 Navigator.of(context).push<void>(
                   MaterialPageRoute<void>(
-                    builder: (_) => const LunarYearScreen(
-                      initialLunarYear: 2025,
-                    ),
+                    builder:
+                        (_) => const LunarYearScreen(initialLunarYear: 2025),
                   ),
                 );
               },
@@ -58,10 +57,7 @@ void main() {
       final expectedMonths = VietnamCalendarEngine.monthsInLunarYear(2025);
       expect(months.length, 13);
       expect(months.length, expectedMonths.length);
-      expect(
-        months.map((month) => month.lunarMonth).toList(),
-        expectedMonths,
-      );
+      expect(months.map((month) => month.lunarMonth).toList(), expectedMonths);
       final leap = months.singleWhere((month) => month.isLeap);
       expect(leap.month, 6);
       expect(leap.name, 'Tháng Sáu nhuận');
@@ -105,10 +101,8 @@ void main() {
 
     test('ngày đặc biệt lấy từ danh sách ngày lễ hiện có', () {
       final months = LunarYearOverview.monthsFor(2025);
-      LunarYearMonth month(int number, {bool leap = false}) =>
-          months.firstWhere(
-            (item) => item.month == number && item.isLeap == leap,
-          );
+      LunarYearMonth month(int number, {bool leap = false}) => months
+          .firstWhere((item) => item.month == number && item.isLeap == leap);
       List<String> labels(LunarYearMonth value) =>
           value.specialDays.map((day) => day.label).toList();
 
@@ -118,10 +112,7 @@ void main() {
       expect(labels(month(3)), contains('Giỗ Tổ Hùng Vương'));
       expect(labels(month(4)), contains('Rằm • Phật Đản'));
       expect(labels(month(5)), contains('Tết Đoan ngọ'));
-      expect(
-        labels(month(7)),
-        contains('Rằm • Vu Lan - Tết Trung nguyên'),
-      );
+      expect(labels(month(7)), contains('Rằm • Vu Lan - Tết Trung nguyên'));
       expect(labels(month(8)), contains('Rằm • Tết Trung thu'));
       expect(labels(month(12)), contains('Tết ông Công, ông Táo'));
       expect(labels(month(12)), contains('Giao thừa'));
@@ -144,10 +135,9 @@ void main() {
         (holiday) => holiday.name == 'Giao thừa',
       );
       expect(
-        month(12)
-            .specialDays
-            .firstWhere((day) => day.label == 'Giao thừa')
-            .solar,
+        month(
+          12,
+        ).specialDays.firstWhere((day) => day.label == 'Giao thừa').solar,
         giaoThua.date,
       );
       for (var index = 1; index < holidays.length; index++) {
@@ -168,11 +158,20 @@ void main() {
       for (final year in <int>[1800, 2020, 2023, 2034, 2129, 2199]) {
         final months = LunarYearOverview.monthsFor(year);
         expect(months.length, anyOf(12, 13), reason: 'năm $year');
-        expect(
-          months.map((month) => month.month).toSet(),
-          <int>{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12},
-          reason: 'năm $year',
-        );
+        expect(months.map((month) => month.month).toSet(), <int>{
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+        }, reason: 'năm $year');
         expect(
           months.where((month) => month.isLeap).length,
           lessThanOrEqualTo(1),
@@ -192,10 +191,7 @@ void main() {
               special.solar.compareTo(month.start),
               greaterThanOrEqualTo(0),
             );
-            expect(
-              special.solar.compareTo(month.end),
-              lessThanOrEqualTo(0),
-            );
+            expect(special.solar.compareTo(month.end), lessThanOrEqualTo(0));
           }
           if (index > 0) {
             expect(
@@ -226,8 +222,9 @@ void main() {
   });
 
   group('Màn hình Lịch âm năm', () {
-    testWidgets('hiển thị năm âm, đủ tháng, tháng nhuận và ngày đặc biệt',
-        (tester) async {
+    testWidgets('hiển thị năm âm, đủ tháng, tháng nhuận và ngày đặc biệt', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(900, 4000));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(
@@ -257,18 +254,16 @@ void main() {
       expect(find.text('nhuận'), findsOneWidget);
       expect(find.text('Mùng 1 • Tết Nguyên Đán'), findsOneWidget);
       expect(find.text('Rằm • Tết Nguyên tiêu'), findsOneWidget);
-      expect(
-        find.text('Rằm • Vu Lan - Tết Trung nguyên'),
-        findsOneWidget,
-      );
+      expect(find.text('Rằm • Vu Lan - Tết Trung nguyên'), findsOneWidget);
       expect(find.text('Rằm • Tết Trung thu'), findsOneWidget);
       expect(find.text('Giao thừa'), findsOneWidget);
       expect(find.text('Rằm'), findsWidgets);
       expect(find.text('Mùng 1'), findsWidgets);
     });
 
-    testWidgets('chuyển năm âm trước/sau và giới hạn 1800–2199',
-        (tester) async {
+    testWidgets('chuyển năm âm trước/sau và giới hạn 1800–2199', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(900, 3000));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(
@@ -334,14 +329,13 @@ void main() {
       expect(find.text('Tháng Mười một nhuận'), findsOneWidget);
     });
 
-    testWidgets('chạm vào tháng mở tab Lịch ở chế độ tháng tại ngày mùng 1',
-        (tester) async {
+    testWidgets('chạm vào tháng mở tab Lịch ở chế độ tháng tại ngày mùng 1', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(900, 3000));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(home: _LunarYearLauncher()),
-        ),
+        const ProviderScope(child: MaterialApp(home: _LunarYearLauncher())),
       );
       await tester.pump();
 
@@ -370,9 +364,7 @@ void main() {
       await tester.pumpWidget(
         const ProviderScope(
           child: MaterialApp(
-            home: Scaffold(
-              body: SingleChildScrollView(child: YearView()),
-            ),
+            home: Scaffold(body: SingleChildScrollView(child: YearView())),
           ),
         ),
       );
@@ -389,9 +381,7 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(900, 3000));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(home: UtilitiesScreen()),
-        ),
+        const ProviderScope(child: MaterialApp(home: UtilitiesScreen())),
       );
       await tester.pump();
       expect(find.text('Lịch âm năm'), findsOneWidget);

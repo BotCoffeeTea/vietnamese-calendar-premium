@@ -76,15 +76,13 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
             Expanded(
               child: notes.when(
                 loading: () => const LoadingView(),
-                error: (error, _) => ErrorView(
-                  message: 'Không tải được ghi chú: $error',
-                  onRetry: () => ref.invalidate(notesProvider),
-                ),
+                error:
+                    (error, _) => ErrorView(
+                      message: 'Không tải được ghi chú: $error',
+                      onRetry: () => ref.invalidate(notesProvider),
+                    ),
                 data: (items) {
-                  final query = NoteQuery(
-                    search: _query,
-                    label: _labelFilter,
-                  );
+                  final query = NoteQuery(search: _query, label: _labelFilter);
                   final filtered = query.apply(items);
                   if (filtered.isEmpty) {
                     if (query.isActive) {
@@ -144,12 +142,9 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
 
   Future<void> _togglePinned(NoteItem note) async {
     try {
-      await ref.read(notesRepositoryProvider).save(
-            note.copyWith(
-              pinned: !note.pinned,
-              updatedAt: DateTime.now(),
-            ),
-          );
+      await ref
+          .read(notesRepositoryProvider)
+          .save(note.copyWith(pinned: !note.pinned, updatedAt: DateTime.now()));
       ref.invalidate(notesProvider);
     } catch (error) {
       if (mounted) {
@@ -221,10 +216,7 @@ class _NoteCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Text(
-                  note.title,
-                  style: theme.textTheme.titleMedium,
-                ),
+                child: Text(note.title, style: theme.textTheme.titleMedium),
               ),
               IconButton(
                 tooltip: note.pinned ? 'Bỏ ghim ghi chú' : 'Ghim ghi chú',
@@ -233,9 +225,10 @@ class _NoteCard extends StatelessWidget {
                   note.pinned
                       ? Icons.push_pin_rounded
                       : Icons.push_pin_outlined,
-                  color: note.pinned
-                      ? theme.colorScheme.primary
-                      : theme.colorScheme.onSurfaceVariant,
+                  color:
+                      note.pinned
+                          ? theme.colorScheme.primary
+                          : theme.colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
@@ -408,10 +401,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              Text(
-                'Nhãn màu',
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
+              Text('Nhãn màu', style: Theme.of(context).textTheme.titleSmall),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
@@ -444,16 +434,17 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
       label: Text(text),
       selected: selected,
       materialTapTargetSize: MaterialTapTargetSize.padded,
-      avatar: label == null
-          ? null
-          : Container(
-              width: 10,
-              height: 10,
-              decoration: BoxDecoration(
-                color: _labelBackground(theme, label),
-                shape: BoxShape.circle,
+      avatar:
+          label == null
+              ? null
+              : Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(
+                  color: _labelBackground(theme, label),
+                  shape: BoxShape.circle,
+                ),
               ),
-            ),
       onSelected: _saving ? null : (_) => setState(() => _label = label),
     );
   }

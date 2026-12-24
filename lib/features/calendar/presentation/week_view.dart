@@ -20,7 +20,8 @@ class WeekView extends ConsumerWidget {
     final scheme = theme.colorScheme;
     final selected = ref.watch(selectedDateProvider);
     final eventsAsync = ref.watch(eventsProvider);
-    final filter = ref.watch(calendarEventFilterProvider).valueOrNull ??
+    final filter =
+        ref.watch(calendarEventFilterProvider).valueOrNull ??
         CalendarEventFilter.none;
     final today = SolarDate.fromDateTime(DateTime.now());
     final days = VietnamCalendarEngine.weekContaining(selected);
@@ -171,9 +172,10 @@ class _WeekDayCard extends StatelessWidget {
               width: 54,
               padding: const EdgeInsets.symmetric(vertical: 8),
               decoration: BoxDecoration(
-                color: selected
-                    ? scheme.primary
-                    : today
+                color:
+                    selected
+                        ? scheme.primary
+                        : today
                         ? scheme.secondaryContainer
                         : scheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(16),
@@ -195,9 +197,10 @@ class _WeekDayCard extends StatelessWidget {
                     child: Text(
                       'T${date.month}',
                       style: theme.textTheme.labelSmall?.copyWith(
-                        color: selected
-                            ? scheme.onPrimary.withValues(alpha: 0.9)
-                            : scheme.onSurfaceVariant,
+                        color:
+                            selected
+                                ? scheme.onPrimary.withValues(alpha: 0.9)
+                                : scheme.onSurfaceVariant,
                       ),
                     ),
                   ),

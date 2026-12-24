@@ -40,19 +40,17 @@ class EventListQuery {
   EventListQuery clearFilter() => withFilter(CalendarEventFilter.none);
 
   Map<String, Object?> toJson() {
-    return <String, Object?>{
-      'filter': filter.toJson(),
-      'sort': sort.name,
-    };
+    return <String, Object?>{'filter': filter.toJson(), 'sort': sort.name};
   }
 
   factory EventListQuery.fromJson(Map<String, Object?> json) {
     final rawFilter = json['filter'];
     final rawSort = json['sort'];
     return EventListQuery(
-      filter: rawFilter is Map
-          ? CalendarEventFilter.fromJson(rawFilter.cast<String, Object?>())
-          : CalendarEventFilter.none,
+      filter:
+          rawFilter is Map
+              ? CalendarEventFilter.fromJson(rawFilter.cast<String, Object?>())
+              : CalendarEventFilter.none,
       sort: EventListSort.fromName(rawSort is String ? rawSort : null),
     );
   }

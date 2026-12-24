@@ -97,8 +97,8 @@ SolarDate reminderToday({
   switch (mode) {
     case ReminderTimezoneMode.vietnam:
       final wall = now.toUtc().add(
-            const Duration(hours: vietnamReminderUtcOffsetHours),
-          );
+        const Duration(hours: vietnamReminderUtcOffsetHours),
+      );
       return SolarDate(year: wall.year, month: wall.month, day: wall.day);
     case ReminderTimezoneMode.device:
       return SolarDate.fromDateTime(now);
@@ -131,13 +131,8 @@ DateTime reminderInstantUtc({
       ).subtract(const Duration(hours: vietnamReminderUtcOffsetHours));
       break;
     case ReminderTimezoneMode.device:
-      eventInstantUtc = DateTime(
-        date.year,
-        date.month,
-        date.day,
-        hour,
-        minute,
-      ).toUtc();
+      eventInstantUtc =
+          DateTime(date.year, date.month, date.day, hour, minute).toUtc();
       break;
   }
   return eventInstantUtc.subtract(Duration(minutes: minutesBefore));

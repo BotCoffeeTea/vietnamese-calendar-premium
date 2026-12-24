@@ -244,9 +244,9 @@ class _FirebaseSyncVaultsScreenState
       await engine.renameVault(vault.vaultId, name);
       await _load();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Đã đổi tên vault.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Đã đổi tên vault.')));
     });
   }
 
@@ -276,12 +276,13 @@ class _FirebaseSyncVaultsScreenState
             icon: const Icon(Icons.refresh_rounded),
           ),
         ],
-        bottom: _busy
-            ? const PreferredSize(
-                preferredSize: Size.fromHeight(3),
-                child: LinearProgressIndicator(minHeight: 3),
-              )
-            : null,
+        bottom:
+            _busy
+                ? const PreferredSize(
+                  preferredSize: Size.fromHeight(3),
+                  child: LinearProgressIndicator(minHeight: 3),
+                )
+                : null,
       ),
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'vaults_add_fab',
@@ -290,25 +291,26 @@ class _FirebaseSyncVaultsScreenState
         label: const Text('Tạo vault'),
       ),
       body: SafeArea(
-        child: _loading
-            ? const LoadingView(label: 'Đang tải danh sách vault…')
-            : _error != null
+        child:
+            _loading
+                ? const LoadingView(label: 'Đang tải danh sách vault…')
+                : _error != null
                 ? ErrorView(message: _error!, onRetry: _load)
                 : _vaults.isEmpty
-                    ? EmptyState(
-                        icon: Icons.lock_outline_rounded,
-                        title: 'Chưa có vault',
-                        message:
-                            'Tạo vault mới để đồng bộ dữ liệu mã hóa đầu cuối '
-                            'trên Firestore. Ứng dụng vẫn dùng bình thường '
-                            'khi offline.',
-                        action: FilledButton.icon(
-                          onPressed: _busy ? null : _createVault,
-                          icon: const Icon(Icons.add_rounded),
-                          label: const Text('Tạo vault'),
-                        ),
-                      )
-                    : _body(context),
+                ? EmptyState(
+                  icon: Icons.lock_outline_rounded,
+                  title: 'Chưa có vault',
+                  message:
+                      'Tạo vault mới để đồng bộ dữ liệu mã hóa đầu cuối '
+                      'trên Firestore. Ứng dụng vẫn dùng bình thường '
+                      'khi offline.',
+                  action: FilledButton.icon(
+                    onPressed: _busy ? null : _createVault,
+                    icon: const Icon(Icons.add_rounded),
+                    label: const Text('Tạo vault'),
+                  ),
+                )
+                : _body(context),
       ),
     );
   }
@@ -379,11 +381,12 @@ class _VaultCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final updated = vault.updatedAt > 0
-        ? _relativeTime(
-            DateTime.fromMillisecondsSinceEpoch(vault.updatedAt),
-          )
-        : 'chưa rõ';
+    final updated =
+        vault.updatedAt > 0
+            ? _relativeTime(
+              DateTime.fromMillisecondsSinceEpoch(vault.updatedAt),
+            )
+            : 'chưa rõ';
     return SurfaceCard(
       borderColor: vault.isCurrent ? scheme.primary : null,
       child: Column(

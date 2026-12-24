@@ -86,9 +86,10 @@ class _FakeSyncServer {
       final action = body['action'];
       if (action == 'create') {
         final linkId = 'link-${++counter}';
-        final expiresAt = DateTime.now()
-            .add(const Duration(minutes: 5))
-            .millisecondsSinceEpoch;
+        final expiresAt =
+            DateTime.now()
+                .add(const Duration(minutes: 5))
+                .millisecondsSinceEpoch;
         links[linkId] = <String, Object?>{
           'linkId': linkId,
           'code': '123456',
@@ -318,9 +319,10 @@ AppEvent buildEvent({
     calendarType: CalendarType.solar,
     solarDate: SolarDate(year: 2024, month: 6, day: 10),
     repeatYearly: true,
-    category: source == EventSource.personal
-        ? EventCategory.birthday
-        : EventCategory.family,
+    category:
+        source == EventSource.personal
+            ? EventCategory.birthday
+            : EventCategory.family,
     createdAt: now,
     updatedAt: now,
     source: source,

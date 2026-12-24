@@ -30,9 +30,9 @@ class SyncRecordCrypto {
     required List<int> vaultKeyBytes,
     Random? random,
     String cryptoVersion = firebaseSyncCryptoVersion,
-  })  : _vaultKey = SecretKey(vaultKeyBytes),
-        _random = random ?? Random.secure(),
-        _cryptoVersion = cryptoVersion;
+  }) : _vaultKey = SecretKey(vaultKeyBytes),
+       _random = random ?? Random.secure(),
+       _cryptoVersion = cryptoVersion;
 
   static const String aadPrefix = 'lichviet-firebase-record-v1';
   static const String aadPrefixV2 = 'lichviet-firebase-record-v2';

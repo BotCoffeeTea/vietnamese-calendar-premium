@@ -20,10 +20,7 @@ class WidgetDataProvider {
   static const int _maxPayloadEvents = 10;
   static const int _monthOffsets = 1;
 
-  WidgetPayload build({
-    required List<AppEvent> events,
-    DateTime? now,
-  }) {
+  WidgetPayload build({required List<AppEvent> events, DateTime? now}) {
     final current = now ?? DateTime.now();
     final date = SolarDate.fromDateTime(current);
     final lunar = VietnamCalendarEngine.solarToLunar(date);
@@ -51,13 +48,7 @@ class WidgetDataProvider {
     final holidays = _upcomingHolidays(date);
     final months = <WidgetMonthData>[];
     for (var offset = -_monthOffsets; offset <= _monthOffsets; offset++) {
-      months.add(
-        _buildMonth(
-          date: date,
-          offset: offset,
-          events: events,
-        ),
-      );
+      months.add(_buildMonth(date: date, offset: offset, events: events));
     }
 
     final termOnDate = VietnamCalendarEngine.solarTermOnDate(date);
@@ -66,10 +57,10 @@ class WidgetDataProvider {
 
     final goodStars =
         lichPhap?.catHits.map((entry) => entry.name).toList(growable: false) ??
-            const <String>[];
+        const <String>[];
     final badStars =
         lichPhap?.hungHits.map((entry) => entry.name).toList(growable: false) ??
-            const <String>[];
+        const <String>[];
 
     return WidgetPayload(
       generatedAt: current.toIso8601String(),
@@ -83,14 +74,16 @@ class WidgetDataProvider {
       lunarMonth: lunar.month,
       lunarYear: lunar.year,
       lunarLeap: lunar.isLeap,
-      lunarShortLabel: lunar.isLeap
-          ? '${lunar.day}/${lunar.month} nhuận'
-          : '${lunar.day}/${lunar.month}',
+      lunarShortLabel:
+          lunar.isLeap
+              ? '${lunar.day}/${lunar.month} nhuận'
+              : '${lunar.day}/${lunar.month}',
       lunarDisplay: '${lunar.day}/${lunar.month}/${lunar.year}',
       dayCanChi: almanac.dayCanChi.name,
       monthCanChiLabel: almanac.monthCanChiLabel,
       yearCanChi: almanac.yearCanChi.name,
-      solarTermLabel: termOnDate?.label ??
+      solarTermLabel:
+          termOnDate?.label ??
           (nextTerm == null ? '' : 'Tiết khí tới: ${nextTerm.label}'),
       trucName: lichPhap?.truc?.name ?? almanac.truc.name,
       trucGood: almanac.truc.isGood,
@@ -196,8 +189,11 @@ class WidgetDataProvider {
     final eventCounts = <String, int>{};
     for (final event in events) {
       if (event.isDeleted) continue;
-      final occurrences =
-          EventRecurrence.occurrencesBetween(event, first, last);
+      final occurrences = EventRecurrence.occurrencesBetween(
+        event,
+        first,
+        last,
+      );
       for (final occurrence in occurrences) {
         final key = occurrence.iso;
         eventCounts[key] = (eventCounts[key] ?? 0) + 1;

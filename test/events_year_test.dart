@@ -111,10 +111,11 @@ void main() {
       final end = SolarDate(year: 2025, month: 12, day: 31);
       for (final event in allEvents) {
         final direct = EventRecurrence.occurrencesBetween(event, start, end);
-        final actual = occurrences
-            .where((item) => item.event.id == event.id)
-            .map((item) => item.date)
-            .toList();
+        final actual =
+            occurrences
+                .where((item) => item.event.id == event.id)
+                .map((item) => item.date)
+                .toList();
         expect(actual, direct, reason: event.id);
         for (final date in actual) {
           expect(date.year, 2025);
@@ -126,10 +127,9 @@ void main() {
       final occurrences = EventYearOverview.occurrencesFor(allEvents, 2025);
       final groups = EventYearOverview.monthsFor(allEvents, 2025);
 
-      final expectedMonths = <int>{
-        for (final item in occurrences) item.date.month,
-      }.toList()
-        ..sort();
+      final expectedMonths =
+          <int>{for (final item in occurrences) item.date.month}.toList()
+            ..sort();
       expect(groups.map((group) => group.month).toList(), expectedMonths);
 
       final flattened = <String>[];
@@ -172,12 +172,14 @@ void main() {
         repeatYearly: true,
       );
       final b = a.copyWith(id: 'b', title: 'B sinh nhật');
-      final occurrences =
-          EventYearOverview.occurrencesFor(<AppEvent>[b, a], 2025);
-      expect(
-        occurrences.map((item) => item.event.title).toList(),
-        <String>['A sinh nhật', 'B sinh nhật'],
-      );
+      final occurrences = EventYearOverview.occurrencesFor(<AppEvent>[
+        b,
+        a,
+      ], 2025);
+      expect(occurrences.map((item) => item.event.title).toList(), <String>[
+        'A sinh nhật',
+        'B sinh nhật',
+      ]);
     });
 
     test('năm không có sự kiện trả về rỗng', () {
@@ -309,8 +311,11 @@ void main() {
     });
 
     testWidgets('trạng thái rỗng khi năm không có sự kiện', (tester) async {
-      await pumpScreen(tester,
-          events: <AppEvent>[oneOff2026], initialYear: 2025);
+      await pumpScreen(
+        tester,
+        events: <AppEvent>[oneOff2026],
+        initialYear: 2025,
+      );
 
       expect(find.text('Không có sự kiện trong năm 2025'), findsOneWidget);
       expect(find.text('Tổng: 0 sự kiện trong năm 2025'), findsNothing);

@@ -47,8 +47,9 @@ class _TodayOverviewScreenState extends ConsumerState<TodayOverviewScreen> {
   }
 
   void _goToCalendar() {
-    ref.read(selectedDateProvider.notifier).state =
-        SolarDate.fromDateTime(DateTime.now());
+    ref.read(selectedDateProvider.notifier).state = SolarDate.fromDateTime(
+      DateTime.now(),
+    );
     ref.read(calendarViewModeProvider.notifier).state = CalendarViewMode.month;
     Navigator.of(context).maybePop();
   }
@@ -122,9 +123,7 @@ class _TodayOverviewScreenState extends ConsumerState<TodayOverviewScreen> {
                   ),
                 ),
                 const SizedBox(width: 10),
-                Expanded(
-                  child: _DirectionsCard(almanac: snapshot.almanac),
-                ),
+                Expanded(child: _DirectionsCard(almanac: snapshot.almanac)),
               ],
             ),
             if (settings.weatherEnabled) ...[
@@ -143,23 +142,25 @@ class _TodayOverviewScreenState extends ConsumerState<TodayOverviewScreen> {
             ),
             const SizedBox(height: 10),
             upcoming.when(
-              loading: () => const SurfaceCard(
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2.2),
+              loading:
+                  () => const SurfaceCard(
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2.2),
+                        ),
+                        SizedBox(width: 12),
+                        Expanded(child: Text('Đang tải sự kiện sắp tới…')),
+                      ],
                     ),
-                    SizedBox(width: 12),
-                    Expanded(child: Text('Đang tải sự kiện sắp tới…')),
-                  ],
-                ),
-              ),
-              error: (error, _) => _ErrorHint(
-                message: 'Không tải được sự kiện sắp tới.',
-                onRetry: () => ref.invalidate(upcomingEventsProvider),
-              ),
+                  ),
+              error:
+                  (error, _) => _ErrorHint(
+                    message: 'Không tải được sự kiện sắp tới.',
+                    onRetry: () => ref.invalidate(upcomingEventsProvider),
+                  ),
               data: (items) {
                 if (items.isEmpty) {
                   return const _EmptyHint(
@@ -198,23 +199,25 @@ class _TodayOverviewScreenState extends ConsumerState<TodayOverviewScreen> {
             ),
             const SizedBox(height: 10),
             notes.when(
-              loading: () => const SurfaceCard(
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2.2),
+              loading:
+                  () => const SurfaceCard(
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2.2),
+                        ),
+                        SizedBox(width: 12),
+                        Expanded(child: Text('Đang tải ghi chú…')),
+                      ],
                     ),
-                    SizedBox(width: 12),
-                    Expanded(child: Text('Đang tải ghi chú…')),
-                  ],
-                ),
-              ),
-              error: (error, _) => _ErrorHint(
-                message: 'Không tải được ghi chú gần đây.',
-                onRetry: () => ref.invalidate(notesProvider),
-              ),
+                  ),
+              error:
+                  (error, _) => _ErrorHint(
+                    message: 'Không tải được ghi chú gần đây.',
+                    onRetry: () => ref.invalidate(notesProvider),
+                  ),
               data: (items) {
                 if (items.isEmpty) {
                   return const _EmptyHint(
@@ -253,23 +256,25 @@ class _TodayOverviewScreenState extends ConsumerState<TodayOverviewScreen> {
             ),
             const SizedBox(height: 10),
             prayerAsync.when(
-              loading: () => const SurfaceCard(
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2.2),
+              loading:
+                  () => const SurfaceCard(
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2.2),
+                        ),
+                        SizedBox(width: 12),
+                        Expanded(child: Text('Đang mở thư viện văn khấn…')),
+                      ],
                     ),
-                    SizedBox(width: 12),
-                    Expanded(child: Text('Đang mở thư viện văn khấn…')),
-                  ],
-                ),
-              ),
-              error: (error, _) => _ErrorHint(
-                message: 'Không tải được thư viện văn khấn.',
-                onRetry: () => ref.invalidate(prayerLibraryProvider),
-              ),
+                  ),
+              error:
+                  (error, _) => _ErrorHint(
+                    message: 'Không tải được thư viện văn khấn.',
+                    onRetry: () => ref.invalidate(prayerLibraryProvider),
+                  ),
               data: (_) {
                 final article = snapshot.suggestedPrayer;
                 if (article == null) {
@@ -638,10 +643,7 @@ class _DirectionsCard extends StatelessWidget {
 }
 
 class _WeatherOverviewCard extends StatelessWidget {
-  const _WeatherOverviewCard({
-    required this.weather,
-    required this.onRetry,
-  });
+  const _WeatherOverviewCard({required this.weather, required this.onRetry});
 
   final AsyncValue<WeatherData?> weather;
   final VoidCallback onRetry;
@@ -651,43 +653,45 @@ class _WeatherOverviewCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return weather.when(
-      loading: () => const SurfaceCard(
-        padding: EdgeInsets.all(16),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(strokeWidth: 2.2),
-            ),
-            SizedBox(width: 12),
-            Expanded(child: Text('Đang tải thời tiết hôm nay…')),
-          ],
-        ),
-      ),
-      error: (error, _) => SurfaceCard(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Icon(Icons.cloud_off_outlined, color: scheme.onSurfaceVariant),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                'Thời tiết chưa khả dụng. Lịch và sự kiện vẫn hoạt động '
-                'bình thường.',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
+      loading:
+          () => const SurfaceCard(
+            padding: EdgeInsets.all(16),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2.2),
                 ),
-              ),
+                SizedBox(width: 12),
+                Expanded(child: Text('Đang tải thời tiết hôm nay…')),
+              ],
             ),
-            IconButton(
-              tooltip: 'Thử lại',
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh_rounded),
+          ),
+      error:
+          (error, _) => SurfaceCard(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Icon(Icons.cloud_off_outlined, color: scheme.onSurfaceVariant),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Thời tiết chưa khả dụng. Lịch và sự kiện vẫn hoạt động '
+                    'bình thường.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Thử lại',
+                  onPressed: onRetry,
+                  icon: const Icon(Icons.refresh_rounded),
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
+          ),
       data: (data) {
         if (data == null) {
           return const SurfaceCard(
@@ -703,7 +707,8 @@ class _WeatherOverviewCard extends StatelessWidget {
         }
         return SurfaceCard(
           padding: const EdgeInsets.all(16),
-          semanticLabel: 'Thời tiết ${data.locationName}, '
+          semanticLabel:
+              'Thời tiết ${data.locationName}, '
               '${data.current.temperatureC.round()} độ C, '
               '${data.current.description}; mở chi tiết thời tiết',
           onTap: () {
@@ -812,10 +817,7 @@ class _UpcomingEventRow extends StatelessWidget {
           color: scheme.secondaryContainer,
           borderRadius: BorderRadius.circular(12),
         ),
-        child: Icon(
-          _eventIcon(event.kind),
-          color: scheme.onSecondaryContainer,
-        ),
+        child: Icon(_eventIcon(event.kind), color: scheme.onSecondaryContainer),
       ),
       title: Text(event.title),
       subtitle: Text(
@@ -865,13 +867,14 @@ class _RecentNoteRow extends StatelessWidget {
         ),
       ),
       title: Text(note.title),
-      subtitle: note.content.trim().isEmpty
-          ? null
-          : Text(
-              note.content.trim(),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
+      subtitle:
+          note.content.trim().isEmpty
+              ? null
+              : Text(
+                note.content.trim(),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
       trailing: Text(
         relativeTimeLabel(note.updatedAt, now),
         style: theme.textTheme.labelSmall?.copyWith(
@@ -924,10 +927,7 @@ class _SuggestedPrayerCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      article.title,
-                      style: theme.textTheme.titleMedium,
-                    ),
+                    Text(article.title, style: theme.textTheme.titleMedium),
                     const SizedBox(height: 2),
                     Text(
                       '${article.category} • ${article.occasion}',

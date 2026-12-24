@@ -35,7 +35,7 @@ void main() {
   });
 
   Future<({AppDatabase db, EventRepository events, IcsService ics})>
-      setup() async {
+  setup() async {
     final db = AppDatabase(
       databasePath: ':memory:',
       databaseFactoryOverride: databaseFactoryFfi,
@@ -108,7 +108,8 @@ void main() {
   test('nhập .ics tạo sự kiện mới với ngày giờ, lặp năm và nhắc', () async {
     final env = await setup();
     addTearDown(env.db.close);
-    const raw = 'BEGIN:VCALENDAR\r\n'
+    const raw =
+        'BEGIN:VCALENDAR\r\n'
         'VERSION:2.0\r\n'
         'BEGIN:VEVENT\r\n'
         'UID:imported-1\r\n'
@@ -141,105 +142,108 @@ void main() {
     expect(imported.calendarType, CalendarType.solar);
   });
 
-  test('xuất rồi nhập lại giữ sự kiện âm lịch, nhuận và chính sách lặp',
-      () async {
-    final source = await setup();
-    addTearDown(source.db.close);
-    final now = DateTime(2024, 1, 1, 10);
-    final lunarEvent = AppEvent(
-      id: 'lunar-1',
-      title: 'Giỗ cụ nội',
-      kind: EventKind.deathAnniversary,
-      calendarType: CalendarType.lunar,
-      lunarDay: 15,
-      lunarMonth: 1,
-      lunarYear: 2024,
-      repeatYearly: true,
-      leapPolicy: LeapPolicy.both,
-      category: EventCategory.memorial,
-      reminderMinutesBefore: 1440,
-      timeMinutes: 6 * 60,
-      createdAt: now,
-      updatedAt: now,
-      source: EventSource.personal,
-    );
-    await source.events.save(lunarEvent);
-    final ics = await source.ics.exportIcs();
-    expect(ics, contains('X-LICHVIET-CALENDAR-TYPE:lunar'));
-    expect(ics, contains('X-LICHVIET-LUNAR-DAY:15'));
-    expect(ics, contains('X-LICHVIET-LEAP-POLICY:both'));
-    expect(ics, contains('RRULE:FREQ=YEARLY'));
-    await source.db.close();
+  test(
+    'xuất rồi nhập lại giữ sự kiện âm lịch, nhuận và chính sách lặp',
+    () async {
+      final source = await setup();
+      addTearDown(source.db.close);
+      final now = DateTime(2024, 1, 1, 10);
+      final lunarEvent = AppEvent(
+        id: 'lunar-1',
+        title: 'Giỗ cụ nội',
+        kind: EventKind.deathAnniversary,
+        calendarType: CalendarType.lunar,
+        lunarDay: 15,
+        lunarMonth: 1,
+        lunarYear: 2024,
+        repeatYearly: true,
+        leapPolicy: LeapPolicy.both,
+        category: EventCategory.memorial,
+        reminderMinutesBefore: 1440,
+        timeMinutes: 6 * 60,
+        createdAt: now,
+        updatedAt: now,
+        source: EventSource.personal,
+      );
+      await source.events.save(lunarEvent);
+      final ics = await source.ics.exportIcs();
+      expect(ics, contains('X-LICHVIET-CALENDAR-TYPE:lunar'));
+      expect(ics, contains('X-LICHVIET-LUNAR-DAY:15'));
+      expect(ics, contains('X-LICHVIET-LEAP-POLICY:both'));
+      expect(ics, contains('RRULE:FREQ=YEARLY'));
+      await source.db.close();
 
-    final target = await setup();
-    addTearDown(target.db.close);
-    expect(await target.events.getAll(), isEmpty);
-    final result = await target.ics.importIcs(ics);
-    expect(result.added, 1);
-    expect(result.skipped, 0);
-    expect(result.errors, 0);
-    final restored = (await target.events.getAll()).single;
-    expect(restored.id, 'lunar-1');
-    expect(restored.calendarType, CalendarType.lunar);
-    expect(restored.lunarDay, 15);
-    expect(restored.lunarMonth, 1);
-    expect(restored.lunarYear, 2024);
-    expect(restored.leapPolicy, LeapPolicy.both);
-    expect(restored.repeatYearly, isTrue);
-    expect(restored.reminderMinutesBefore, 1440);
-    expect(
-      restored.solarDate,
-      VietnamCalendarEngine.lunarToSolar(
-        lunarEvent.lunarDate!,
-      ),
-    );
-  });
+      final target = await setup();
+      addTearDown(target.db.close);
+      expect(await target.events.getAll(), isEmpty);
+      final result = await target.ics.importIcs(ics);
+      expect(result.added, 1);
+      expect(result.skipped, 0);
+      expect(result.errors, 0);
+      final restored = (await target.events.getAll()).single;
+      expect(restored.id, 'lunar-1');
+      expect(restored.calendarType, CalendarType.lunar);
+      expect(restored.lunarDay, 15);
+      expect(restored.lunarMonth, 1);
+      expect(restored.lunarYear, 2024);
+      expect(restored.leapPolicy, LeapPolicy.both);
+      expect(restored.repeatYearly, isTrue);
+      expect(restored.reminderMinutesBefore, 1440);
+      expect(
+        restored.solarDate,
+        VietnamCalendarEngine.lunarToSolar(lunarEvent.lunarDate!),
+      );
+    },
+  );
 
-  test('nhập bỏ qua trùng theo UID hoặc tiêu đề + ngày và không ghi đè',
-      () async {
-    final env = await setup();
-    addTearDown(env.db.close);
-    final existing = event(
-      id: 'existing-1',
-      title: 'Tiệc gia đình',
-      solarDate: SolarDate(year: 2024, month: 6, day: 10),
-    );
-    await env.events.save(existing);
+  test(
+    'nhập bỏ qua trùng theo UID hoặc tiêu đề + ngày và không ghi đè',
+    () async {
+      final env = await setup();
+      addTearDown(env.db.close);
+      final existing = event(
+        id: 'existing-1',
+        title: 'Tiệc gia đình',
+        solarDate: SolarDate(year: 2024, month: 6, day: 10),
+      );
+      await env.events.save(existing);
 
-    const raw = 'BEGIN:VCALENDAR\r\n'
-        'BEGIN:VEVENT\r\n'
-        'UID:existing-1\r\n'
-        'DTSTART:20240611T080000\r\n'
-        'SUMMARY:Tên khác\r\n'
-        'END:VEVENT\r\n'
-        'BEGIN:VEVENT\r\n'
-        'UID:other-1\r\n'
-        'DTSTART:20240610T080000\r\n'
-        'SUMMARY:Tiệc gia đình\r\n'
-        'END:VEVENT\r\n'
-        'BEGIN:VEVENT\r\n'
-        'UID:new-1\r\n'
-        'DTSTART:20240611T080000\r\n'
-        'SUMMARY:Tiệc gia đình\r\n'
-        'END:VEVENT\r\n'
-        'BEGIN:VEVENT\r\n'
-        'UID:new-2\r\n'
-        'DTSTART:20240611T080000\r\n'
-        'SUMMARY:Tiệc gia đình\r\n'
-        'END:VEVENT\r\n'
-        'END:VCALENDAR\r\n';
+      const raw =
+          'BEGIN:VCALENDAR\r\n'
+          'BEGIN:VEVENT\r\n'
+          'UID:existing-1\r\n'
+          'DTSTART:20240611T080000\r\n'
+          'SUMMARY:Tên khác\r\n'
+          'END:VEVENT\r\n'
+          'BEGIN:VEVENT\r\n'
+          'UID:other-1\r\n'
+          'DTSTART:20240610T080000\r\n'
+          'SUMMARY:Tiệc gia đình\r\n'
+          'END:VEVENT\r\n'
+          'BEGIN:VEVENT\r\n'
+          'UID:new-1\r\n'
+          'DTSTART:20240611T080000\r\n'
+          'SUMMARY:Tiệc gia đình\r\n'
+          'END:VEVENT\r\n'
+          'BEGIN:VEVENT\r\n'
+          'UID:new-2\r\n'
+          'DTSTART:20240611T080000\r\n'
+          'SUMMARY:Tiệc gia đình\r\n'
+          'END:VEVENT\r\n'
+          'END:VCALENDAR\r\n';
 
-    final result = await env.ics.importIcs(raw);
-    expect(result.added, 1);
-    expect(result.skipped, 3);
-    expect(result.errors, 0);
-    final events = await env.events.getAll();
-    expect(events, hasLength(2));
-    final kept = events.firstWhere((item) => item.id == 'existing-1');
-    expect(kept.title, 'Tiệc gia đình');
-    expect(kept.solarDate, SolarDate(year: 2024, month: 6, day: 10));
-    expect(events.any((item) => item.id == 'new-1'), isTrue);
-  });
+      final result = await env.ics.importIcs(raw);
+      expect(result.added, 1);
+      expect(result.skipped, 3);
+      expect(result.errors, 0);
+      final events = await env.events.getAll();
+      expect(events, hasLength(2));
+      final kept = events.firstWhere((item) => item.id == 'existing-1');
+      expect(kept.title, 'Tiệc gia đình');
+      expect(kept.solarDate, SolarDate(year: 2024, month: 6, day: 10));
+      expect(events.any((item) => item.id == 'new-1'), isTrue);
+    },
+  );
 
   test('báo lỗi .ics và giữ nguyên dữ liệu hiện có', () async {
     final env = await setup();
@@ -251,16 +255,14 @@ void main() {
         solarDate: SolarDate(year: 2024, month: 3, day: 1),
       ),
     );
-    await expectLater(
-      env.ics.importIcs(''),
-      throwsA(isA<IcsException>()),
-    );
+    await expectLater(env.ics.importIcs(''), throwsA(isA<IcsException>()));
     await expectLater(
       env.ics.importIcs('BEGIN:VEVENT\nEND:VEVENT'),
       throwsA(isA<IcsException>()),
     );
 
-    const raw = 'BEGIN:VCALENDAR\r\n'
+    const raw =
+        'BEGIN:VCALENDAR\r\n'
         'BEGIN:VEVENT\r\n'
         'UID:bad-1\r\n'
         'SUMMARY:Thiếu ngày\r\n'
@@ -291,10 +293,7 @@ void main() {
         overrides: <Override>[
           eventRepositoryProvider.overrideWithValue(_EmptyEventRepository()),
         ],
-        child: MaterialApp(
-          theme: AppTheme.light(),
-          home: const BackupScreen(),
-        ),
+        child: MaterialApp(theme: AppTheme.light(), home: const BackupScreen()),
       ),
     );
     await tester.pump();
@@ -305,9 +304,11 @@ void main() {
     await tester.ensureVisible(find.text('Xuất lịch .ics'));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('Xuất lịch .ics'));
-    for (var attempt = 0;
-        attempt < 20 && find.text('Lịch .ics đã xuất').evaluate().isEmpty;
-        attempt++) {
+    for (
+      var attempt = 0;
+      attempt < 20 && find.text('Lịch .ics đã xuất').evaluate().isEmpty;
+      attempt++
+    ) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 50)),
       );

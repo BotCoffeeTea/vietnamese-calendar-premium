@@ -16,11 +16,11 @@ import 'package:vietnamese_calendar_premium/features/utilities/presentation/good
 import 'package:vietnamese_calendar_premium/features/utilities/presentation/utilities_screen.dart';
 
 LichPhapCatalog emptyCatalog() => LichPhapCatalog.fromJsonStrings(
-      sourcesJson: '{}',
-      trucJson: '{}',
-      tuJson: '{}',
-      saoJson: '{}',
-    );
+  sourcesJson: '{}',
+  trucJson: '{}',
+  tuJson: '{}',
+  saoJson: '{}',
+);
 
 Future<void> pumpGoodDays(
   WidgetTester tester, {
@@ -99,8 +99,9 @@ void main() {
         catalog: catalog,
       );
       expect(results.length, greaterThan(1));
-      final minRank =
-          results.map((result) => result.rank).reduce((a, b) => a < b ? a : b);
+      final minRank = results
+          .map((result) => result.rank)
+          .reduce((a, b) => a < b ? a : b);
       expect(results.first.rank, minRank);
       for (var index = 1; index < results.length; index++) {
         final previous = results[index - 1];
@@ -125,8 +126,8 @@ void main() {
           verdict == 'thuan_loi'
               ? 0
               : verdict == 'xung_dot'
-                  ? 1
-                  : 2,
+              ? 1
+              : 2,
         );
       }
     });
@@ -141,8 +142,9 @@ void main() {
       expect(results, isEmpty);
     });
 
-    testWidgets('hiển thị mục đích, khoảng ngày, kết quả và mở chi tiết ngày',
-        (tester) async {
+    testWidgets('hiển thị mục đích, khoảng ngày, kết quả và mở chi tiết ngày', (
+      tester,
+    ) async {
       SharedPreferences.setMockInitialValues(<String, Object>{
         'theme_mode': 'light',
         'font_scale': 1.0,
@@ -247,8 +249,9 @@ void main() {
       expect(find.text('Ngày ${first.day.solar.display}'), findsOneWidget);
     });
 
-    testWidgets('trạng thái rỗng khi không có ngày nào có yếu tố đã xác minh',
-        (tester) async {
+    testWidgets('trạng thái rỗng khi không có ngày nào có yếu tố đã xác minh', (
+      tester,
+    ) async {
       await pumpGoodDays(tester, catalog: emptyCatalog());
       expect(find.text('Không có ngày phù hợp'), findsOneWidget);
       expect(find.textContaining('Không có ngày nào trong'), findsOneWidget);

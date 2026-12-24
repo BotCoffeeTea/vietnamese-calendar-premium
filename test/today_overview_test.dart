@@ -26,14 +26,8 @@ void main() {
     () async {
       final prayers = await PrayerLibrary.load();
       final now = DateTime(2024, 2, 10, 10, 30);
-      final snapshot = TodayOverviewSnapshot.build(
-        now: now,
-        prayers: prayers,
-      );
-      expect(
-        snapshot.date,
-        const SolarDate(year: 2024, month: 2, day: 10),
-      );
+      final snapshot = TodayOverviewSnapshot.build(now: now, prayers: prayers);
+      expect(snapshot.date, const SolarDate(year: 2024, month: 2, day: 10));
       expect(snapshot.lunar.day, 1);
       expect(snapshot.lunar.month, 1);
       expect(snapshot.almanac.dayCanChi.name, isNotEmpty);
@@ -95,27 +89,21 @@ void main() {
       suggestPrayerArticle(
         prayers,
         const LunarDate(day: 1, month: 1, year: 2024),
-      )!
-          .title
-          .toLowerCase(),
+      )!.title.toLowerCase(),
       contains('tết'),
     );
     expect(
       suggestPrayerArticle(
         prayers,
         const LunarDate(day: 15, month: 7, year: 2024),
-      )!
-          .title
-          .toLowerCase(),
+      )!.title.toLowerCase(),
       contains('rằm tháng bảy'),
     );
     expect(
       suggestPrayerArticle(
         prayers,
         const LunarDate(day: 1, month: 2, year: 2024),
-      )!
-          .title
-          .toLowerCase(),
+      )!.title.toLowerCase(),
       contains('mùng một'),
     );
   });
@@ -157,9 +145,7 @@ void main() {
             upcomingEventsProvider.overrideWith(
               (ref) async => const <EventOccurrence>[],
             ),
-            notesProvider.overrideWith(
-              (ref) async => const <NoteItem>[],
-            ),
+            notesProvider.overrideWith((ref) async => const <NoteItem>[]),
             prayerLibraryProvider.overrideWith(
               (ref) async => const <PrayerArticle>[],
             ),

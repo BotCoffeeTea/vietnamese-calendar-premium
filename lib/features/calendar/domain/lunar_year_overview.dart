@@ -38,9 +38,9 @@ class LunarYearMonth {
   bool get isLeap => lunarMonth.isLeap;
 
   String get name => VietnamCalendarEngine.lunarMonthDisplay(
-        lunarMonth.month,
-        isLeap: lunarMonth.isLeap,
-      );
+    lunarMonth.month,
+    isLeap: lunarMonth.isLeap,
+  );
 }
 
 /// Dữ liệu màn hình “Lịch âm năm” cho một năm âm trong phạm vi 1800–2199.
@@ -56,7 +56,8 @@ class LunarYearOverview {
   static List<LunarYearMonth> monthsFor(int lunarYear) {
     if (lunarYear < minYear || lunarYear > maxYear) {
       throw RangeError(
-          'Năm âm nằm ngoài phạm vi $minYear–$maxYear: $lunarYear');
+        'Năm âm nằm ngoài phạm vi $minYear–$maxYear: $lunarYear',
+      );
     }
     final lunarMonths = VietnamCalendarEngine.monthsInLunarYear(lunarYear);
     final holidays = VietnamHolidays.lunarHolidaysForLunarYear(lunarYear);
@@ -86,8 +87,8 @@ class LunarYearOverview {
           addDay(holiday.date, holiday.name, festival: true);
         }
       }
-      final keys = labels.keys.toList()
-        ..sort((a, b) => dates[a]!.compareTo(dates[b]!));
+      final keys =
+          labels.keys.toList()..sort((a, b) => dates[a]!.compareTo(dates[b]!));
       final specialDays = <LunarMonthSpecialDay>[
         for (final key in keys)
           LunarMonthSpecialDay(

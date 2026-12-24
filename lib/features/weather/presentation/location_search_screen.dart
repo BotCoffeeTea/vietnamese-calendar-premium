@@ -123,8 +123,9 @@ class _LocationSearchScreenState extends ConsumerState<LocationSearchScreen> {
       _error = null;
     });
     try {
-      final results =
-          await ref.read(weatherRepositoryProvider).searchLocations(query);
+      final results = await ref
+          .read(weatherRepositoryProvider)
+          .searchLocations(query);
       if (!mounted) return;
       setState(() {
         _results = results;

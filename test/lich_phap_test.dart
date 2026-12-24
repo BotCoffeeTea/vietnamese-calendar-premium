@@ -76,17 +76,13 @@ void main() {
           expect(source.url, startsWith('https://'), reason: source.id);
         }
       }
+      expect(catalog.sources.any((source) => source.url != null), isTrue);
       expect(
-        catalog.sources.any((source) => source.url != null),
+        catalog.truc.every((entry) => entry.hasImplementedFormula),
         isTrue,
       );
-      expect(
-          catalog.truc.every((entry) => entry.hasImplementedFormula), isTrue);
       expect(catalog.truc.first.formula, 'truc_by_tiet_khi');
-      expect(
-        LichPhapEngine.knownFormulas,
-        contains('truc_by_tiet_khi'),
-      );
+      expect(LichPhapEngine.knownFormulas, contains('truc_by_tiet_khi'));
 
       expect(catalog.truc.map((entry) => entry.name).toList(), <String>[
         'Kiến',
@@ -421,13 +417,17 @@ void main() {
       expect(wikipedia.url, startsWith('https://vi.wikipedia.org/'));
       expect(wikipedia.author, isNotNull);
       expect(
-          wikipedia.verificationStatus, LichPhapVerificationStatus.reference);
+        wikipedia.verificationStatus,
+        LichPhapVerificationStatus.reference,
+      );
       for (final source in catalog.sources) {
         expect(source.title.trim(), isNotEmpty, reason: source.id);
         expect(source.note.trim(), isNotEmpty, reason: source.id);
         if (source.id == 'wikipedia_nhi_thap_bat_tu') continue;
         expect(
-            source.verificationStatus, LichPhapVerificationStatus.unverified);
+          source.verificationStatus,
+          LichPhapVerificationStatus.unverified,
+        );
         expect(source.url, isNull, reason: source.id);
         expect(source.author, isNull, reason: source.id);
         expect(source.year, isNull, reason: source.id);
@@ -442,11 +442,7 @@ void main() {
         ...catalog.thanNgay,
       ];
       for (final entry in allEntries) {
-        expect(
-          entry.calculationMethod.trim(),
-          isNotEmpty,
-          reason: entry.id,
-        );
+        expect(entry.calculationMethod.trim(), isNotEmpty, reason: entry.id);
         expect(
           entry.verificationStatus,
           LichPhapVerificationStatus.unverified,

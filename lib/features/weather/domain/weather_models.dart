@@ -119,21 +119,23 @@ class WeatherData {
 
   factory WeatherData.fromJson(Map<String, Object?> json) {
     final dailyRaw = json['daily'];
-    final daily = dailyRaw is List<Object?>
-        ? dailyRaw
-            .whereType<Map<Object?, Object?>>()
-            .map(
-              (item) => DailyForecast.fromJson(
-                item.map((key, value) => MapEntry(key.toString(), value)),
-              ),
-            )
-            .toList(growable: false)
-        : const <DailyForecast>[];
+    final daily =
+        dailyRaw is List<Object?>
+            ? dailyRaw
+                .whereType<Map<Object?, Object?>>()
+                .map(
+                  (item) => DailyForecast.fromJson(
+                    item.map((key, value) => MapEntry(key.toString(), value)),
+                  ),
+                )
+                .toList(growable: false)
+            : const <DailyForecast>[];
     return WeatherData(
       locationName: (json['locationName'] ?? '') as String,
       latitude: (json['latitude'] as num?)?.toDouble() ?? 0,
       longitude: (json['longitude'] as num?)?.toDouble() ?? 0,
-      fetchedAt: DateTime.tryParse((json['fetchedAt'] ?? '') as String) ??
+      fetchedAt:
+          DateTime.tryParse((json['fetchedAt'] ?? '') as String) ??
           DateTime.fromMillisecondsSinceEpoch(0),
       current: CurrentWeather.fromJson(
         (json['current']! as Map<Object?, Object?>).map(
@@ -162,11 +164,12 @@ class WeatherLocation {
   final double longitude;
 
   String get displayName {
-    final parts = <String>[
-      name,
-      region,
-      country,
-    ].where((part) => part.trim().isNotEmpty).toList();
+    final parts =
+        <String>[
+          name,
+          region,
+          country,
+        ].where((part) => part.trim().isNotEmpty).toList();
     return parts.join(', ');
   }
 }

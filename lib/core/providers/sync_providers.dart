@@ -47,9 +47,9 @@ final firebaseSyncEngineProvider = Provider<FirebaseSyncEngine>((ref) {
 
 final legacyCloudflareVaultImporterProvider =
     Provider<LegacyCloudflareVaultImporter>((ref) {
-  return LegacyCloudflareVaultImporter(
-    source: SyncServiceLegacyVaultSource(ref.watch(syncServiceProvider)),
-    backup: ref.watch(backupServiceProvider),
-    engine: ref.watch(firebaseSyncEngineProvider),
-  );
-});
+      return LegacyCloudflareVaultImporter(
+        source: SyncServiceLegacyVaultSource(ref.watch(syncServiceProvider)),
+        backup: ref.watch(backupServiceProvider),
+        engine: ref.watch(firebaseSyncEngineProvider),
+      );
+    });

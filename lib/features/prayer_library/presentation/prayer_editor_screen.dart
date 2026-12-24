@@ -41,18 +41,21 @@ class _PrayerEditorScreenState extends ConsumerState<PrayerEditorScreen> {
     _occasion = TextEditingController(text: base?.occasion ?? '');
     _tradition = TextEditingController(text: base?.tradition ?? '');
     _intro = TextEditingController(
-      text: base?.intro ??
+      text:
+          base?.intro ??
           'Bài văn khấn riêng do người dùng tự soạn, lưu trên thiết bị; '
               'nội dung chỉ mang tính tham khảo.',
     );
     _offeringGuide = TextEditingController(
-      text: base?.offeringGuide ??
+      text:
+          base?.offeringGuide ??
           'Lễ vật tùy tâm, tùy điều kiện và phong tục từng vùng miền; '
               'quan trọng là lòng thành.',
     );
     _prayerText = TextEditingController(text: base?.prayerText ?? '');
     _explanation = TextEditingController(
-      text: base?.explanation ??
+      text:
+          base?.explanation ??
           'Bài riêng có thể được chỉnh sửa bất cứ lúc nào; nên đối chiếu thêm '
               'với phong tục gia đình và vùng miền.',
     );
@@ -76,9 +79,10 @@ class _PrayerEditorScreenState extends ConsumerState<PrayerEditorScreen> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final base = widget.base;
-    final title = _isEditingPersonal
-        ? 'Sửa bài riêng'
-        : base != null
+    final title =
+        _isEditingPersonal
+            ? 'Sửa bài riêng'
+            : base != null
             ? 'Lưu bài riêng'
             : 'Viết bài riêng';
 
@@ -102,9 +106,9 @@ class _PrayerEditorScreenState extends ConsumerState<PrayerEditorScreen> {
                 base == null
                     ? 'Bài riêng chỉ lưu trên thiết bị này.'
                     : base.isPersonal
-                        ? 'Đang sửa bài riêng lưu trên thiết bị.'
-                        : 'Bài riêng được lưu trên thiết bị, không ghi đè bài '
-                            'gốc. Nguồn và trạng thái quyền giữ theo bài gốc.',
+                    ? 'Đang sửa bài riêng lưu trên thiết bị.'
+                    : 'Bài riêng được lưu trên thiết bị, không ghi đè bài '
+                        'gốc. Nguồn và trạng thái quyền giữ theo bài gốc.',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
@@ -116,22 +120,27 @@ class _PrayerEditorScreenState extends ConsumerState<PrayerEditorScreen> {
                   labelText: 'Tên bài văn khấn',
                 ),
                 textInputAction: TextInputAction.next,
-                validator: (value) => (value ?? '').trim().isEmpty
-                    ? 'Vui lòng nhập tên bài.'
-                    : null,
+                validator:
+                    (value) =>
+                        (value ?? '').trim().isEmpty
+                            ? 'Vui lòng nhập tên bài.'
+                            : null,
               ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _category,
                 decoration: const InputDecoration(
                   labelText: 'Danh mục',
-                  helperText: 'Ví dụ: Gia tiên, Rằm, Tết, Cưới hỏi… '
+                  helperText:
+                      'Ví dụ: Gia tiên, Rằm, Tết, Cưới hỏi… '
                       'hoặc nhóm riêng của bạn.',
                 ),
                 textInputAction: TextInputAction.next,
-                validator: (value) => (value ?? '').trim().isEmpty
-                    ? 'Vui lòng nhập danh mục.'
-                    : null,
+                validator:
+                    (value) =>
+                        (value ?? '').trim().isEmpty
+                            ? 'Vui lòng nhập danh mục.'
+                            : null,
               ),
               const SizedBox(height: 12),
               TextFormField(
@@ -181,9 +190,11 @@ class _PrayerEditorScreenState extends ConsumerState<PrayerEditorScreen> {
                 ),
                 minLines: 8,
                 maxLines: null,
-                validator: (value) => (value ?? '').trim().isEmpty
-                    ? 'Vui lòng nhập nội dung bài khấn.'
-                    : null,
+                validator:
+                    (value) =>
+                        (value ?? '').trim().isEmpty
+                            ? 'Vui lòng nhập nội dung bài khấn.'
+                            : null,
               ),
               const SizedBox(height: 16),
               TextFormField(

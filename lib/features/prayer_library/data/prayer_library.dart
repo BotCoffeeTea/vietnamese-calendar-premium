@@ -53,9 +53,7 @@ class PrayerLibrary {
       }
       final normalizedTitle = normalizePrayerText(article.title);
       if (!titles.add(normalizedTitle)) {
-        throw FormatException(
-          'Trùng tiêu đề bài văn khấn: ${article.title}',
-        );
+        throw FormatException('Trùng tiêu đề bài văn khấn: ${article.title}');
       }
       if (article.id.isEmpty ||
           article.title.isEmpty ||

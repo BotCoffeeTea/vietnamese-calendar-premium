@@ -122,7 +122,8 @@ class _EventEditorScreenState extends ConsumerState<EventEditorScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final editing = widget.event != null;
-    final timezoneMode = ref.watch(reminderTimezoneProvider).valueOrNull ??
+    final timezoneMode =
+        ref.watch(reminderTimezoneProvider).valueOrNull ??
         ReminderTimezoneMode.vietnam;
     final timezoneLabel = timezoneMode.fullLabel();
 
@@ -349,13 +350,14 @@ class _EventEditorScreenState extends ConsumerState<EventEditorScreen> {
         minimum: const EdgeInsets.fromLTRB(20, 8, 20, 16),
         child: FilledButton.icon(
           onPressed: _saving ? null : _save,
-          icon: _saving
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.check_rounded),
+          icon:
+              _saving
+                  ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                  : const Icon(Icons.check_rounded),
           label: Text(editing ? 'Lưu thay đổi' : 'Lưu sự kiện'),
         ),
       ),
@@ -389,13 +391,15 @@ class _EventEditorScreenState extends ConsumerState<EventEditorScreen> {
             isLeap: _lunarLeap,
           ),
         );
-        preview = 'Dương lịch tương ứng: ${solar.display} '
+        preview =
+            'Dương lịch tương ứng: ${solar.display} '
             '(${VietnamCalendarEngine.weekdayLabel(solar.weekday)})';
       }
     } catch (error) {
-      preview = error is ArgumentError
-          ? error.message ?? 'Ngày âm lịch chưa hợp lệ.'
-          : 'Ngày âm lịch chưa hợp lệ.';
+      preview =
+          error is ArgumentError
+              ? error.message ?? 'Ngày âm lịch chưa hợp lệ.'
+              : 'Ngày âm lịch chưa hợp lệ.';
     }
 
     return Column(
@@ -609,7 +613,8 @@ class _EventEditorScreenState extends ConsumerState<EventEditorScreen> {
   }
 
   Future<void> _pickTime() async {
-    final mode = ref.read(reminderTimezoneProvider).valueOrNull ??
+    final mode =
+        ref.read(reminderTimezoneProvider).valueOrNull ??
         ReminderTimezoneMode.vietnam;
     final picked = await showTimePicker(
       context: context,
@@ -657,9 +662,10 @@ class _EventEditorScreenState extends ConsumerState<EventEditorScreen> {
         );
         _solarDate = solar;
       } catch (error) {
-        final message = error is ArgumentError
-            ? (error.message ?? 'Ngày âm lịch không hợp lệ.')
-            : 'Ngày âm lịch không hợp lệ.';
+        final message =
+            error is ArgumentError
+                ? (error.message ?? 'Ngày âm lịch không hợp lệ.')
+                : 'Ngày âm lịch không hợp lệ.';
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text(message)));

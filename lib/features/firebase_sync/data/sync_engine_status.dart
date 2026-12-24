@@ -95,9 +95,10 @@ mixin _FirebaseSyncStatusOperations {
           }
           if (deviceCount == 0) deviceCount = 1;
           if (currentDeviceName == null || currentDeviceName.trim().isEmpty) {
-            final shortId = identity.deviceId.length > 6
-                ? identity.deviceId.substring(0, 6)
-                : identity.deviceId;
+            final shortId =
+                identity.deviceId.length > 6
+                    ? identity.deviceId.substring(0, 6)
+                    : identity.deviceId;
             currentDeviceName = 'Thiết bị $shortId';
           }
         }

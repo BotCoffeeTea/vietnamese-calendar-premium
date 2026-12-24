@@ -105,16 +105,14 @@ void main() {
     );
 
     test('nhãn sắp xếp và đọc tên', () {
-      expect(
-        EventListSort.values.map((sort) => sort.label),
-        <String>['Gần nhất', 'Ngày tạo', 'Tiêu đề'],
-      );
+      expect(EventListSort.values.map((sort) => sort.label), <String>[
+        'Gần nhất',
+        'Ngày tạo',
+        'Tiêu đề',
+      ]);
       expect(EventListSort.fromName('title'), EventListSort.title);
       expect(EventListSort.fromName('createdAt'), EventListSort.createdAt);
-      expect(
-        EventListSort.fromName(null),
-        EventListSort.nextOccurrence,
-      );
+      expect(EventListSort.fromName(null), EventListSort.nextOccurrence);
       expect(
         EventListSort.fromName('không tồn tại'),
         EventListSort.nextOccurrence,
@@ -137,18 +135,24 @@ void main() {
         ),
       ];
       expect(
-        sortEventOccurrences(items, EventListSort.nextOccurrence)
-            .map((item) => item.event.id),
+        sortEventOccurrences(
+          items,
+          EventListSort.nextOccurrence,
+        ).map((item) => item.event.id),
         <String>['birthday', 'anniversary', 'gio'],
       );
       expect(
-        sortEventOccurrences(items, EventListSort.createdAt)
-            .map((item) => item.event.id),
+        sortEventOccurrences(
+          items,
+          EventListSort.createdAt,
+        ).map((item) => item.event.id),
         <String>['anniversary', 'gio', 'birthday'],
       );
       expect(
-        sortEventOccurrences(items, EventListSort.title)
-            .map((item) => item.event.id),
+        sortEventOccurrences(
+          items,
+          EventListSort.title,
+        ).map((item) => item.event.id),
         <String>['gio', 'anniversary', 'birthday'],
       );
     });
@@ -307,23 +311,25 @@ void main() {
       expect(prefs.getString(EventsQueryStore.prefsKey), isNull);
     });
 
-    test('chỉ đổi sắp xếp vẫn được lưu, dữ liệu hỏng quay về mặc định',
-        () async {
-      final store = EventsQueryStore();
-      const sortedOnly = EventListQuery(sort: EventListSort.createdAt);
-      await store.save(sortedOnly);
-      expect(await store.load(), sortedOnly);
+    test(
+      'chỉ đổi sắp xếp vẫn được lưu, dữ liệu hỏng quay về mặc định',
+      () async {
+        final store = EventsQueryStore();
+        const sortedOnly = EventListQuery(sort: EventListSort.createdAt);
+        await store.save(sortedOnly);
+        expect(await store.load(), sortedOnly);
 
-      SharedPreferences.setMockInitialValues(<String, Object>{
-        EventsQueryStore.prefsKey: '{không phải JSON',
-      });
-      expect(await store.load(), EventListQuery.defaults);
+        SharedPreferences.setMockInitialValues(<String, Object>{
+          EventsQueryStore.prefsKey: '{không phải JSON',
+        });
+        expect(await store.load(), EventListQuery.defaults);
 
-      SharedPreferences.setMockInitialValues(<String, Object>{
-        EventsQueryStore.prefsKey: '["sai kiểu"]',
-      });
-      expect(await store.load(), EventListQuery.defaults);
-    });
+        SharedPreferences.setMockInitialValues(<String, Object>{
+          EventsQueryStore.prefsKey: '["sai kiểu"]',
+        });
+        expect(await store.load(), EventListQuery.defaults);
+      },
+    );
 
     test('khóa riêng, không nằm trong AppSettings hay đồng bộ E2EE', () async {
       const query = EventListQuery(
@@ -335,17 +341,18 @@ void main() {
       await EventsQueryStore().save(query);
 
       final prefs = await SharedPreferences.getInstance();
-      expect(
-        prefs.getString(CalendarEventFilterStore.prefsKey),
-        isNull,
-      );
+      expect(prefs.getString(CalendarEventFilterStore.prefsKey), isNull);
       final settings = await SettingsStore().load();
       expect(settings.themeMode, ThemeMode.light);
       final json = settings.toJson();
-      expect(json.keys.where((key) => key.toLowerCase().contains('query')),
-          isEmpty);
-      expect(json.keys.where((key) => key.toLowerCase().contains('sort')),
-          isEmpty);
+      expect(
+        json.keys.where((key) => key.toLowerCase().contains('query')),
+        isEmpty,
+      );
+      expect(
+        json.keys.where((key) => key.toLowerCase().contains('sort')),
+        isEmpty,
+      );
       expect(json.values, isNot(contains('title')));
       final synced = await SharedPreferencesSettingsStore().readSettings();
       expect(
@@ -355,9 +362,7 @@ void main() {
       expect(synced.values, isNot(contains('title')));
       expect(await EventsQueryStore().load(), query);
 
-      await SettingsStore().save(
-        AppSettings.defaults.copyWith(fontScale: 1.2),
-      );
+      await SettingsStore().save(AppSettings.defaults.copyWith(fontScale: 1.2));
       expect(await EventsQueryStore().load(), query);
     });
   });
@@ -419,8 +424,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
     }
 
-    testWidgets('lọc theo loại, xóa lọc và giữ lựa chọn khi đổi tab',
-        (tester) async {
+    testWidgets('lọc theo loại, xóa lọc và giữ lựa chọn khi đổi tab', (
+      tester,
+    ) async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       await pumpScreen(tester);
 
@@ -470,8 +476,9 @@ void main() {
       expect(prefs.getString(EventsQueryStore.prefsKey), isNull);
     });
 
-    testWidgets('sắp xếp theo tiêu đề, ngày tạo và giữ khi đổi tab',
-        (tester) async {
+    testWidgets('sắp xếp theo tiêu đề, ngày tạo và giữ khi đổi tab', (
+      tester,
+    ) async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       await pumpScreen(tester);
 
@@ -525,18 +532,16 @@ void main() {
         tester.getTopLeft(_listTitle('Giỗ cụ nội')).dy,
         lessThan(tester.getTopLeft(_listTitle('Sinh nhật Minh')).dy),
       );
-      expect(
-        prefs.getString(EventsQueryStore.prefsKey),
-        contains('createdAt'),
-      );
+      expect(prefs.getString(EventsQueryStore.prefsKey), contains('createdAt'));
     });
 
-    testWidgets('đọc lại lựa chọn đã lưu và trạng thái rỗng khi lọc hết',
-        (tester) async {
+    testWidgets('đọc lại lựa chọn đã lưu và trạng thái rỗng khi lọc hết', (
+      tester,
+    ) async {
       SharedPreferences.setMockInitialValues(<String, Object>{
         EventsQueryStore.prefsKey:
             '{"filter":{"types":["task"],"sources":[],"categories":[]},'
-                '"sort":"title"}',
+            '"sort":"title"}',
       });
       await pumpScreen(tester);
 

@@ -99,10 +99,9 @@ String hashFirebaseLinkCode(String linkId, String normalizedCode) {
 
 Object? _canonicalJsonValue(Object? value) {
   if (value is Map) {
-    final entries = value.entries.toList()
-      ..sort(
-        (a, b) => a.key.toString().compareTo(b.key.toString()),
-      );
+    final entries =
+        value.entries.toList()
+          ..sort((a, b) => a.key.toString().compareTo(b.key.toString()));
     return <String, Object?>{
       for (final entry in entries)
         entry.key.toString(): _canonicalJsonValue(entry.value),
@@ -156,7 +155,7 @@ String firebaseLinkApprovalMessageV2({
 /// khóa vault nằm trong tài liệu vault.
 class RecoveryKeyEnvelopeCodec {
   RecoveryKeyEnvelopeCodec({Random? random})
-      : _random = random ?? Random.secure();
+    : _random = random ?? Random.secure();
 
   final Random _random;
 

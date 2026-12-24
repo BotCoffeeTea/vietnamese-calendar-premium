@@ -22,7 +22,9 @@ final weatherProvider = FutureProvider.autoDispose<WeatherData?>((ref) async {
   final settings =
       ref.watch(settingsProvider).valueOrNull ?? AppSettings.defaults;
   if (!settings.weatherEnabled) return null;
-  return ref.watch(weatherRepositoryProvider).getWeather(
+  return ref
+      .watch(weatherRepositoryProvider)
+      .getWeather(
         latitude: settings.weatherLatitude,
         longitude: settings.weatherLongitude,
         locationName: settings.weatherLocationName,

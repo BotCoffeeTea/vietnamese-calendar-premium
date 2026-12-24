@@ -79,9 +79,7 @@ class FirebaseSyncMetadataStore {
   }
 
   Future<List<String>> readUsedLinkNonces(String vaultId) async {
-    final raw = await _storage.read(
-      key: '$_linkUsedNoncesKeyPrefix$vaultId',
-    );
+    final raw = await _storage.read(key: '$_linkUsedNoncesKeyPrefix$vaultId');
     if (raw == null || raw.isEmpty) return <String>[];
     try {
       final decoded = jsonDecode(raw);
@@ -125,9 +123,7 @@ class FirebaseSyncMetadataStore {
         final vaultId = entry.key.toString();
         final value = entry.value;
         if (value is! Map<Object?, Object?>) continue;
-        final map = value.map(
-          (key, value) => MapEntry(key.toString(), value),
-        );
+        final map = value.map((key, value) => MapEntry(key.toString(), value));
         String? keyBase64;
         final keyRaw = map['key'];
         if (keyRaw is String && keyRaw.isNotEmpty) {
@@ -293,12 +289,12 @@ class FirebaseSyncCheckpoint {
   final Map<String, int> recordRevisions;
 
   Map<String, Object?> toJson() => <String, Object?>{
-        'updatedAt': updatedAt,
-        'lastRevision': lastRevision,
-        'fullSyncAt': fullSyncAt,
-        'syncCount': syncCount,
-        'revisions': recordRevisions,
-      };
+    'updatedAt': updatedAt,
+    'lastRevision': lastRevision,
+    'fullSyncAt': fullSyncAt,
+    'syncCount': syncCount,
+    'revisions': recordRevisions,
+  };
 }
 
 /// Một vault đã biết trên thiết bị (lưu trong Secure Storage theo UID).
@@ -320,12 +316,12 @@ class FirebaseSyncKnownVault {
   final int deviceCount;
 
   Map<String, Object?> toJson() => <String, Object?>{
-        if (keyBase64 != null) 'key': keyBase64,
-        'version': keyVersion,
-        'name': name,
-        'updatedAt': updatedAt,
-        'deviceCount': deviceCount,
-      };
+    if (keyBase64 != null) 'key': keyBase64,
+    'version': keyVersion,
+    'name': name,
+    'updatedAt': updatedAt,
+    'deviceCount': deviceCount,
+  };
 }
 
 /// Trạng thái đồng bộ gần nhất được lưu lại để hiển thị sau khi mở ứng dụng.

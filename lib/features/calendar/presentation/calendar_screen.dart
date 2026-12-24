@@ -31,7 +31,8 @@ class CalendarScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final selected = ref.watch(selectedDateProvider);
     final viewMode = ref.watch(calendarViewModeProvider);
-    final filter = ref.watch(calendarEventFilterProvider).valueOrNull ??
+    final filter =
+        ref.watch(calendarEventFilterProvider).valueOrNull ??
         CalendarEventFilter.none;
     final events = ref.watch(eventsProvider).valueOrNull ?? const <AppEvent>[];
     final range = _visibleRange(selected, viewMode);
@@ -75,8 +76,9 @@ class CalendarScreen extends ConsumerWidget {
           IconButton(
             tooltip: 'Về hôm nay',
             onPressed: () {
-              ref.read(selectedDateProvider.notifier).state =
-                  SolarDate.fromDateTime(DateTime.now());
+              ref
+                  .read(selectedDateProvider.notifier)
+                  .state = SolarDate.fromDateTime(DateTime.now());
               ref.read(calendarViewModeProvider.notifier).state =
                   CalendarViewMode.month;
             },
@@ -97,8 +99,9 @@ class CalendarScreen extends ConsumerWidget {
               DayDetailContent(
                 date: selected,
                 onAddEvent: () => _openEditor(context, ref, selected),
-                onEditEvent: (event) =>
-                    _openEditor(context, ref, selected, existing: event),
+                onEditEvent:
+                    (event) =>
+                        _openEditor(context, ref, selected, existing: event),
               )
             else ...[
               if (viewMode == CalendarViewMode.month)
@@ -130,7 +133,6 @@ class CalendarScreen extends ConsumerWidget {
     );
   }
 
-
   Future<void> _openEditor(
     BuildContext context,
     WidgetRef ref,
@@ -139,8 +141,8 @@ class CalendarScreen extends ConsumerWidget {
   }) async {
     final result = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
-        builder: (_) =>
-            EventEditorScreen(event: existing, initialDate: initialDate),
+        builder:
+            (_) => EventEditorScreen(event: existing, initialDate: initialDate),
       ),
     );
     if (result == true) {
@@ -287,52 +289,55 @@ class _WeatherStrip extends ConsumerWidget {
 
     final weather = ref.watch(weatherProvider);
     return weather.when(
-      loading: () => SurfaceCard(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            const SizedBox(
-              width: 22,
-              height: 22,
-              child: CircularProgressIndicator(strokeWidth: 2.2),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                'Đang tải thời tiết cho ${settings.weatherLocationName}…',
-                style: theme.textTheme.bodyMedium,
-              ),
-            ),
-          ],
-        ),
-      ),
-      error: (error, _) => SurfaceCard(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Icon(Icons.cloud_off_outlined, color: scheme.onSurfaceVariant),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                'Thời tiết chưa khả dụng. Lịch và sự kiện vẫn hoạt động bình thường.',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
+      loading:
+          () => SurfaceCard(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                const SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(strokeWidth: 2.2),
                 ),
-              ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Đang tải thời tiết cho ${settings.weatherLocationName}…',
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                ),
+              ],
             ),
-            IconButton(
-              tooltip: 'Thử lại',
-              onPressed: () => ref.invalidate(weatherProvider),
-              icon: const Icon(Icons.refresh_rounded),
+          ),
+      error:
+          (error, _) => SurfaceCard(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Icon(Icons.cloud_off_outlined, color: scheme.onSurfaceVariant),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Thời tiết chưa khả dụng. Lịch và sự kiện vẫn hoạt động bình thường.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Thử lại',
+                  onPressed: () => ref.invalidate(weatherProvider),
+                  icon: const Icon(Icons.refresh_rounded),
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
+          ),
       data: (data) {
         if (data == null) return const SizedBox.shrink();
         return SurfaceCard(
           padding: const EdgeInsets.all(16),
-          semanticLabel: 'Thời tiết ${data.locationName}, '
+          semanticLabel:
+              'Thời tiết ${data.locationName}, '
               '${data.current.temperatureC.round()} độ C, '
               '${data.current.description}; mở chi tiết thời tiết',
           onTap: () {
@@ -440,11 +445,15 @@ class _SelectedDaySummary extends ConsumerWidget {
     final almanac = VietnamCalendarEngine.almanacFor(date);
     final holidays = VietnamHolidays.holidaysOn(date);
     final occurrences = ref.watch(occurrencesOnDateProvider(date));
-    final filter = ref.watch(calendarEventFilterProvider).valueOrNull ??
+    final filter =
+        ref.watch(calendarEventFilterProvider).valueOrNull ??
         CalendarEventFilter.none;
-    final eventCount = filter
-        .filterOccurrences(occurrences.valueOrNull ?? const <EventOccurrence>[])
-        .length;
+    final eventCount =
+        filter
+            .filterOccurrences(
+              occurrences.valueOrNull ?? const <EventOccurrence>[],
+            )
+            .length;
 
     return SurfaceCard(
       semanticLabel:
@@ -553,7 +562,8 @@ class _UpcomingPreview extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final upcoming = ref.watch(upcomingEventsProvider);
-    final filter = ref.watch(calendarEventFilterProvider).valueOrNull ??
+    final filter =
+        ref.watch(calendarEventFilterProvider).valueOrNull ??
         CalendarEventFilter.none;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -565,9 +575,10 @@ class _UpcomingPreview extends ConsumerWidget {
             onPressed: () {
               Navigator.of(context).push<bool>(
                 MaterialPageRoute<bool>(
-                  builder: (_) => EventEditorScreen(
-                    initialDate: ref.read(selectedDateProvider),
-                  ),
+                  builder:
+                      (_) => EventEditorScreen(
+                        initialDate: ref.read(selectedDateProvider),
+                      ),
                 ),
               );
             },
@@ -577,16 +588,18 @@ class _UpcomingPreview extends ConsumerWidget {
         ),
         const SizedBox(height: 10),
         upcoming.when(
-          loading: () => const Padding(
-            padding: EdgeInsets.all(22),
-            child: Center(child: CircularProgressIndicator()),
-          ),
-          error: (error, _) => SurfaceCard(
-            child: Text(
-              'Không tải được sự kiện sắp tới：$error',
-              style: theme.textTheme.bodySmall,
-            ),
-          ),
+          loading:
+              () => const Padding(
+                padding: EdgeInsets.all(22),
+                child: Center(child: CircularProgressIndicator()),
+              ),
+          error:
+              (error, _) => SurfaceCard(
+                child: Text(
+                  'Không tải được sự kiện sắp tới：$error',
+                  style: theme.textTheme.bodySmall,
+                ),
+              ),
           data: (items) {
             final visible = filter.filterOccurrences(items);
             if (visible.isEmpty) {
@@ -616,13 +629,14 @@ class _UpcomingPreview extends ConsumerWidget {
               children: [
                 for (final occurrence in preview) ...[
                   SurfaceCard(
-                    semanticLabel: 'Sửa sự kiện ${occurrence.event.title}, '
+                    semanticLabel:
+                        'Sửa sự kiện ${occurrence.event.title}, '
                         '${occurrence.date.display}',
                     onTap: () async {
                       await Navigator.of(context).push<bool>(
                         MaterialPageRoute<bool>(
-                          builder: (_) =>
-                              EventEditorScreen(event: occurrence.event),
+                          builder:
+                              (_) => EventEditorScreen(event: occurrence.event),
                         ),
                       );
                     },

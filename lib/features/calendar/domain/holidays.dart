@@ -254,8 +254,8 @@ class VietnamHolidays {
     for (final holiday in results) {
       unique['${holiday.date.iso}|${holiday.name}'] = holiday;
     }
-    final sorted = unique.values.toList()
-      ..sort((a, b) => a.date.compareTo(b.date));
+    final sorted =
+        unique.values.toList()..sort((a, b) => a.date.compareTo(b.date));
     return sorted;
   }
 

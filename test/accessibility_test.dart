@@ -46,12 +46,13 @@ Future<void> _pumpScaled(
         theme: AppTheme.light(),
         darkTheme: AppTheme.dark(),
         themeMode: themeMode,
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(
-            textScaler: const TextScaler.linear(2.0),
-          ),
-          child: child!,
-        ),
+        builder:
+            (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: const TextScaler.linear(2.0)),
+              child: child!,
+            ),
         home: home,
       ),
     ),
@@ -123,10 +124,10 @@ void main() {
     sqfliteFfiInit();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(const MethodChannel('flutter_tts'), (
-      call,
-    ) async {
-      return 1;
-    });
+          call,
+        ) async {
+          return 1;
+        });
   });
 
   setUp(() {
@@ -138,8 +139,9 @@ void main() {
     });
   });
 
-  testWidgets('Lịch không tràn với chữ 2.0 trên màn hình 320dp',
-      (tester) async {
+  testWidgets('Lịch không tràn với chữ 2.0 trên màn hình 320dp', (
+    tester,
+  ) async {
     final events = <AppEvent>[
       _event('a', 'Sinh nhật Minh'),
       _event('b', 'Kỷ niệm ngày cưới'),

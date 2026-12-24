@@ -72,15 +72,18 @@ class FirebaseClientConfig {
       projectId:
           projectIdRaw.isEmpty && useEmulator ? 'demo-lichviet' : projectIdRaw,
       apiKey: apiKeyRaw.isEmpty && useEmulator ? 'demo-api-key' : apiKeyRaw,
-      appId: appIdRaw.isEmpty && useEmulator
-          ? '1:000000000000:android:demo'
-          : appIdRaw,
-      messagingSenderId: messagingSenderIdRaw.isEmpty && useEmulator
-          ? '000000000000'
-          : messagingSenderIdRaw,
-      iosAppId: iosAppIdRaw.isEmpty && useEmulator
-          ? '1:000000000000:ios:demo'
-          : iosAppIdRaw,
+      appId:
+          appIdRaw.isEmpty && useEmulator
+              ? '1:000000000000:android:demo'
+              : appIdRaw,
+      messagingSenderId:
+          messagingSenderIdRaw.isEmpty && useEmulator
+              ? '000000000000'
+              : messagingSenderIdRaw,
+      iosAppId:
+          iosAppIdRaw.isEmpty && useEmulator
+              ? '1:000000000000:ios:demo'
+              : iosAppIdRaw,
       authDomain: authDomain,
       storageBucket: storageBucket,
       googleServerClientId: googleServerClientId,

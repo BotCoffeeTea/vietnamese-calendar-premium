@@ -50,9 +50,9 @@ class LegacyCloudflareVaultImporter {
     required LegacyVaultSource source,
     required BackupService backup,
     required FirebaseSyncEngine engine,
-  })  : _source = source,
-        _backup = backup,
-        _engine = engine;
+  }) : _source = source,
+       _backup = backup,
+       _engine = engine;
 
   final LegacyVaultSource _source;
   final BackupService _backup;

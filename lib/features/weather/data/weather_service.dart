@@ -14,8 +14,10 @@ class WeatherService {
     required double longitude,
     required String locationName,
   }) async {
-    final uri =
-        Uri.https('api.open-meteo.com', '/v1/forecast', <String, String>{
+    final uri = Uri.https('api.open-meteo.com', '/v1/forecast', <
+      String,
+      String
+    >{
       'latitude': latitude.toString(),
       'longitude': longitude.toString(),
       'current':
@@ -24,8 +26,9 @@ class WeatherService {
       'timezone': 'Asia/Ho_Chi_Minh',
       'forecast_days': '7',
     });
-    final response =
-        await _client.get(uri).timeout(const Duration(seconds: 12));
+    final response = await _client
+        .get(uri)
+        .timeout(const Duration(seconds: 12));
     if (response.statusCode != 200) {
       throw WeatherException(
         'Máy chủ thời tiết trả về ${response.statusCode}.',
@@ -108,8 +111,9 @@ class WeatherService {
         'format': 'json',
       },
     );
-    final response =
-        await _client.get(uri).timeout(const Duration(seconds: 12));
+    final response = await _client
+        .get(uri)
+        .timeout(const Duration(seconds: 12));
     if (response.statusCode != 200) {
       throw WeatherException('Tra cứu địa điểm lỗi ${response.statusCode}.');
     }

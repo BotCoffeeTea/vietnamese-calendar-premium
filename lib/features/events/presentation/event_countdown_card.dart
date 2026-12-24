@@ -25,35 +25,37 @@ class EventCountdownCard extends ConsumerWidget {
     final day = today ?? SolarDate.fromDateTime(DateTime.now());
 
     return eventsAsync.when(
-      loading: () => const SurfaceCard(
-        padding: EdgeInsets.all(14),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(strokeWidth: 2.2),
+      loading:
+          () => const SurfaceCard(
+            padding: EdgeInsets.all(14),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2.2),
+                ),
+                SizedBox(width: 12),
+                Expanded(child: Text('Đang tính đếm ngược…')),
+              ],
             ),
-            SizedBox(width: 12),
-            Expanded(child: Text('Đang tính đếm ngược…')),
-          ],
-        ),
-      ),
-      error: (error, _) => SurfaceCard(
-        padding: const EdgeInsets.all(14),
-        child: Row(
-          children: [
-            Icon(Icons.error_outline_rounded, color: scheme.error),
-            const SizedBox(width: 12),
-            const Expanded(child: Text('Không tải được ngày đếm ngược.')),
-            IconButton(
-              tooltip: 'Thử lại',
-              onPressed: () => ref.invalidate(eventsProvider),
-              icon: const Icon(Icons.refresh_rounded),
+          ),
+      error:
+          (error, _) => SurfaceCard(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                Icon(Icons.error_outline_rounded, color: scheme.error),
+                const SizedBox(width: 12),
+                const Expanded(child: Text('Không tải được ngày đếm ngược.')),
+                IconButton(
+                  tooltip: 'Thử lại',
+                  onPressed: () => ref.invalidate(eventsProvider),
+                  icon: const Icon(Icons.refresh_rounded),
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
+          ),
       data: (events) {
         final countdowns = upcomingEventCountdowns(events, day);
         if (countdowns.isEmpty) {
@@ -162,17 +164,19 @@ class _CountdownRow extends StatelessWidget {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: isToday
-                      ? scheme.primaryContainer
-                      : scheme.secondaryContainer,
+                  color:
+                      isToday
+                          ? scheme.primaryContainer
+                          : scheme.secondaryContainer,
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
                   countdownDaysLabel(countdown.daysRemaining),
                   style: theme.textTheme.labelSmall?.copyWith(
-                    color: isToday
-                        ? scheme.onPrimaryContainer
-                        : scheme.onSecondaryContainer,
+                    color:
+                        isToday
+                            ? scheme.onPrimaryContainer
+                            : scheme.onSecondaryContainer,
                     fontWeight: FontWeight.w700,
                   ),
                 ),

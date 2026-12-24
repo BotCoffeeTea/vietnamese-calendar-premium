@@ -440,14 +440,15 @@ class _WidePreview extends StatelessWidget {
               children: [
                 Expanded(
                   flex: 3,
-                  child: config.showMonthCalendar
-                      ? _MonthGrid(
-                          month: month,
-                          config: config,
-                          palette: palette,
-                          compact: true,
-                        )
-                      : const SizedBox.shrink(),
+                  child:
+                      config.showMonthCalendar
+                          ? _MonthGrid(
+                            month: month,
+                            config: config,
+                            palette: palette,
+                            compact: true,
+                          )
+                          : const SizedBox.shrink(),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -509,12 +510,14 @@ class _LargePreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final month = _monthFor(payload, 0);
-    final events = config.showEvents
-        ? payload.events.take(config.eventLimit).toList(growable: false)
-        : const <WidgetEventEntry>[];
-    final remaining = events.isEmpty
-        ? 0
-        : (payload.eventTotalCount - events.length).clamp(0, 9999);
+    final events =
+        config.showEvents
+            ? payload.events.take(config.eventLimit).toList(growable: false)
+            : const <WidgetEventEntry>[];
+    final remaining =
+        events.isEmpty
+            ? 0
+            : (payload.eventTotalCount - events.length).clamp(0, 9999);
     return Padding(
       padding: const EdgeInsets.all(8),
       child: Column(
@@ -537,14 +540,15 @@ class _LargePreview extends StatelessWidget {
           const SizedBox(height: 3),
           Expanded(
             flex: 5,
-            child: config.showMonthCalendar
-                ? _MonthGrid(
-                    month: month,
-                    config: config,
-                    palette: palette,
-                    compact: false,
-                  )
-                : const SizedBox.shrink(),
+            child:
+                config.showMonthCalendar
+                    ? _MonthGrid(
+                      month: month,
+                      config: config,
+                      palette: palette,
+                      compact: false,
+                    )
+                    : const SizedBox.shrink(),
           ),
           const SizedBox(height: 3),
           if (config.showEvents)
@@ -802,9 +806,10 @@ class _MonthCell extends StatelessWidget {
       decoration: BoxDecoration(
         color: day.isToday ? palette.accent : Colors.transparent,
         borderRadius: BorderRadius.circular(4),
-        border: day.isHoliday
-            ? Border.all(color: palette.accent.withValues(alpha: 0.45))
-            : null,
+        border:
+            day.isHoliday
+                ? Border.all(color: palette.accent.withValues(alpha: 0.45))
+                : null,
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -824,9 +829,10 @@ class _MonthCell extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.clip,
               style: TextStyle(
-                color: day.isToday
-                    ? palette.onAccent.withValues(alpha: 0.85)
-                    : palette.muted,
+                color:
+                    day.isToday
+                        ? palette.onAccent.withValues(alpha: 0.85)
+                        : palette.muted,
                 fontSize: compact ? 5.5 : 6.5,
                 height: 1.1,
               ),

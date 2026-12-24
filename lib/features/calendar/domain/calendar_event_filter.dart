@@ -168,10 +168,10 @@ class CalendarEventFilter {
 
   @override
   int get hashCode => Object.hash(
-        Object.hashAllUnordered(types),
-        Object.hashAllUnordered(sources),
-        Object.hashAllUnordered(categories),
-      );
+    Object.hashAllUnordered(types),
+    Object.hashAllUnordered(sources),
+    Object.hashAllUnordered(categories),
+  );
 
   static bool _sameSet<T>(Set<T> a, Set<T> b) {
     return a.length == b.length && a.containsAll(b);

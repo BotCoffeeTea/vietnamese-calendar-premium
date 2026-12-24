@@ -151,7 +151,8 @@ class _LunarMonthCard extends StatelessWidget {
     return SurfaceCard(
       padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
       onTap: onTap,
-      semanticLabel: '${month.name}, dương lịch ${month.start.display} – '
+      semanticLabel:
+          '${month.name}, dương lịch ${month.start.display} – '
           '${month.end.display}, ${month.days} ngày',
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -239,12 +240,14 @@ class _SpecialDayChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final background = special.isFestival
-        ? scheme.primaryContainer
-        : scheme.secondaryContainer;
-    final foreground = special.isFestival
-        ? scheme.onPrimaryContainer
-        : scheme.onSecondaryContainer;
+    final background =
+        special.isFestival
+            ? scheme.primaryContainer
+            : scheme.secondaryContainer;
+    final foreground =
+        special.isFestival
+            ? scheme.onPrimaryContainer
+            : scheme.onSecondaryContainer;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(

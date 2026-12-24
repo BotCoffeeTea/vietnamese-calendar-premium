@@ -105,8 +105,8 @@ class SyncService {
     this._backup, {
     SecureKeyValueStore? storage,
     http.Client? client,
-  })  : _storage = storage ?? FlutterSecureKeyValueStore(),
-        _client = client ?? http.Client();
+  }) : _storage = storage ?? FlutterSecureKeyValueStore(),
+       _client = client ?? http.Client();
 
   static const String _serverUrlKey = 'sync_server_url';
   static const String _tokenKey = 'sync_token';
@@ -581,20 +581,23 @@ class SyncService {
     final ok = decoded['ok'] == true;
     if (response.statusCode == 409) {
       final error = decoded['error'];
-      final errorMap = error is Map<Object?, Object?>
-          ? error.map((key, value) => MapEntry(key.toString(), value))
-          : <String, Object?>{};
+      final errorMap =
+          error is Map<Object?, Object?>
+              ? error.map((key, value) => MapEntry(key.toString(), value))
+              : <String, Object?>{};
       throw SyncConflictException(
         serverVersion: (errorMap['currentVersion'] as num?)?.toInt() ?? 0,
-        message: (errorMap['message'] ?? 'Dữ liệu trên máy chủ đã thay đổi.')
-            as String,
+        message:
+            (errorMap['message'] ?? 'Dữ liệu trên máy chủ đã thay đổi.')
+                as String,
       );
     }
     if (response.statusCode >= 400 || !ok) {
       final error = decoded['error'];
-      final errorMap = error is Map<Object?, Object?>
-          ? error.map((key, value) => MapEntry(key.toString(), value))
-          : <String, Object?>{};
+      final errorMap =
+          error is Map<Object?, Object?>
+              ? error.map((key, value) => MapEntry(key.toString(), value))
+              : <String, Object?>{};
       throw SyncException(
         (errorMap['message'] ?? 'Máy chủ trả về lỗi ${response.statusCode}.')
             as String,
@@ -610,18 +613,15 @@ class SyncService {
     required String resolution,
   }) async {
     final db = await _database.database;
-    await db.insert(
-        'conflict_records',
-        <String, Object?>{
-          'id': 'conflict_${DateTime.now().microsecondsSinceEpoch}',
-          'entity_type': entityType,
-          'entity_id': entityId,
-          'local_json': localJson,
-          'remote_json': null,
-          'resolution': resolution,
-          'created_at': DateTime.now().millisecondsSinceEpoch,
-        },
-        conflictAlgorithm: ConflictAlgorithm.replace);
+    await db.insert('conflict_records', <String, Object?>{
+      'id': 'conflict_${DateTime.now().microsecondsSinceEpoch}',
+      'entity_type': entityType,
+      'entity_id': entityId,
+      'local_json': localJson,
+      'remote_json': null,
+      'resolution': resolution,
+      'created_at': DateTime.now().millisecondsSinceEpoch,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   Future<String> _requireServerUrl() async {
@@ -672,8 +672,10 @@ class SyncService {
     if (deviceId == null) {
       final identity = await _ed25519FromSeed(base64.decode(identitySeed));
       final publicKey = await identity.extractPublicKey();
-      final id =
-          crypto.sha256.convert(publicKey.bytes).toString().substring(0, 32);
+      final id = crypto.sha256
+          .convert(publicKey.bytes)
+          .toString()
+          .substring(0, 32);
       await _storage.write(key: _deviceIdKey, value: id);
     }
   }

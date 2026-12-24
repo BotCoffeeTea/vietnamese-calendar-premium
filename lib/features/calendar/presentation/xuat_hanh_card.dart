@@ -50,14 +50,16 @@ class _XuatHanhCardState extends ConsumerState<XuatHanhCard> {
           ),
           const SizedBox(height: 8),
           catalogAsync.when(
-            loading: () => const Padding(
-              padding: EdgeInsets.symmetric(vertical: 12),
-              child: Center(child: CircularProgressIndicator()),
-            ),
-            error: (error, _) => Text(
-              'Không tải được dữ liệu xuất hành: $error',
-              style: noteStyle,
-            ),
+            loading:
+                () => const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+            error:
+                (error, _) => Text(
+                  'Không tải được dữ liệu xuất hành: $error',
+                  style: noteStyle,
+                ),
             data: (catalog) => _buildBody(context, almanac, catalog, noteStyle),
           ),
         ],
@@ -102,12 +104,14 @@ class _XuatHanhCardState extends ConsumerState<XuatHanhCard> {
             for (final hour in almanac.hours)
               _SoftTag(
                 label: '${hour.branchName} ${hour.timeRange}',
-                color: hour.isAuspicious
-                    ? scheme.primaryContainer
-                    : scheme.surfaceContainerHighest,
-                foreground: hour.isAuspicious
-                    ? scheme.onPrimaryContainer
-                    : scheme.onSurfaceVariant,
+                color:
+                    hour.isAuspicious
+                        ? scheme.primaryContainer
+                        : scheme.surfaceContainerHighest,
+                foreground:
+                    hour.isAuspicious
+                        ? scheme.onPrimaryContainer
+                        : scheme.onSurfaceVariant,
               ),
           ],
         ),
@@ -122,9 +126,10 @@ class _XuatHanhCardState extends ConsumerState<XuatHanhCard> {
         _SystemHeader(
           title: '2. Giờ xuất hành sáu trạng thái',
           system: gioXuatHanh,
-          sourceLine: gioXuatHanh == null
-              ? ''
-              : catalog.sourceLine(gioXuatHanh.sourceIds),
+          sourceLine:
+              gioXuatHanh == null
+                  ? ''
+                  : catalog.sourceLine(gioXuatHanh.sourceIds),
         ),
         const SizedBox(height: 6),
         Text(
@@ -205,11 +210,12 @@ class _XuatHanhCardState extends ConsumerState<XuatHanhCard> {
     final tai = catalog.taiThanForCan(canIndex);
     final hy = catalog.hyThanForCan(canIndex);
     final hours = almanac.auspiciousHours;
-    final hoursText = hours.isEmpty
-        ? 'Không có giờ hoàng đạo trong bảng'
-        : hours
-            .map((hour) => '${hour.branchName} ${hour.timeRange}')
-            .join(' • ');
+    final hoursText =
+        hours.isEmpty
+            ? 'Không có giờ hoàng đạo trong bảng'
+            : hours
+                .map((hour) => '${hour.branchName} ${hour.timeRange}')
+                .join(' • ');
     final directionSources = <String>[
       if (taiSystem != null) ...taiSystem.sourceIds,
       if (hySystem != null) ...hySystem.sourceIds,
@@ -237,9 +243,10 @@ class _XuatHanhCardState extends ConsumerState<XuatHanhCard> {
               ChoiceChip(
                 label: Text(purpose.label),
                 selected: _purposeId == purpose.id,
-                onSelected: (selectedNow) => setState(
-                  () => _purposeId = selectedNow ? purpose.id : null,
-                ),
+                onSelected:
+                    (selectedNow) => setState(
+                      () => _purposeId = selectedNow ? purpose.id : null,
+                    ),
               ),
           ],
         ),
@@ -269,7 +276,8 @@ class _XuatHanhCardState extends ConsumerState<XuatHanhCard> {
                   _PurposeLine(
                     label: 'Hướng Tài Thần',
                     value: '$canName → ${tai.direction}',
-                    note: '${tai.notionLabel}. '
+                    note:
+                        '${tai.notionLabel}. '
                         '${catalog.sourceLine(tai.sourceIds)}',
                     noteStyle: noteStyle,
                   ),
@@ -277,7 +285,8 @@ class _XuatHanhCardState extends ConsumerState<XuatHanhCard> {
                   _PurposeLine(
                     label: 'Hướng Hỷ Thần',
                     value: '$canName → ${hy.direction}',
-                    note: '${hy.notionLabel}. '
+                    note:
+                        '${hy.notionLabel}. '
                         '${catalog.sourceLine(hy.sourceIds)}',
                     noteStyle: noteStyle,
                   ),
@@ -285,21 +294,24 @@ class _XuatHanhCardState extends ConsumerState<XuatHanhCard> {
                   _PurposeLine(
                     label: 'Hướng Tài Thần / Hỷ Thần',
                     value: 'Không gắn riêng hướng cho mục đích này',
-                    note: 'Nguồn bảng hướng: '
+                    note:
+                        'Nguồn bảng hướng: '
                         '${catalog.sourceTitles(directionSources)}',
                     noteStyle: noteStyle,
                   ),
                 _PurposeLine(
                   label: 'Giờ hoàng đạo hôm nay',
                   value: hoursText,
-                  note: 'Bảng 12 giờ hoàng đạo/hắc đạo. '
+                  note:
+                      'Bảng 12 giờ hoàng đạo/hắc đạo. '
                       '${catalog.sourceLine(gioHoangDao?.sourceIds ?? const <String>[])}',
                   noteStyle: noteStyle,
                 ),
                 _PurposeLine(
                   label: 'Giờ xuất hành sáu trạng thái',
                   value: gioXuatHanh?.statusLabel ?? 'Chưa xác minh thuật toán',
-                  note: 'Chưa gán trạng thái cho giờ cụ thể; chỉ tham khảo ý '
+                  note:
+                      'Chưa gán trạng thái cho giờ cụ thể; chỉ tham khảo ý '
                       'nghĩa sáu trạng thái. '
                       '${catalog.sourceLine(gioXuatHanh?.sourceIds ?? const <String>[])}',
                   noteStyle: noteStyle,
@@ -373,12 +385,14 @@ class _SystemHeader extends StatelessWidget {
               ),
               _SoftTag(
                 label: current.statusLabel,
-                color: current.isUnverified
-                    ? scheme.errorContainer
-                    : scheme.primaryContainer,
-                foreground: current.isUnverified
-                    ? scheme.onErrorContainer
-                    : scheme.onPrimaryContainer,
+                color:
+                    current.isUnverified
+                        ? scheme.errorContainer
+                        : scheme.primaryContainer,
+                foreground:
+                    current.isUnverified
+                        ? scheme.onErrorContainer
+                        : scheme.onPrimaryContainer,
               ),
             ],
           ),

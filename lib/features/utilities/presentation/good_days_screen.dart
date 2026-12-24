@@ -45,10 +45,11 @@ class _GoodDaysScreenState extends ConsumerState<GoodDaysScreen> {
       body: SafeArea(
         child: catalogAsync.when(
           loading: () => const LoadingView(label: 'Đang tải kho lịch pháp…'),
-          error: (error, _) => ErrorView(
-            message: 'Không tải được kho lịch pháp: $error',
-            onRetry: () => ref.invalidate(lichPhapCatalogProvider),
-          ),
+          error:
+              (error, _) => ErrorView(
+                message: 'Không tải được kho lịch pháp: $error',
+                onRetry: () => ref.invalidate(lichPhapCatalogProvider),
+              ),
           data: (catalog) {
             final results = findGoodDays(
               purpose: _purpose,
@@ -60,8 +61,9 @@ class _GoodDaysScreenState extends ConsumerState<GoodDaysScreen> {
             final noteStyle = theme.textTheme.bodySmall?.copyWith(
               color: scheme.onSurfaceVariant,
             );
-            final sourceNames =
-                catalog.sources.map((source) => source.title).join(', ');
+            final sourceNames = catalog.sources
+                .map((source) => source.title)
+                .join(', ');
             return ListView(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 36),
               children: [
@@ -141,10 +143,11 @@ class _GoodDaysScreenState extends ConsumerState<GoodDaysScreen> {
                             child: PickerField(
                               icon: Icons.event_rounded,
                               label: 'Bắt đầu từ ngày',
-                              value: _start == _today
-                                  ? 'Hôm nay • ${_start.display}'
-                                  : '${_start.display} '
-                                      '(${VietnamCalendarEngine.weekdayLabel(_start.weekday)})',
+                              value:
+                                  _start == _today
+                                      ? 'Hôm nay • ${_start.display}'
+                                      : '${_start.display} '
+                                          '(${VietnamCalendarEngine.weekdayLabel(_start.weekday)})',
                               onTap: _pickStartDate,
                             ),
                           ),
@@ -166,7 +169,8 @@ class _GoodDaysScreenState extends ConsumerState<GoodDaysScreen> {
                   EmptyState(
                     icon: Icons.event_busy_rounded,
                     title: 'Không có ngày phù hợp',
-                    message: 'Không có ngày nào trong ${_start.display} – '
+                    message:
+                        'Không có ngày nào trong ${_start.display} – '
                         '${end.display} có yếu tố thuận/kỵ đã xác minh cho '
                         '“${_purpose.label}”. Thử mục đích hoặc khoảng ngày '
                         'khác.',
@@ -191,10 +195,7 @@ class _GoodDaysScreenState extends ConsumerState<GoodDaysScreen> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(
-                        Icons.info_outline_rounded,
-                        color: scheme.primary,
-                      ),
+                      Icon(Icons.info_outline_rounded, color: scheme.primary),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
@@ -249,24 +250,28 @@ class _GoodDayCard extends StatelessWidget {
     final verdict = result.evaluation.verdict;
     final favorable = verdict == 'thuan_loi';
     final negativeOnly = verdict == 'co_yeu_to_ky';
-    final tagLabel = favorable
-        ? 'Thuận lợi'
-        : negativeOnly
+    final tagLabel =
+        favorable
+            ? 'Thuận lợi'
+            : negativeOnly
             ? 'Có yếu tố kỵ'
             : 'Có yếu tố thuận';
-    final tagBackground = favorable
-        ? scheme.primaryContainer
-        : negativeOnly
+    final tagBackground =
+        favorable
+            ? scheme.primaryContainer
+            : negativeOnly
             ? scheme.errorContainer
             : scheme.secondaryContainer;
-    final tagForeground = favorable
-        ? scheme.onPrimaryContainer
-        : negativeOnly
+    final tagForeground =
+        favorable
+            ? scheme.onPrimaryContainer
+            : negativeOnly
             ? scheme.onErrorContainer
             : scheme.onSecondaryContainer;
     final truc = day.truc;
     final canChi = CanChi.forSolarDate(solar);
-    final lunarLabel = '${lunar.day} '
+    final lunarLabel =
+        '${lunar.day} '
         '${VietnamCalendarEngine.lunarMonthDisplay(lunar.month, isLeap: lunar.isLeap)} '
         'năm ${lunar.year}';
 
@@ -275,9 +280,7 @@ class _GoodDayCard extends StatelessWidget {
       semanticLabel: 'Ngày ${solar.display}, $tagLabel, xem chi tiết ngày',
       onTap: () {
         Navigator.of(context).push<void>(
-          MaterialPageRoute<void>(
-            builder: (_) => DayDetailScreen(date: solar),
-          ),
+          MaterialPageRoute<void>(builder: (_) => DayDetailScreen(date: solar)),
         );
       },
       child: Column(
@@ -382,9 +385,10 @@ class _GoodDayCard extends StatelessWidget {
                 '${factor.kind == LichPhapFactorKind.positive ? '＋' : '－'} '
                 '[${factor.layer}] ${factor.text}',
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: factor.kind == LichPhapFactorKind.positive
-                      ? scheme.primary
-                      : scheme.error,
+                  color:
+                      factor.kind == LichPhapFactorKind.positive
+                          ? scheme.primary
+                          : scheme.error,
                 ),
               ),
             ),

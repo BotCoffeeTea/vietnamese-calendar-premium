@@ -666,7 +666,8 @@ double _refSunLongitudeDegrees(int jdn, double timeZone) {
   final m = 357.52910 + 35999.05030 * t - 0.0001559 * t2 - 0.00000048 * t * t2;
   final l0 = 280.46645 + 36000.76983 * t + 0.0003032 * t2;
   var dl = (1.914600 - 0.004817 * t - 0.000014 * t2) * math.sin(dr * m);
-  dl += (0.019993 - 0.000101 * t) * math.sin(dr * 2 * m) +
+  dl +=
+      (0.019993 - 0.000101 * t) * math.sin(dr * 2 * m) +
       0.000290 * math.sin(dr * 3 * m);
   var l = (l0 + dl) * dr;
   l = l - 2 * math.pi * (l / (2 * math.pi)).floor();
@@ -699,16 +700,18 @@ void main() {
       for (var year = 1800; year <= 2199; year++) {
         final expectedMonths = _decodeYear(year);
         final actualMonths = VietnamCalendarEngine.monthsInLunarYear(year);
-        final expectedLeap = expectedMonths
-            .where((month) => month.isLeap)
-            .map((month) => month.month)
-            .toList()
-          ..sort();
-        final actualLeap = actualMonths
-            .where((month) => month.isLeap)
-            .map((month) => month.month)
-            .toList()
-          ..sort();
+        final expectedLeap =
+            expectedMonths
+                .where((month) => month.isLeap)
+                .map((month) => month.month)
+                .toList()
+              ..sort();
+        final actualLeap =
+            actualMonths
+                .where((month) => month.isLeap)
+                .map((month) => month.month)
+                .toList()
+              ..sort();
         if (actualLeap.join(',') != expectedLeap.join(',')) {
           leapDeviations.add(
             '$year:${actualLeap.join(',')}/${expectedLeap.join(',')}',
@@ -753,13 +756,15 @@ void main() {
           final start = VietnamCalendarEngine.lunarToSolar(month);
           final int nextStart;
           if (index + 1 < actualMonths.length) {
-            nextStart = VietnamCalendarEngine.lunarToSolar(
-              actualMonths[index + 1],
-            ).julianDay;
+            nextStart =
+                VietnamCalendarEngine.lunarToSolar(
+                  actualMonths[index + 1],
+                ).julianDay;
           } else if (year < 2199) {
-            nextStart = VietnamCalendarEngine.lunarToSolar(
-              LunarDate(day: 1, month: 1, year: year + 1),
-            ).julianDay;
+            nextStart =
+                VietnamCalendarEngine.lunarToSolar(
+                  LunarDate(day: 1, month: 1, year: year + 1),
+                ).julianDay;
           } else {
             continue;
           }
@@ -777,13 +782,15 @@ void main() {
       expect(
         countProblems,
         isEmpty,
-        reason: 'Số tháng lệch (${countProblems.length}):\n'
+        reason:
+            'Số tháng lệch (${countProblems.length}):\n'
             '${countProblems.join('\n')}',
       );
       expect(
         daysProblems,
         isEmpty,
-        reason: 'Số ngày/ngày đầu lệch (${daysProblems.length}):\n'
+        reason:
+            'Số ngày/ngày đầu lệch (${daysProblems.length}):\n'
             '${daysProblems.take(40).join('\n')}',
       );
       expect(
@@ -830,7 +837,8 @@ void main() {
           problems.add('đảo $solar (JD $jd): $actual lỗi ($error)');
         }
         if (previous != null && previousSolar != null) {
-          final continuesMonth = actual.month == previous.month &&
+          final continuesMonth =
+              actual.month == previous.month &&
               actual.year == previous.year &&
               actual.isLeap == previous.isLeap;
           if (continuesMonth && actual.day != previous.day + 1) {
@@ -850,7 +858,8 @@ void main() {
       expect(
         problems,
         isEmpty,
-        reason: 'Sai lệch ngày (${problems.length}):\n'
+        reason:
+            'Sai lệch ngày (${problems.length}):\n'
             '${problems.take(80).join('\n')}',
       );
     });
@@ -879,12 +888,7 @@ void main() {
         );
         expect(
           VietnamCalendarEngine.solarToLunar(start),
-          LunarDate(
-            day: 1,
-            month: 11,
-            year: canonicalYear,
-            isLeap: true,
-          ),
+          LunarDate(day: 1, month: 11, year: canonicalYear, isLeap: true),
         );
         expect(
           VietnamCalendarEngine.solarToLunar(refEnd),
@@ -921,21 +925,11 @@ void main() {
         );
         for (var day = 1; day <= refLeap.days; day++) {
           final solar = VietnamCalendarEngine.lunarToSolar(
-            LunarDate(
-              day: day,
-              month: 11,
-              year: canonicalYear,
-              isLeap: true,
-            ),
+            LunarDate(day: day, month: 11, year: canonicalYear, isLeap: true),
           );
           expect(
             VietnamCalendarEngine.solarToLunar(solar),
-            LunarDate(
-              day: day,
-              month: 11,
-              year: canonicalYear,
-              isLeap: true,
-            ),
+            LunarDate(day: day, month: 11, year: canonicalYear, isLeap: true),
           );
         }
         final boundaryMonths = VietnamCalendarEngine.monthsInLunarYear(
@@ -986,7 +980,8 @@ void main() {
             actual.chiIndex != chiIndex ||
             actual.name != '${cans[canIndex]} ${chis[chiIndex]}') {
           problems.add(
-              'ngày JD $jd: engine $actual, công thức $canIndex/$chiIndex');
+            'ngày JD $jd: engine $actual, công thức $canIndex/$chiIndex',
+          );
         }
       }
       for (var year = 1800; year <= 2199; year++) {
@@ -995,7 +990,8 @@ void main() {
         final yearChi = (year + 8) % 12;
         if (actualYear.canIndex != yearCan || actualYear.chiIndex != yearChi) {
           problems.add(
-              'năm $year: engine $actualYear, công thức $yearCan/$yearChi');
+            'năm $year: engine $actualYear, công thức $yearCan/$yearChi',
+          );
         }
         for (final month in _decodeYear(year)) {
           final actualMonth = CanChi.forLunarMonth(
@@ -1016,7 +1012,8 @@ void main() {
       expect(
         problems,
         isEmpty,
-        reason: 'Sai lệch Can Chi (${problems.length}):\n'
+        reason:
+            'Sai lệch Can Chi (${problems.length}):\n'
             '${problems.take(40).join('\n')}',
       );
     });
@@ -1051,7 +1048,8 @@ void main() {
       expect(
         problems,
         isEmpty,
-        reason: 'Sai lệch tiết khí (${problems.length}):\n'
+        reason:
+            'Sai lệch tiết khí (${problems.length}):\n'
             '${problems.take(40).join('\n')}',
       );
     });
@@ -1147,8 +1145,9 @@ void main() {
         ),
         const LunarDate(day: 14, month: 11, year: 2199),
       );
-      final ref2199 = _decodeYear(2199)
-          .singleWhere((month) => !month.isLeap && month.month == 11);
+      final ref2199 = _decodeYear(
+        2199,
+      ).singleWhere((month) => !month.isLeap && month.month == 11);
       expect(
         ref2199.jd + 14 - 1,
         _jdn(31, 12, 2199),

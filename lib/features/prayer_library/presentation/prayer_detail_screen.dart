@@ -56,7 +56,8 @@ class _PrayerDetailScreenState extends ConsumerState<PrayerDetailScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final personal = ref.watch(personalPrayerArticlesProvider).valueOrNull ??
+    final personal =
+        ref.watch(personalPrayerArticlesProvider).valueOrNull ??
         const <PrayerArticle>[];
 
     var article = widget.article;
@@ -200,16 +201,18 @@ class _PrayerDetailScreenState extends ConsumerState<PrayerDetailScreen> {
               children: [
                 IconButton.outlined(
                   tooltip: 'Giảm cỡ chữ',
-                  onPressed: _fontSize > 14
-                      ? () => setState(() => _fontSize -= 1)
-                      : null,
+                  onPressed:
+                      _fontSize > 14
+                          ? () => setState(() => _fontSize -= 1)
+                          : null,
                   icon: const Icon(Icons.text_decrease_rounded),
                 ),
                 IconButton.outlined(
                   tooltip: 'Tăng cỡ chữ',
-                  onPressed: _fontSize < 28
-                      ? () => setState(() => _fontSize += 1)
-                      : null,
+                  onPressed:
+                      _fontSize < 28
+                          ? () => setState(() => _fontSize += 1)
+                          : null,
                   icon: const Icon(Icons.text_increase_rounded),
                 ),
                 FilledButton.tonalIcon(
@@ -385,23 +388,24 @@ class _PrayerDetailScreenState extends ConsumerState<PrayerDetailScreen> {
   Future<void> _confirmDelete(PrayerArticle article) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Xóa bài riêng?'),
-        content: Text(
-          'Bài riêng “${article.title}” sẽ được xóa khỏi thiết bị này. '
-          'Bài gốc trong thư viện không bị ảnh hưởng.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Hủy'),
+      builder:
+          (dialogContext) => AlertDialog(
+            title: const Text('Xóa bài riêng?'),
+            content: Text(
+              'Bài riêng “${article.title}” sẽ được xóa khỏi thiết bị này. '
+              'Bài gốc trong thư viện không bị ảnh hưởng.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Hủy'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('Xóa'),
+              ),
+            ],
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Xóa'),
-          ),
-        ],
-      ),
     );
     if (confirmed != true) return;
     await ref.read(prayerRepositoryProvider).deletePersonalArticle(article.id);
@@ -554,17 +558,19 @@ class _PersonalStatusCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final isPersonal = article.isPersonal;
-    final title = isPersonal
-        ? 'Bài riêng của bạn'
-        : personalCopy != null
+    final title =
+        isPersonal
+            ? 'Bài riêng của bạn'
+            : personalCopy != null
             ? 'Bản riêng của bạn'
             : 'Lưu bản riêng';
-    final message = isPersonal
-        ? article.basedOnId != null
-            ? 'Bản chỉnh sửa riêng lưu trên thiết bị này; nguồn và trạng thái '
-                'quyền giữ theo bài gốc.'
-            : 'Bài do bạn tự soạn, lưu trên thiết bị này.'
-        : personalCopy != null
+    final message =
+        isPersonal
+            ? article.basedOnId != null
+                ? 'Bản chỉnh sửa riêng lưu trên thiết bị này; nguồn và trạng thái '
+                    'quyền giữ theo bài gốc.'
+                : 'Bài do bạn tự soạn, lưu trên thiết bị này.'
+            : personalCopy != null
             ? 'Bạn đã lưu một bản chỉnh sửa riêng cho bài này; bài gốc không '
                 'bị thay đổi.'
             : 'Bạn có thể chỉnh sửa bài này và lưu thành bài riêng trên thiết '
@@ -629,9 +635,10 @@ class _MetaChip extends StatelessWidget {
       child: Text(
         label,
         style: theme.textTheme.labelSmall?.copyWith(
-          color: emphasized
-              ? scheme.onPrimaryContainer
-              : scheme.onSecondaryContainer,
+          color:
+              emphasized
+                  ? scheme.onPrimaryContainer
+                  : scheme.onSecondaryContainer,
           fontWeight: FontWeight.w600,
         ),
       ),

@@ -85,10 +85,11 @@ class _EventsYearScreenState extends ConsumerState<EventsYearScreen> {
       body: SafeArea(
         child: eventsAsync.when(
           loading: () => const LoadingView(),
-          error: (error, _) => ErrorView(
-            message: 'Không tải được sự kiện: $error',
-            onRetry: () => ref.invalidate(eventsProvider),
-          ),
+          error:
+              (error, _) => ErrorView(
+                message: 'Không tải được sự kiện: $error',
+                onRetry: () => ref.invalidate(eventsProvider),
+              ),
           data: (events) {
             final months = EventYearOverview.monthsFor(events, _year);
             var total = 0;
@@ -141,7 +142,8 @@ class _EventsYearScreenState extends ConsumerState<EventsYearScreen> {
                   EmptyState(
                     icon: Icons.event_busy_rounded,
                     title: 'Không có sự kiện trong năm $_year',
-                    message: 'Chưa có sự kiện nào diễn ra trong năm $_year. '
+                    message:
+                        'Chưa có sự kiện nào diễn ra trong năm $_year. '
                         'Thêm sự kiện trong tab Sự kiện để ứng dụng nhắc '
                         'bạn đúng ngày.',
                   )
@@ -168,8 +170,9 @@ class _EventsYearScreenState extends ConsumerState<EventsYearScreen> {
                     for (final occurrence in group.occurrences) ...[
                       _EventYearRow(
                         occurrence: occurrence,
-                        onTap: () =>
-                            _openEditor(occurrence.event, occurrence.date),
+                        onTap:
+                            () =>
+                                _openEditor(occurrence.event, occurrence.date),
                       ),
                       const SizedBox(height: 10),
                     ],

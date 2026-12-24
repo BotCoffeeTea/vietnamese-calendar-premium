@@ -68,10 +68,7 @@ void main() {
       expect(source.note.trim(), isNotEmpty, reason: source.id);
       if (source.id == 'wikipedia_nhi_thap_bat_tu') {
         expect(source.url, startsWith('https://vi.wikipedia.org/'));
-        expect(
-          source.verificationStatus,
-          LichPhapVerificationStatus.reference,
-        );
+        expect(source.verificationStatus, LichPhapVerificationStatus.reference);
       } else {
         expect(
           source.verificationStatus,

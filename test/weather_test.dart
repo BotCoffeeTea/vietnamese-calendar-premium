@@ -51,7 +51,7 @@ http.Response jsonResponse(Object body, {int status = 200}) {
 
 class _FakeWeatherService extends WeatherService {
   _FakeWeatherService({required this.onFetch})
-      : super(client: MockClient((_) async => http.Response('{}', 500)));
+    : super(client: MockClient((_) async => http.Response('{}', 500)));
 
   Future<WeatherData> Function() onFetch;
   int fetchCalls = 0;

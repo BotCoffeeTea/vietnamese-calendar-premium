@@ -14,10 +14,7 @@ class FirebaseSyncErrorTranslator {
   static FirebaseSyncFailure translate(Object error) {
     if (error is FirebaseSyncFailure) return error;
     if (error is SyncCryptoException) {
-      return FirebaseSyncFailure(
-        FirebaseSyncState.cryptoError,
-        error.message,
-      );
+      return FirebaseSyncFailure(FirebaseSyncState.cryptoError, error.message);
     }
     if (error is FirebaseSyncException) {
       return FirebaseSyncFailure(
@@ -82,10 +79,7 @@ class FirebaseSyncErrorTranslator {
           );
       }
     }
-    return FirebaseSyncFailure(
-      FirebaseSyncState.error,
-      'Lỗi đồng bộ: $error',
-    );
+    return FirebaseSyncFailure(FirebaseSyncState.error, 'Lỗi đồng bộ: $error');
   }
 
   static String? errorCode(Object error) {

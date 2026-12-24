@@ -11,11 +11,14 @@ class NoteQuery {
 
   List<NoteItem> apply(List<NoteItem> notes) {
     final normalized = search.trim().toLowerCase();
-    final filtered = notes.where((note) {
-      if (label != null && note.label != label) return false;
-      if (normalized.isEmpty) return true;
-      return '${note.title} ${note.content}'.toLowerCase().contains(normalized);
-    }).toList();
+    final filtered =
+        notes.where((note) {
+          if (label != null && note.label != label) return false;
+          if (normalized.isEmpty) return true;
+          return '${note.title} ${note.content}'.toLowerCase().contains(
+            normalized,
+          );
+        }).toList();
     filtered.sort((a, b) => _compare(a, b));
     return filtered;
   }

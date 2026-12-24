@@ -87,21 +87,25 @@ class VietnamCalendarEngine {
     final double f =
         21.2964 + 390.67050646 * k - 0.0016528 * t2 - 0.00000239 * t3;
 
-    double c1 = (0.1734 - 0.000393 * t) * math.sin(m * dr) +
+    double c1 =
+        (0.1734 - 0.000393 * t) * math.sin(m * dr) +
         0.0021 * math.sin(2 * dr * m);
     c1 += -0.4068 * math.sin(mpr * dr) + 0.0161 * math.sin(dr * 2 * mpr);
     c1 += -0.0004 * math.sin(dr * 3 * mpr);
     c1 += 0.0104 * math.sin(dr * 2 * f) - 0.0051 * math.sin(dr * (m + mpr));
     c1 +=
         0.0074 * math.sin(dr * (m - mpr)) + 0.0004 * math.sin(dr * (2 * f + m));
-    c1 += -0.0004 * math.sin(dr * (2 * f - m)) -
+    c1 +=
+        -0.0004 * math.sin(dr * (2 * f - m)) -
         0.0006 * math.sin(dr * (2 * f + mpr));
-    c1 += 0.0010 * math.sin(dr * (2 * f - mpr)) +
+    c1 +=
+        0.0010 * math.sin(dr * (2 * f - mpr)) +
         0.0005 * math.sin(dr * (2 * mpr + m));
 
     final double deltaT;
     if (t < -11) {
-      deltaT = 0.001 +
+      deltaT =
+          0.001 +
           0.000839 * t +
           0.0002261 * t2 -
           0.00000845 * t3 -
@@ -125,7 +129,8 @@ class VietnamCalendarEngine {
     final double l0 = 280.46645 + 36000.76983 * t + 0.0003032 * t2;
 
     double dl = (1.914600 - 0.004817 * t - 0.000014 * t2) * math.sin(dr * m);
-    dl += (0.019993 - 0.000101 * t) * math.sin(dr * 2 * m) +
+    dl +=
+        (0.019993 - 0.000101 * t) * math.sin(dr * 2 * m) +
         0.000290 * math.sin(dr * 3 * m);
 
     double l = (l0 + dl) * dr;

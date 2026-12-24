@@ -60,11 +60,13 @@ class SolarDate implements Comparable<SolarDate> {
     return toDateTime().difference(other.toDateTime()).inDays;
   }
 
-  String get iso => '${year.toString().padLeft(4, '0')}-'
+  String get iso =>
+      '${year.toString().padLeft(4, '0')}-'
       '${month.toString().padLeft(2, '0')}-'
       '${day.toString().padLeft(2, '0')}';
 
-  String get display => '${day.toString().padLeft(2, '0')}/'
+  String get display =>
+      '${day.toString().padLeft(2, '0')}/'
       '${month.toString().padLeft(2, '0')}/$year';
 
   @override

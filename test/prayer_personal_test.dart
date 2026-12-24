@@ -107,8 +107,7 @@ void main() {
     await env.db.close();
   });
 
-  test('bài riêng tự soạn có trạng thái riêng và khớp nhóm Thanh Minh',
-      () async {
+  test('bài riêng tự soạn có trạng thái riêng và khớp nhóm Thanh Minh', () async {
     final env = await setup();
     const own = PrayerArticle(
       id: 'personal_thanh_minh',
@@ -210,28 +209,25 @@ void main() {
     },
   );
 
-  test(
-    'ghi nhận lịch sử đọc tăng số lần đọc và giữ thứ tự gần nhất',
-    () async {
-      final env = await setup();
-      await env.repository.recordRead('article-a');
-      await Future<void>.delayed(const Duration(milliseconds: 2));
-      await env.repository.recordRead('article-b');
-      await Future<void>.delayed(const Duration(milliseconds: 2));
-      await env.repository.recordRead('article-a');
+  test('ghi nhận lịch sử đọc tăng số lần đọc và giữ thứ tự gần nhất', () async {
+    final env = await setup();
+    await env.repository.recordRead('article-a');
+    await Future<void>.delayed(const Duration(milliseconds: 2));
+    await env.repository.recordRead('article-b');
+    await Future<void>.delayed(const Duration(milliseconds: 2));
+    await env.repository.recordRead('article-a');
 
-      expect(
-        await env.repository.recentArticleIds(limit: 5),
-        <String>['article-a', 'article-b'],
-      );
-      final db = await env.db.database;
-      final rows = await db.query(
-        'prayer_history',
-        where: 'article_id = ?',
-        whereArgs: <Object?>['article-a'],
-      );
-      expect(rows.single['read_count'], 2);
-      await env.db.close();
-    },
-  );
+    expect(await env.repository.recentArticleIds(limit: 5), <String>[
+      'article-a',
+      'article-b',
+    ]);
+    final db = await env.db.database;
+    final rows = await db.query(
+      'prayer_history',
+      where: 'article_id = ?',
+      whereArgs: <Object?>['article-a'],
+    );
+    expect(rows.single['read_count'], 2);
+    await env.db.close();
+  });
 }

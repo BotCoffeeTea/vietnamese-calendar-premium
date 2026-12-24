@@ -6,8 +6,8 @@ import '../domain/calendar_event_filter.dart';
 
 final calendarEventFilterProvider =
     AsyncNotifierProvider<CalendarEventFilterController, CalendarEventFilter>(
-  CalendarEventFilterController.new,
-);
+      CalendarEventFilterController.new,
+    );
 
 class CalendarEventFilterController extends AsyncNotifier<CalendarEventFilter> {
   final CalendarEventFilterStore _store = CalendarEventFilterStore();

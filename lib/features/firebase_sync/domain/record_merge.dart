@@ -41,14 +41,16 @@ SyncMergeResult mergeSyncRecordFields({
   required String localDeviceId,
   required String remoteDeviceId,
 }) {
-  final keys = <String>{
-    ...local.keys,
-    ...remote.keys,
-    if (base != null) ...base.keys,
-  }.toList()
-    ..sort();
+  final keys =
+      <String>{
+          ...local.keys,
+          ...remote.keys,
+          if (base != null) ...base.keys,
+        }.toList()
+        ..sort();
 
-  final bool remoteWins = remoteRevision > localRevision ||
+  final bool remoteWins =
+      remoteRevision > localRevision ||
       (remoteRevision == localRevision &&
           remoteDeviceId.compareTo(localDeviceId) > 0);
 
@@ -102,10 +104,11 @@ String _canonicalScalar(Object? value) {
   }
   if (value is bool) return value ? 'true' : 'false';
   if (value is Map) {
-    final entries = value.entries
-        .map((entry) => '${entry.key}:${_canonicalScalar(entry.value)}')
-        .toList()
-      ..sort();
+    final entries =
+        value.entries
+            .map((entry) => '${entry.key}:${_canonicalScalar(entry.value)}')
+            .toList()
+          ..sort();
     return '{${entries.join(',')}}';
   }
   if (value is List) {

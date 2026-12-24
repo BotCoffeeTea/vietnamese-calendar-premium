@@ -72,15 +72,19 @@ void main() {
         solarDate: today.addDays(1),
       ).copyWith(deletedAt: DateTime(2025, 1, 1));
 
-      final countdowns = upcomingEventCountdowns(
-        <AppEvent>[future, past, deleted, birthday, todayEvent],
-        today,
-      );
+      final countdowns = upcomingEventCountdowns(<AppEvent>[
+        future,
+        past,
+        deleted,
+        birthday,
+        todayEvent,
+      ], today);
 
-      expect(
-        countdowns.map((item) => item.event.id).toList(),
-        <String>['today', 'birthday', 'future'],
-      );
+      expect(countdowns.map((item) => item.event.id).toList(), <String>[
+        'today',
+        'birthday',
+        'future',
+      ]);
       expect(countdowns[0].date, today);
       expect(countdowns[0].daysRemaining, 0);
       expect(
@@ -97,16 +101,20 @@ void main() {
       final a1 = _event(id: 'a1', title: 'A', solarDate: today);
 
       final sorted = upcomingEventCountdowns(<AppEvent>[b, a2, a1], today);
-      expect(
-        sorted.map((item) => item.event.id).toList(),
-        <String>['a1', 'a2', 'b'],
+      expect(sorted.map((item) => item.event.id).toList(), <String>[
+        'a1',
+        'a2',
+        'b',
+      ]);
+      final limited = upcomingEventCountdowns(
+        <AppEvent>[b, a2, a1],
+        today,
+        limit: 2,
       );
-      final limited =
-          upcomingEventCountdowns(<AppEvent>[b, a2, a1], today, limit: 2);
-      expect(
-        limited.map((item) => item.event.id).toList(),
-        <String>['a1', 'a2'],
-      );
+      expect(limited.map((item) => item.event.id).toList(), <String>[
+        'a1',
+        'a2',
+      ]);
     });
 
     test('sự kiện âm lịch lặp năm cũng được tính ngày còn lại', () {

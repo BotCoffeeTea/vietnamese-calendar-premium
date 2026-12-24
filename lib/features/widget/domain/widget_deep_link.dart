@@ -4,12 +4,7 @@ enum WidgetDeepLinkKind { day, events, month, preview }
 
 /// Đích deep link từ widget màn hình chính vào ứng dụng.
 class WidgetDeepLink {
-  const WidgetDeepLink({
-    required this.kind,
-    this.date,
-    this.year,
-    this.month,
-  });
+  const WidgetDeepLink({required this.kind, this.date, this.year, this.month});
 
   final WidgetDeepLinkKind kind;
   final SolarDate? date;

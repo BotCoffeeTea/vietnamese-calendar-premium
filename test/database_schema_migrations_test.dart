@@ -298,13 +298,10 @@ Future<void> _createPersonalPrayerTable(Database db) async {
 }
 
 Future<void> _recordMigration(Database db, int version) async {
-  await db.insert(
-    'schema_migrations',
-    <String, Object?>{
-      'version': version,
-      'applied_at': 1000,
-    },
-  );
+  await db.insert('schema_migrations', <String, Object?>{
+    'version': version,
+    'applied_at': 1000,
+  });
 }
 
 Future<void> _createLegacySchema(Database db, int version) async {
@@ -477,12 +474,11 @@ void main() {
     );
     final db = await appDb.database;
 
-    final versions = (await db.query(
-      'schema_migrations',
-      orderBy: 'version',
-    ))
-        .map((row) => row['version'])
-        .toList();
+    final versions =
+        (await db.query(
+          'schema_migrations',
+          orderBy: 'version',
+        )).map((row) => row['version']).toList();
     expect(versions, <Object?>[1, 2, 3, 4, 5]);
 
     final events = await db.query('calendar_events');
@@ -502,10 +498,7 @@ void main() {
     expect(await _hasTable(db, 'firebase_sync_records'), isTrue);
     expect(await _hasTable(db, 'firebase_sync_history'), isTrue);
     expect(await _hasTable(db, 'prayer_personal_articles'), isTrue);
-    expect(
-      await _columns(db, 'firebase_sync_records'),
-      contains('vault_id'),
-    );
+    expect(await _columns(db, 'firebase_sync_records'), contains('vault_id'));
     expect(await _columns(db, 'firebase_sync_history'), contains('vault_id'));
     expect(await _columns(db, 'conflict_records'), contains('vault_id'));
     expect(
@@ -518,228 +511,207 @@ void main() {
     await appDb.close();
   });
 
-  test(
-    'nâng cấp v2 lên v5 giữ bản ghi sync cũ với vault_id rỗng',
-    () async {
-      final path = p.join(directory.path, 'legacy_v2.db');
-      final legacy = await _openLegacyDatabase(path, 2);
-      await legacy.insert('notes', _legacyNoteRow('note-v2', 'Ghi chú v2'));
-      await legacy.insert(
-        'firebase_sync_records',
-        _legacySyncRecordRow('event_1'),
-      );
-      await legacy.insert(
-        'firebase_sync_history',
-        _legacySyncHistoryRow('hist_1'),
-      );
-      await legacy.insert(
-        'conflict_records',
-        _legacyConflictRow('conflict-v2'),
-      );
-      await legacy.close();
+  test('nâng cấp v2 lên v5 giữ bản ghi sync cũ với vault_id rỗng', () async {
+    final path = p.join(directory.path, 'legacy_v2.db');
+    final legacy = await _openLegacyDatabase(path, 2);
+    await legacy.insert('notes', _legacyNoteRow('note-v2', 'Ghi chú v2'));
+    await legacy.insert(
+      'firebase_sync_records',
+      _legacySyncRecordRow('event_1'),
+    );
+    await legacy.insert(
+      'firebase_sync_history',
+      _legacySyncHistoryRow('hist_1'),
+    );
+    await legacy.insert('conflict_records', _legacyConflictRow('conflict-v2'));
+    await legacy.close();
 
-      final appDb = AppDatabase(
-        databasePath: path,
-        databaseFactoryOverride: databaseFactoryFfi,
-      );
-      final db = await appDb.database;
+    final appDb = AppDatabase(
+      databasePath: path,
+      databaseFactoryOverride: databaseFactoryFfi,
+    );
+    final db = await appDb.database;
 
-      final versions = (await db.query(
-        'schema_migrations',
-        orderBy: 'version',
-      ))
-          .map((row) => row['version'])
-          .toList();
-      expect(versions, <Object?>[2, 3, 4, 5]);
+    final versions =
+        (await db.query(
+          'schema_migrations',
+          orderBy: 'version',
+        )).map((row) => row['version']).toList();
+    expect(versions, <Object?>[2, 3, 4, 5]);
 
-      final records = await db.query('firebase_sync_records');
-      expect(records.single['record_id'], 'event_1');
-      expect(records.single['vault_id'], '');
-      final history = await db.query('firebase_sync_history');
-      expect(history.single['id'], 'hist_1');
-      expect(history.single['vault_id'], '');
-      final conflicts = await db.query('conflict_records');
-      expect(conflicts.single['id'], 'conflict-v2');
-      expect(conflicts.single['vault_id'], '');
-      final notes = await db.query('notes');
-      expect(notes.single['title'], 'Ghi chú v2');
-      expect(notes.single['pinned'], 0);
-      expect(notes.single['label'], isNull);
-      expect(await _hasTable(db, 'prayer_personal_articles'), isTrue);
+    final records = await db.query('firebase_sync_records');
+    expect(records.single['record_id'], 'event_1');
+    expect(records.single['vault_id'], '');
+    final history = await db.query('firebase_sync_history');
+    expect(history.single['id'], 'hist_1');
+    expect(history.single['vault_id'], '');
+    final conflicts = await db.query('conflict_records');
+    expect(conflicts.single['id'], 'conflict-v2');
+    expect(conflicts.single['vault_id'], '');
+    final notes = await db.query('notes');
+    expect(notes.single['title'], 'Ghi chú v2');
+    expect(notes.single['pinned'], 0);
+    expect(notes.single['label'], isNull);
+    expect(await _hasTable(db, 'prayer_personal_articles'), isTrue);
 
-      await db.insert('firebase_sync_records', <String, Object?>{
-        'vault_id': 'vault-2',
-        'record_id': 'event_1',
-        'record_type': 'event',
-        'entity_id': 'event-1',
-        'revision': 1,
-        'device_id': 'device-2',
-        'schema_version': 1,
-        'crypto_version': 'aes-256-gcm-v1',
-        'deleted_at': null,
-        'updated_at': 2100,
-        'base_json': '{}',
-      });
-      final both = await db.query(
-        'firebase_sync_records',
-        where: 'record_id = ?',
-        whereArgs: <Object?>['event_1'],
-      );
-      expect(both.length, 2);
+    await db.insert('firebase_sync_records', <String, Object?>{
+      'vault_id': 'vault-2',
+      'record_id': 'event_1',
+      'record_type': 'event',
+      'entity_id': 'event-1',
+      'revision': 1,
+      'device_id': 'device-2',
+      'schema_version': 1,
+      'crypto_version': 'aes-256-gcm-v1',
+      'deleted_at': null,
+      'updated_at': 2100,
+      'base_json': '{}',
+    });
+    final both = await db.query(
+      'firebase_sync_records',
+      where: 'record_id = ?',
+      whereArgs: <Object?>['event_1'],
+    );
+    expect(both.length, 2);
 
-      await appDb.close();
-    },
-  );
+    await appDb.close();
+  });
 
-  test(
-    'nâng cấp v3 lên v5 giữ bài văn khấn riêng và ghi chú cũ',
-    () async {
-      final path = p.join(directory.path, 'legacy_v3.db');
-      final legacy = await _openLegacyDatabase(path, 3);
-      await legacy.insert('prayer_personal_articles', <String, Object?>{
-        'id': 'prayer-cu',
-        'based_on_id': null,
-        'title': 'Bài riêng cũ',
-        'category': 'Gia tiên',
-        'occasion': 'Ngày thường',
-        'tradition': 'Việt Nam',
-        'intro': '',
-        'offering_guide': '',
-        'prayer_text': 'Nam mô A Di Đà Phật',
-        'explanation': '',
-        'source_refs_json': '[]',
-        'editorial_status': 'own',
-        'license_status': 'ownContent',
-        'version': '1.0',
-        'created_at': 1000,
-        'updated_at': 2000,
-        'deleted_at': 500,
-      });
-      await legacy.insert('notes', _legacyNoteRow('note-v3', 'Ghi chú v3'));
-      await legacy.insert(
-        'conflict_records',
-        _legacyConflictRow('conflict-v3'),
-      );
-      await legacy.insert(
-        'firebase_sync_records',
-        _legacySyncRecordRow('event_1'),
-      );
-      await legacy.close();
+  test('nâng cấp v3 lên v5 giữ bài văn khấn riêng và ghi chú cũ', () async {
+    final path = p.join(directory.path, 'legacy_v3.db');
+    final legacy = await _openLegacyDatabase(path, 3);
+    await legacy.insert('prayer_personal_articles', <String, Object?>{
+      'id': 'prayer-cu',
+      'based_on_id': null,
+      'title': 'Bài riêng cũ',
+      'category': 'Gia tiên',
+      'occasion': 'Ngày thường',
+      'tradition': 'Việt Nam',
+      'intro': '',
+      'offering_guide': '',
+      'prayer_text': 'Nam mô A Di Đà Phật',
+      'explanation': '',
+      'source_refs_json': '[]',
+      'editorial_status': 'own',
+      'license_status': 'ownContent',
+      'version': '1.0',
+      'created_at': 1000,
+      'updated_at': 2000,
+      'deleted_at': 500,
+    });
+    await legacy.insert('notes', _legacyNoteRow('note-v3', 'Ghi chú v3'));
+    await legacy.insert('conflict_records', _legacyConflictRow('conflict-v3'));
+    await legacy.insert(
+      'firebase_sync_records',
+      _legacySyncRecordRow('event_1'),
+    );
+    await legacy.close();
 
-      final appDb = AppDatabase(
-        databasePath: path,
-        databaseFactoryOverride: databaseFactoryFfi,
-      );
-      final db = await appDb.database;
+    final appDb = AppDatabase(
+      databasePath: path,
+      databaseFactoryOverride: databaseFactoryFfi,
+    );
+    final db = await appDb.database;
 
-      final versions = (await db.query(
-        'schema_migrations',
-        orderBy: 'version',
-      ))
-          .map((row) => row['version'])
-          .toList();
-      expect(versions, <Object?>[3, 4, 5]);
+    final versions =
+        (await db.query(
+          'schema_migrations',
+          orderBy: 'version',
+        )).map((row) => row['version']).toList();
+    expect(versions, <Object?>[3, 4, 5]);
 
-      final prayers = await db.query('prayer_personal_articles');
-      expect(prayers.length, 1);
-      expect(prayers.single['title'], 'Bài riêng cũ');
-      expect(prayers.single['prayer_text'], 'Nam mô A Di Đà Phật');
-      expect(prayers.single['deleted_at'], 500);
+    final prayers = await db.query('prayer_personal_articles');
+    expect(prayers.length, 1);
+    expect(prayers.single['title'], 'Bài riêng cũ');
+    expect(prayers.single['prayer_text'], 'Nam mô A Di Đà Phật');
+    expect(prayers.single['deleted_at'], 500);
 
-      final notes = await db.query('notes');
-      expect(notes.single['title'], 'Ghi chú v3');
-      expect(notes.single['pinned'], 0);
-      expect(notes.single['label'], isNull);
+    final notes = await db.query('notes');
+    expect(notes.single['title'], 'Ghi chú v3');
+    expect(notes.single['pinned'], 0);
+    expect(notes.single['label'], isNull);
 
-      final conflicts = await db.query('conflict_records');
-      expect(conflicts.single['id'], 'conflict-v3');
-      expect(conflicts.single['vault_id'], '');
-      final records = await db.query('firebase_sync_records');
-      expect(records.single['record_id'], 'event_1');
-      expect(records.single['vault_id'], '');
-      expect(await _columns(db, 'firebase_sync_records'), contains('vault_id'));
-      expect(
-        await _columns(db, 'firebase_sync_history'),
-        contains('vault_id'),
-      );
-      expect(await _columns(db, 'conflict_records'), contains('vault_id'));
+    final conflicts = await db.query('conflict_records');
+    expect(conflicts.single['id'], 'conflict-v3');
+    expect(conflicts.single['vault_id'], '');
+    final records = await db.query('firebase_sync_records');
+    expect(records.single['record_id'], 'event_1');
+    expect(records.single['vault_id'], '');
+    expect(await _columns(db, 'firebase_sync_records'), contains('vault_id'));
+    expect(await _columns(db, 'firebase_sync_history'), contains('vault_id'));
+    expect(await _columns(db, 'conflict_records'), contains('vault_id'));
 
-      await appDb.close();
-    },
-  );
+    await appDb.close();
+  });
 
-  test(
-    'nâng cấp v4 lên v5 giữ dữ liệu theo vault và thêm ghim/nhãn',
-    () async {
-      final path = p.join(directory.path, 'legacy_v4.db');
-      final legacy = await _openLegacyDatabase(path, 4);
-      await legacy.insert('notes', _legacyNoteRow('note-v4', 'Ghi chú v4'));
-      await legacy.insert('firebase_sync_records', <String, Object?>{
-        'vault_id': 'vault-old',
-        'record_id': 'event_1',
-        'record_type': 'event',
-        'entity_id': 'event-1',
-        'revision': 3,
-        'device_id': 'device-1',
-        'schema_version': 1,
-        'crypto_version': 'aes-256-gcm-v1',
-        'deleted_at': null,
-        'updated_at': 3000,
-        'base_json': '{}',
-      });
-      await legacy.insert('firebase_sync_history', <String, Object?>{
-        'id': 'hist-v4',
-        'vault_id': 'vault-old',
-        'record_id': 'event_1',
-        'record_type': 'event',
-        'entity_id': 'event-1',
-        'revision': 2,
-        'device_id': 'device-1',
-        'source': 'local',
-        'fields_json': '{}',
-        'saved_at': 2500,
-      });
-      await legacy.insert('conflict_records', <String, Object?>{
-        'id': 'conflict-v4',
-        'vault_id': 'vault-old',
-        'entity_type': 'firebase_record',
-        'entity_id': 'event_1',
-        'local_json': '{}',
-        'remote_json': '{}',
-        'resolution': 'merged_local',
-        'created_at': 2600,
-      });
-      await legacy.close();
+  test('nâng cấp v4 lên v5 giữ dữ liệu theo vault và thêm ghim/nhãn', () async {
+    final path = p.join(directory.path, 'legacy_v4.db');
+    final legacy = await _openLegacyDatabase(path, 4);
+    await legacy.insert('notes', _legacyNoteRow('note-v4', 'Ghi chú v4'));
+    await legacy.insert('firebase_sync_records', <String, Object?>{
+      'vault_id': 'vault-old',
+      'record_id': 'event_1',
+      'record_type': 'event',
+      'entity_id': 'event-1',
+      'revision': 3,
+      'device_id': 'device-1',
+      'schema_version': 1,
+      'crypto_version': 'aes-256-gcm-v1',
+      'deleted_at': null,
+      'updated_at': 3000,
+      'base_json': '{}',
+    });
+    await legacy.insert('firebase_sync_history', <String, Object?>{
+      'id': 'hist-v4',
+      'vault_id': 'vault-old',
+      'record_id': 'event_1',
+      'record_type': 'event',
+      'entity_id': 'event-1',
+      'revision': 2,
+      'device_id': 'device-1',
+      'source': 'local',
+      'fields_json': '{}',
+      'saved_at': 2500,
+    });
+    await legacy.insert('conflict_records', <String, Object?>{
+      'id': 'conflict-v4',
+      'vault_id': 'vault-old',
+      'entity_type': 'firebase_record',
+      'entity_id': 'event_1',
+      'local_json': '{}',
+      'remote_json': '{}',
+      'resolution': 'merged_local',
+      'created_at': 2600,
+    });
+    await legacy.close();
 
-      final appDb = AppDatabase(
-        databasePath: path,
-        databaseFactoryOverride: databaseFactoryFfi,
-      );
-      final db = await appDb.database;
+    final appDb = AppDatabase(
+      databasePath: path,
+      databaseFactoryOverride: databaseFactoryFfi,
+    );
+    final db = await appDb.database;
 
-      final versions = (await db.query(
-        'schema_migrations',
-        orderBy: 'version',
-      ))
-          .map((row) => row['version'])
-          .toList();
-      expect(versions, <Object?>[4, 5]);
+    final versions =
+        (await db.query(
+          'schema_migrations',
+          orderBy: 'version',
+        )).map((row) => row['version']).toList();
+    expect(versions, <Object?>[4, 5]);
 
-      final notes = await db.query('notes');
-      expect(notes.single['title'], 'Ghi chú v4');
-      expect(notes.single['pinned'], 0);
-      expect(notes.single['label'], isNull);
-      final records = await db.query('firebase_sync_records');
-      expect(records.single['vault_id'], 'vault-old');
-      expect(records.single['revision'], 3);
-      final history = await db.query('firebase_sync_history');
-      expect(history.single['vault_id'], 'vault-old');
-      final conflicts = await db.query('conflict_records');
-      expect(conflicts.single['vault_id'], 'vault-old');
+    final notes = await db.query('notes');
+    expect(notes.single['title'], 'Ghi chú v4');
+    expect(notes.single['pinned'], 0);
+    expect(notes.single['label'], isNull);
+    final records = await db.query('firebase_sync_records');
+    expect(records.single['vault_id'], 'vault-old');
+    expect(records.single['revision'], 3);
+    final history = await db.query('firebase_sync_history');
+    expect(history.single['vault_id'], 'vault-old');
+    final conflicts = await db.query('conflict_records');
+    expect(conflicts.single['vault_id'], 'vault-old');
 
-      await appDb.close();
-    },
-  );
+    await appDb.close();
+  });
 
   test('migration v5 chạy lại không làm mất trạng thái ghim/nhãn', () async {
     final appDb = AppDatabase(

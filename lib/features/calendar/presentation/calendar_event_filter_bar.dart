@@ -18,7 +18,8 @@ class CalendarEventFilterBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final filter = ref.watch(calendarEventFilterProvider).valueOrNull ??
+    final filter =
+        ref.watch(calendarEventFilterProvider).valueOrNull ??
         CalendarEventFilter.none;
     final controller = ref.read(calendarEventFilterProvider.notifier);
 

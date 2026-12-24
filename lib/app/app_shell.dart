@@ -24,8 +24,8 @@ class AppShell extends ConsumerWidget {
       body: IndexedStack(index: index, children: _pages),
       bottomNavigationBar: AppNavigationBar(
         selectedIndex: index,
-        onDestinationSelected: (value) =>
-            ref.read(appTabIndexProvider.notifier).state = value,
+        onDestinationSelected:
+            (value) => ref.read(appTabIndexProvider.notifier).state = value,
       ),
     );
   }

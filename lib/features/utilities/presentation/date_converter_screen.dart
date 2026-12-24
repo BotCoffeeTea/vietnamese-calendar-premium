@@ -182,9 +182,10 @@ class _DateConverterScreenState extends State<DateConverterScreen> {
           ),
         );
       } catch (exception) {
-        error = exception is ArgumentError
-            ? (exception.message ?? 'Ngày âm lịch không hợp lệ.')
-            : 'Ngày âm lịch không hợp lệ.';
+        error =
+            exception is ArgumentError
+                ? (exception.message ?? 'Ngày âm lịch không hợp lệ.')
+                : 'Ngày âm lịch không hợp lệ.';
       }
     }
 

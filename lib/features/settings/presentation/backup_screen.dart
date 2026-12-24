@@ -289,7 +289,8 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       ref.invalidate(prayerRecentProvider);
       ref.invalidate(personalPrayerArticlesProvider);
 
-      final AppSettings settings = ref.read(settingsProvider).valueOrNull ??
+      final AppSettings settings =
+          ref.read(settingsProvider).valueOrNull ??
           await ref.read(settingsProvider.future);
       await ref
           .read(reminderSchedulerProvider)
@@ -308,9 +309,8 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
   Future<void> _exportIcs() async {
     setState(() => _busy = true);
     try {
-      final data = await IcsService(
-        ref.read(eventRepositoryProvider),
-      ).exportIcs();
+      final data =
+          await IcsService(ref.read(eventRepositoryProvider)).exportIcs();
       if (!mounted) return;
       await _showOutput(
         title: 'Lịch .ics đã xuất',
@@ -413,9 +413,9 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                 await Clipboard.setData(ClipboardData(text: data));
                 if (context.mounted) {
                   Navigator.pop(context);
-                  ScaffoldMessenger.of(this.context).showSnackBar(
-                    SnackBar(content: Text(copyMessage)),
-                  );
+                  ScaffoldMessenger.of(
+                    this.context,
+                  ).showSnackBar(SnackBar(content: Text(copyMessage)));
                 }
               },
               icon: const Icon(Icons.copy_rounded),

@@ -135,11 +135,7 @@ void main() {
     test('lịch tháng có ngày âm từng ô, đánh dấu hôm nay và sự kiện', () {
       final provider = WidgetDataProvider(catalog: catalog);
       final events = <AppEvent>[
-        _event(
-          id: 'today',
-          title: 'Sinh nhật Minh',
-          date: today,
-        ),
+        _event(id: 'today', title: 'Sinh nhật Minh', date: today),
         _event(
           id: 'future',
           title: 'Giỗ cụ nội',
@@ -239,11 +235,7 @@ void main() {
         ),
       );
       await store.saveProfile(
-        large.copyWith(
-          showEvents: false,
-          eventLimit: 7,
-          hideEventTitles: true,
-        ),
+        large.copyWith(showEvents: false, eventLimit: 7, hideEventTitles: true),
       );
 
       final reloaded = await store.loadAll();
@@ -293,43 +285,41 @@ void main() {
       );
     });
 
-    test('update manager ghi payload, hồ sơ và yêu cầu native làm mới',
-        () async {
-      final store = WidgetConfigStore();
-      final bridge = _FakeWidgetBridge();
-      final manager = WidgetUpdateManager(
-        bridge: bridge,
-        configStore: store,
-        clock: () => DateTime(2025, 3, 10, 9, 30),
-      );
-      final events = <AppEvent>[
-        _event(
-          id: 'today',
-          title: 'Sinh nhật Minh',
-          date: const SolarDate(year: 2025, month: 3, day: 10),
-        ),
-      ];
-      await manager.refresh(
-        events: events,
-        catalog: await LichPhapCatalog.load(),
-      );
-      expect(bridge.updateRequests, 1);
-      expect(bridge.payload?.events.single.title, 'Sinh nhật Minh');
-      expect(bridge.profiles, hasLength(4));
-      expect(bridge.payload?.date, '2025-03-10');
+    test(
+      'update manager ghi payload, hồ sơ và yêu cầu native làm mới',
+      () async {
+        final store = WidgetConfigStore();
+        final bridge = _FakeWidgetBridge();
+        final manager = WidgetUpdateManager(
+          bridge: bridge,
+          configStore: store,
+          clock: () => DateTime(2025, 3, 10, 9, 30),
+        );
+        final events = <AppEvent>[
+          _event(
+            id: 'today',
+            title: 'Sinh nhật Minh',
+            date: const SolarDate(year: 2025, month: 3, day: 10),
+          ),
+        ];
+        await manager.refresh(
+          events: events,
+          catalog: await LichPhapCatalog.load(),
+        );
+        expect(bridge.updateRequests, 1);
+        expect(bridge.payload?.events.single.title, 'Sinh nhật Minh');
+        expect(bridge.profiles, hasLength(4));
+        expect(bridge.payload?.date, '2025-03-10');
 
-      final config = WidgetConfig.defaultsFor(WidgetSize.medium).copyWith(
-        profileId: 'instance:42',
-        hideEventTitles: true,
-      );
-      await manager.saveConfig(config, instanceId: '42');
-      expect(bridge.instanceConfigs['42']?.hideEventTitles, isTrue);
-      final saved = await store.loadAll();
-      expect(
-        saved['instance:42']?.hideEventTitles,
-        isTrue,
-      );
-    });
+        final config = WidgetConfig.defaultsFor(
+          WidgetSize.medium,
+        ).copyWith(profileId: 'instance:42', hideEventTitles: true);
+        await manager.saveConfig(config, instanceId: '42');
+        expect(bridge.instanceConfigs['42']?.hideEventTitles, isTrue);
+        final saved = await store.loadAll();
+        expect(saved['instance:42']?.hideEventTitles, isTrue);
+      },
+    );
   });
 
   group('WidgetDeepLink', () {
@@ -349,7 +339,9 @@ void main() {
       expect(preview?.kind, WidgetDeepLinkKind.preview);
 
       expect(
-          WidgetDeepLink.parse('https://example.com/day/2025-03-10'), isNull);
+        WidgetDeepLink.parse('https://example.com/day/2025-03-10'),
+        isNull,
+      );
       expect(WidgetDeepLink.parse('lichviet://widget/day/2025-02-30'), isNull);
       expect(WidgetDeepLink.parse('lichviet://widget/day/1799-01-01'), isNull);
     });
@@ -418,11 +410,7 @@ void main() {
       final today = SolarDate.fromDateTime(DateTime.now());
       final bridge = _FakeWidgetBridge();
       final events = <AppEvent>[
-        _event(
-          id: 'today-event',
-          title: 'Sinh nhật Minh',
-          date: today,
-        ),
+        _event(id: 'today-event', title: 'Sinh nhật Minh', date: today),
       ];
       await pumpStudio(tester, bridge: bridge, events: events);
 
@@ -452,10 +440,7 @@ void main() {
       await tester.pump();
       expect(find.text('12h'), findsOneWidget);
 
-      final hideTile = find.widgetWithText(
-        SwitchListTile,
-        'Ẩn tên sự kiện',
-      );
+      final hideTile = find.widgetWithText(SwitchListTile, 'Ẩn tên sự kiện');
       await tester.scrollUntilVisible(
         hideTile,
         400,
@@ -518,13 +503,12 @@ void main() {
       expect(find.text(expected), findsOneWidget);
       expect(tester.takeException(), isNull);
 
-      final payload = WidgetDataProvider(catalog: catalog).build(
-        events: const <AppEvent>[],
-        now: DateTime.now(),
-      );
-      final offConfig = WidgetConfig.defaultsFor(WidgetSize.large).copyWith(
-        showPhongThuy: false,
-      );
+      final payload = WidgetDataProvider(
+        catalog: catalog,
+      ).build(events: const <AppEvent>[], now: DateTime.now());
+      final offConfig = WidgetConfig.defaultsFor(
+        WidgetSize.large,
+      ).copyWith(showPhongThuy: false);
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.dark(),
@@ -595,8 +579,8 @@ void main() {
         profileId: instance.profileId,
         colorTheme: WidgetColorTheme.champagne,
       );
-      final bridge = _FakeWidgetBridge()
-        ..instances = <WidgetInstanceInfo>[instance];
+      final bridge =
+          _FakeWidgetBridge()..instances = <WidgetInstanceInfo>[instance];
       bridge.instanceConfigs[instance.id] = instanceConfig;
       await pumpStudio(tester, bridge: bridge, events: const <AppEvent>[]);
 
@@ -649,18 +633,19 @@ void main() {
       final store = WidgetConfigStore();
       final mediumId = WidgetConfig.profileIdForSize(WidgetSize.medium);
       await store.saveProfile(
-        WidgetConfig.defaultsFor(WidgetSize.medium).copyWith(
-          colorTheme: WidgetColorTheme.ivory,
-        ),
+        WidgetConfig.defaultsFor(
+          WidgetSize.medium,
+        ).copyWith(colorTheme: WidgetColorTheme.ivory),
       );
-      final bridge = _FakeWidgetBridge()
-        ..instances = const <WidgetInstanceInfo>[
-          WidgetInstanceInfo(
-            id: 'ios:LichVietWidget:1',
-            size: WidgetSize.medium,
-            profileId: 'size:2x2',
-          ),
-        ];
+      final bridge =
+          _FakeWidgetBridge()
+            ..instances = const <WidgetInstanceInfo>[
+              WidgetInstanceInfo(
+                id: 'ios:LichVietWidget:1',
+                size: WidgetSize.medium,
+                profileId: 'size:2x2',
+              ),
+            ];
       await pumpStudio(tester, bridge: bridge, events: const <AppEvent>[]);
 
       final chip = find.text('2×2 • ios:LichVietWidget:1');
@@ -671,10 +656,7 @@ void main() {
       );
       await tester.tap(chip);
       await tester.pump();
-      expect(
-        find.textContaining('Widget 2×2 • Trắng ngà'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Widget 2×2 • Trắng ngà'), findsOneWidget);
       final reloaded = await store.loadAll();
       expect(reloaded[mediumId]?.colorTheme, WidgetColorTheme.ivory);
       expect(tester.takeException(), isNull);
