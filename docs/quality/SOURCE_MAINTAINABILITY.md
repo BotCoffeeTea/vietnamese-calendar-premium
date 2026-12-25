@@ -27,9 +27,9 @@ Rà soát repository Flutter/Dart, backend Worker, SQLite, Firebase Sync, dữ l
 ### Ưu tiên trung bình
 
 5. **Định dạng mã nguồn chưa đồng nhất.** Đã format toàn bộ `lib`, `test`, `integration_test` và khôi phục kiểm tra formatter toàn bộ trong CI.
-6. **Tài liệu kiến trúc có dấu hiệu lỗi thời.** Sơ đồ kiến trúc còn mô tả điều hướng cũ và một số thư mục không tồn tại; cần cập nhật sau khi chốt cấu trúc thực tế, tránh dùng tài liệu sai làm cơ sở tái cấu trúc.
+6. **Tài liệu kiến trúc có dấu hiệu lỗi thời.** Đã cập nhật `docs/architecture/ARCHITECTURE.md` theo cấu trúc thực tế (`providers/`, `app_database_schema.dart`, `app_navigation_bar`, thư mục `widget/`).
 7. **Lớp lưu cài đặt lặp mẫu SharedPreferences.** Nhiều store tự lấy instance và tự encode/decode. Chỉ nên hợp nhất phần truy cập/key-value dùng chung nếu giảm lặp mà không làm thay đổi key đang lưu hoặc kiểu dữ liệu cũ.
-8. **Truy vấn sự kiện đọc hai bảng và hợp nhất trong Dart.** Cần đo trên dữ liệu lớn và xem lại nguồn gốc hai bảng trước khi tối ưu SQL; không gộp bảng khi chưa có migration tương thích.
+8. **Truy vấn sự kiện đọc hai bảng và hợp nhất trong Dart.** Đã bổ sung kiểm thử quy mô 400 sự kiện từ hai bảng để giữ đúng thứ tự, bộ lọc, lịch lặp và giới hạn `upcoming`; `countActive()` chuyển sang `COUNT(*)` theo từng bảng thay vì đọc toàn bộ bản ghi. `getAll()` vẫn đọc hai bảng và sắp xếp trong Dart có chủ ý; chưa gộp bảng vì cần migration tương thích.
 
 ## Kế hoạch tái cấu trúc an toàn
 
@@ -97,6 +97,12 @@ Rà soát repository Flutter/Dart, backend Worker, SQLite, Firebase Sync, dữ l
 - Siết `flutter analyze` trong các workflow để cảnh báo không còn bị bỏ qua (`--no-fatal-infos`, bỏ `--no-fatal-warnings`); lỗi biên dịch và cảnh báo đều chặn CI.
 - Lịch sử có hai commit format tự động của bot (một lượt đầu chạy thiếu `flutter pub get` nên dùng style mới, lượt sau đã chuẩn hóa lại theo cấu hình package); nội dung cuối cùng đã được kiểm tra bằng gate formatter toàn bộ.
 
+### Đợt 7 — kiểm thử quy mô và tối ưu đếm sự kiện
+
+- Thêm `event_repository_scale_test.dart` với 400 sự kiện trải trên hai bảng, kiểm tra `getAll`, `includeDeleted`, thứ tự `updatedAt`, `occurrencesOn`, `upcoming` có giới hạn và `countActive` sau khi xóa mềm.
+- Chuyển `EventRepository.countActive()` sang truy vấn `SELECT COUNT(*)` trên từng bảng có điều kiện `deleted_at IS NULL`, tránh dựng danh sách `AppEvent` chỉ để đếm; giữ nguyên kết quả và không đổi schema.
+- Cập nhật `docs/architecture/ARCHITECTURE.md` phản ánh `providers/`, `app_database_schema.dart`, `app_navigation_bar` và thư mục `widget/`.
+
 ### Ranh giới tiếp theo
 
-Rà soát hiệu năng truy vấn đọc sự kiện hai bảng bằng kiểm thử/đo lường trước khi tối ưu SQL; cập nhật `integration_test/app_test.dart` theo nhãn điều hướng hiện tại và rà soát cảnh báo `flutter analyze` còn lại nếu có.
+Tiếp tục rà soát các `info` lint còn lại của `flutter analyze` nếu muốn siết thêm gate; đo hiệu năng thực tế trên thiết bị với dữ liệu lớn trước khi cân nhắc thay đổi truy vấn hai bảng hoặc thêm chỉ mục.

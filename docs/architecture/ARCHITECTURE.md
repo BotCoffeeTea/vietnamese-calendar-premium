@@ -12,12 +12,12 @@
 
 ```
 lib/
-  app/                    # MaterialApp, theme mode, shell 5 tab
+  app/                    # MaterialApp, theme mode, shell 5 tab, app_navigation_bar
   core/
-    database/             # SQLite, schema, migration
+    database/             # Quản lý kết nối SQLite; app_database_schema.dart giữ schema/migration
     theme/                # Material 3, bảng màu xanh ngọc – trắng ngà – champagne
     widgets/              # Thẻ, trạng thái rỗng, lỗi, picker
-    providers.dart        # Riverpod providers
+    providers/            # Riverpod providers theo tính năng; providers.dart export ổn định
   features/
     calendar/             # Calendar Engine + giao diện lịch âm dương/vạn niên
     events/               # Sự kiện, lặp lịch, nhắc lịch, notification
@@ -28,6 +28,7 @@ lib/
     settings/             # Cài đặt, sao lưu/khôi phục
     sync/                 # Cloudflare cũ: nhập vault cũ (X25519, Ed25519, HKDF, AES-GCM)
     firebase_sync/        # Google Sign-In tùy chọn + đồng bộ Firestore E2EE
+    widget/               # Widget dữ liệu, cầu nối native, Preview Studio và deep link
   features/.../domain     # Mô hình thuần Dart, không phụ thuộc Flutter UI
   features/.../data       # Repository, SQLite, HTTP, secure storage
   features/.../presentation
