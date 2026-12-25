@@ -115,7 +115,7 @@ class MonthView extends ConsumerWidget {
                         child: Center(
                           child: Text(
                             label,
-                            style: TextStyle(
+                            style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                             ),

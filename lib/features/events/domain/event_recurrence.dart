@@ -23,7 +23,7 @@ class EventRecurrence {
 
   static SolarDate? nextOccurrence(AppEvent event, SolarDate from) {
     if (from.year > VietnamCalendarEngine.maxYear) return null;
-    final end = SolarDate(
+    final end = const SolarDate(
       year: VietnamCalendarEngine.maxYear,
       month: 12,
       day: 31,

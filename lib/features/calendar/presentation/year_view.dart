@@ -196,7 +196,7 @@ class _MonthSummaryCard extends StatelessWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
-                '${month.toString().padLeft(2, '0')}',
+                month.toString().padLeft(2, '0'),
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w800,
                 ),

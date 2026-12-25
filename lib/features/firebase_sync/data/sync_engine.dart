@@ -60,8 +60,11 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
 
   final SecureKeyValueStore _storage;
   final GoogleAccountGateway _auth;
+  @override
   final FirebaseSyncRemote _remote;
+  @override
   final FirebaseClientConfig _config;
+  @override
   final FirebaseSyncLocalStore _local;
   late final FirebaseSyncMetadataStore _metadata;
   final Random _random;
@@ -72,6 +75,7 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
 
   bool get isConfigured => _config.isConfigured;
 
+  @override
   Future<FirebaseSyncStatus> status() async {
     if (!_config.isConfigured) return _notConfiguredStatus();
     final account = await _safeAccount();
@@ -1269,6 +1273,7 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
     );
   }
 
+  @override
   Future<FirebaseSyncAccount?> _safeAccount() async {
     if (!_config.isConfigured) return null;
     try {
@@ -2152,6 +2157,7 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
     return outcome;
   }
 
+  @override
   Future<_DeviceIdentity> _ensureIdentity() async {
     var identitySeed = await _storage.read(key: _identitySeedKey);
     if (identitySeed == null || identitySeed.isEmpty) {
@@ -3002,6 +3008,7 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
     );
   }
 
+  @override
   Future<String> _currentVaultScope() async =>
       (await _storage.read(key: _vaultIdKey)) ?? '';
 
@@ -3023,6 +3030,7 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
     return trimmed;
   }
 
+  @override
   Future<Map<String, FirebaseSyncKnownVault>> _readVaultRegistry(String uid) =>
       _metadata.readVaultRegistry(uid);
 
@@ -3118,8 +3126,10 @@ class FirebaseSyncEngine with _FirebaseSyncStatusOperations {
 
   Future<DateTime?> _readLastSyncAt() => _metadata.readLastSyncAt();
 
+  @override
   Future<DateTime?> _readLegacyImportAt() => _metadata.readLegacyImportAt();
 
+  @override
   int _nowMillis() => _clock().millisecondsSinceEpoch;
 
   bool _bytesEqual(List<int> a, List<int> b) {

@@ -53,7 +53,7 @@ class DayDetailContent extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SectionTitle(
+              const SectionTitle(
                 title: 'Lịch vạn niên',
                 subtitle: 'Thông tin tham khảo theo lệ truyền thống',
               ),

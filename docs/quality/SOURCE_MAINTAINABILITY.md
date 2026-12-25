@@ -103,6 +103,11 @@ Rà soát repository Flutter/Dart, backend Worker, SQLite, Firebase Sync, dữ l
 - Chuyển `EventRepository.countActive()` sang truy vấn `SELECT COUNT(*)` trên từng bảng có điều kiện `deleted_at IS NULL`, tránh dựng danh sách `AppEvent` chỉ để đếm; giữ nguyên kết quả và không đổi schema.
 - Cập nhật `docs/architecture/ARCHITECTURE.md` phản ánh `providers/`, `app_database_schema.dart`, `app_navigation_bar` và thư mục `widget/`.
 
+### Đợt 8 — dọn thông tin analyzer trong mã nguồn chính
+
+- Xử lý toàn bộ 29 thông báo `info` của `flutter analyze` trong `lib/`: thêm `@override` cho các thành viên của mixin trạng thái trong `FirebaseSyncEngine`, dùng `const` cho widget/giá trị bất biến, gộp chuỗi bằng nội suy, thêm ngoặc cho câu lệnh điều khiển và kiểm tra `context.mounted` đúng chỗ trong hộp thoại sao chép.
+- Không đổi hành vi, dữ liệu, giao diện hay hợp đồng công khai; các thông báo `info` còn lại tập trung trong tệp kiểm thử (chủ yếu `prefer_const_constructors`), vẫn không chặn CI theo cấu hình `--no-fatal-infos`.
+
 ### Ranh giới tiếp theo
 
-Tiếp tục rà soát các `info` lint còn lại của `flutter analyze` nếu muốn siết thêm gate; đo hiệu năng thực tế trên thiết bị với dữ liệu lớn trước khi cân nhắc thay đổi truy vấn hai bảng hoặc thêm chỉ mục.
+Tiếp tục dọn các `info` lint trong `test/` nếu muốn bật `--fatal-infos`; đo hiệu năng thực tế trên thiết bị với dữ liệu lớn trước khi cân nhắc thay đổi truy vấn hai bảng hoặc thêm chỉ mục.

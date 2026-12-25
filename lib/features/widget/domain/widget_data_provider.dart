@@ -103,7 +103,7 @@ class WidgetDataProvider {
 
   /// Dữ liệu minh họa cho Preview Studio; có cờ [WidgetPayload.isSample].
   WidgetPayload buildSample() {
-    final date = SolarDate(year: 2025, month: 1, day: 29);
+    const date = SolarDate(year: 2025, month: 1, day: 29);
     final sampleNow = DateTime(date.year, date.month, date.day, 9, 30);
     final sampleEvents = <AppEvent>[
       AppEvent(
@@ -111,7 +111,7 @@ class WidgetDataProvider {
         title: 'Sinh nhật Minh',
         kind: EventKind.birthday,
         calendarType: CalendarType.solar,
-        solarDate: SolarDate(year: 2025, month: 2, day: 2),
+        solarDate: const SolarDate(year: 2025, month: 2, day: 2),
         category: EventCategory.birthday,
         createdAt: sampleNow,
         updatedAt: sampleNow,
@@ -122,7 +122,7 @@ class WidgetDataProvider {
         title: 'Giỗ cụ nội',
         kind: EventKind.deathAnniversary,
         calendarType: CalendarType.solar,
-        solarDate: SolarDate(year: 2025, month: 1, day: 30),
+        solarDate: const SolarDate(year: 2025, month: 1, day: 30),
         category: EventCategory.memorial,
         createdAt: sampleNow,
         updatedAt: sampleNow,

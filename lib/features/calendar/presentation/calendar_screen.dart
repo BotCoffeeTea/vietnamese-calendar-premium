@@ -367,7 +367,8 @@ class _WeatherStrip extends ConsumerWidget {
                             style: theme.textTheme.titleMedium,
                           ),
                         ),
-                        if (data.isStale) _TinyStatus(label: 'Dữ liệu lưu'),
+                        if (data.isStale)
+                          const _TinyStatus(label: 'Dữ liệu lưu'),
                       ],
                     ),
                     const SizedBox(height: 2),

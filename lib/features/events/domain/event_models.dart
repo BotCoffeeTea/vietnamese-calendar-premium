@@ -90,8 +90,9 @@ class AppEvent {
   bool get isDeleted => deletedAt != null;
 
   LunarDate? get lunarDate {
-    if (lunarDay == null || lunarMonth == null || lunarYear == null)
+    if (lunarDay == null || lunarMonth == null || lunarYear == null) {
       return null;
+    }
     return LunarDate(
       day: lunarDay!,
       month: lunarMonth!,

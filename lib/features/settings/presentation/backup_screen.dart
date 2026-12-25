@@ -413,7 +413,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                 if (context.mounted) {
                   Navigator.pop(context);
                   ScaffoldMessenger.of(
-                    this.context,
+                    context,
                   ).showSnackBar(SnackBar(content: Text(copyMessage)));
                 }
               },

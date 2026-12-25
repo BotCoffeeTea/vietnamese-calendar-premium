@@ -127,7 +127,7 @@ class HomeDashboardScreen extends ConsumerWidget {
                 ),
               ),
               data: (items) {
-                if (items.isEmpty)
+                if (items.isEmpty) {
                   return SurfaceCard(
                     child: ListTile(
                       leading: Icon(
@@ -149,6 +149,7 @@ class HomeDashboardScreen extends ConsumerWidget {
                       ),
                     ),
                   );
+                }
                 return Column(
                   children: [
                     for (final item in items.take(3))
@@ -193,7 +194,7 @@ class HomeDashboardScreen extends ConsumerWidget {
               },
             ),
             const SizedBox(height: 24),
-            _Heading(
+            const _Heading(
               title: 'Văn hóa & tiện ích',
               subtitle: 'Tri thức truyền thống trong tầm tay',
             ),
@@ -328,9 +329,7 @@ class _LunarHero extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Tháng $lunarMonth' +
-                (isLeap ? ' nhuận' : '') +
-                ' • Năm $lunarYear',
+            'Tháng $lunarMonth${isLeap ? ' nhuận' : ''} • Năm $lunarYear',
             style: theme.textTheme.titleMedium?.copyWith(
               color: const Color(0xFFF1E7D5),
               fontWeight: FontWeight.w600,
@@ -349,7 +348,7 @@ class _LunarHero extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  weekday + ', ' + date.display,
+                  '$weekday, ${date.display}',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: Colors.white,
                     fontWeight: FontWeight.w600,
@@ -413,12 +412,12 @@ class _DayFortuneCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Trực ' + almanac.truc.name + ' · ' + almanac.truc.summary,
+                  'Trực ${almanac.truc.name} · ${almanac.truc.summary}',
                   style: theme.textTheme.bodySmall?.copyWith(height: 1.4),
                 ),
                 const SizedBox(height: 7),
                 Text(
-                  'Can Chi ngày: ' + almanac.dayCanChi.name,
+                  'Can Chi ngày: ${almanac.dayCanChi.name}',
                   style: theme.textTheme.labelMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                     fontWeight: FontWeight.w600,
