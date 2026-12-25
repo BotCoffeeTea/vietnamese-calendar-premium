@@ -208,7 +208,11 @@ class SettingsScreen extends ConsumerWidget {
                           ],
                           selected: <ReminderTimezoneMode>{timezoneMode},
                           onSelectionChanged: (values) {
-                            _setReminderTimezone(ref, settings, values.first);
+                            _setReminderTimezone(
+                              ref,
+                              settings,
+                              values.first,
+                            );
                           },
                         ),
                       ),
@@ -220,7 +224,9 @@ class SettingsScreen extends ConsumerWidget {
                         'múi giờ, nhắc lịch được tính lại theo lựa chọn này. '
                         'Ngày âm lịch đã tính, dữ liệu sự kiện và đồng bộ '
                         'E2EE giữ nguyên.',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        style: Theme.of(
+                          context,
+                        ).textTheme.bodySmall?.copyWith(
                               color: Theme.of(
                                 context,
                               ).colorScheme.onSurfaceVariant,

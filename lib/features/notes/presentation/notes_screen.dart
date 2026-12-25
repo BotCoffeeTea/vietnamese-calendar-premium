@@ -81,10 +81,7 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
                   onRetry: () => ref.invalidate(notesProvider),
                 ),
                 data: (items) {
-                  final query = NoteQuery(
-                    search: _query,
-                    label: _labelFilter,
-                  );
+                  final query = NoteQuery(search: _query, label: _labelFilter);
                   final filtered = query.apply(items);
                   if (filtered.isEmpty) {
                     if (query.isActive) {
@@ -144,12 +141,9 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
 
   Future<void> _togglePinned(NoteItem note) async {
     try {
-      await ref.read(notesRepositoryProvider).save(
-            note.copyWith(
-              pinned: !note.pinned,
-              updatedAt: DateTime.now(),
-            ),
-          );
+      await ref
+          .read(notesRepositoryProvider)
+          .save(note.copyWith(pinned: !note.pinned, updatedAt: DateTime.now()));
       ref.invalidate(notesProvider);
     } catch (error) {
       if (mounted) {
@@ -221,10 +215,7 @@ class _NoteCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Text(
-                  note.title,
-                  style: theme.textTheme.titleMedium,
-                ),
+                child: Text(note.title, style: theme.textTheme.titleMedium),
               ),
               IconButton(
                 tooltip: note.pinned ? 'Bỏ ghim ghi chú' : 'Ghim ghi chú',
@@ -408,10 +399,7 @@ class _NoteEditorScreenState extends ConsumerState<NoteEditorScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              Text(
-                'Nhãn màu',
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
+              Text('Nhãn màu', style: Theme.of(context).textTheme.titleSmall),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,

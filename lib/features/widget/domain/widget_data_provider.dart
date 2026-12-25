@@ -20,10 +20,7 @@ class WidgetDataProvider {
   static const int _maxPayloadEvents = 10;
   static const int _monthOffsets = 1;
 
-  WidgetPayload build({
-    required List<AppEvent> events,
-    DateTime? now,
-  }) {
+  WidgetPayload build({required List<AppEvent> events, DateTime? now}) {
     final current = now ?? DateTime.now();
     final date = SolarDate.fromDateTime(current);
     final lunar = VietnamCalendarEngine.solarToLunar(date);
@@ -51,13 +48,7 @@ class WidgetDataProvider {
     final holidays = _upcomingHolidays(date);
     final months = <WidgetMonthData>[];
     for (var offset = -_monthOffsets; offset <= _monthOffsets; offset++) {
-      months.add(
-        _buildMonth(
-          date: date,
-          offset: offset,
-          events: events,
-        ),
-      );
+      months.add(_buildMonth(date: date, offset: offset, events: events));
     }
 
     final termOnDate = VietnamCalendarEngine.solarTermOnDate(date);
@@ -112,7 +103,7 @@ class WidgetDataProvider {
 
   /// Dữ liệu minh họa cho Preview Studio; có cờ [WidgetPayload.isSample].
   WidgetPayload buildSample() {
-    final date = SolarDate(year: 2025, month: 1, day: 29);
+    const date = SolarDate(year: 2025, month: 1, day: 29);
     final sampleNow = DateTime(date.year, date.month, date.day, 9, 30);
     final sampleEvents = <AppEvent>[
       AppEvent(
@@ -120,7 +111,7 @@ class WidgetDataProvider {
         title: 'Sinh nhật Minh',
         kind: EventKind.birthday,
         calendarType: CalendarType.solar,
-        solarDate: SolarDate(year: 2025, month: 2, day: 2),
+        solarDate: const SolarDate(year: 2025, month: 2, day: 2),
         category: EventCategory.birthday,
         createdAt: sampleNow,
         updatedAt: sampleNow,
@@ -131,7 +122,7 @@ class WidgetDataProvider {
         title: 'Giỗ cụ nội',
         kind: EventKind.deathAnniversary,
         calendarType: CalendarType.solar,
-        solarDate: SolarDate(year: 2025, month: 1, day: 30),
+        solarDate: const SolarDate(year: 2025, month: 1, day: 30),
         category: EventCategory.memorial,
         createdAt: sampleNow,
         updatedAt: sampleNow,
@@ -196,8 +187,11 @@ class WidgetDataProvider {
     final eventCounts = <String, int>{};
     for (final event in events) {
       if (event.isDeleted) continue;
-      final occurrences =
-          EventRecurrence.occurrencesBetween(event, first, last);
+      final occurrences = EventRecurrence.occurrencesBetween(
+        event,
+        first,
+        last,
+      );
       for (final occurrence in occurrences) {
         final key = occurrence.iso;
         eventCounts[key] = (eventCounts[key] ?? 0) + 1;

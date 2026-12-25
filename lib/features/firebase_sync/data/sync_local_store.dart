@@ -116,10 +116,7 @@ class FirebaseSyncLocalStore {
     final personalPrayers = await db.query('prayer_personal_articles');
     for (final row in personalPrayers) {
       final id = row['id']! as String;
-      final recordId = SyncRecordTypes.recordIdFor(
-        SyncRecordTypes.prayer,
-        id,
-      );
+      final recordId = SyncRecordTypes.recordIdFor(SyncRecordTypes.prayer, id);
       records[recordId] = SyncPlainRecord(
         recordId: recordId,
         recordType: SyncRecordTypes.prayer,
@@ -332,15 +329,17 @@ class FirebaseSyncLocalStore {
     if (vaultId.isEmpty) return;
     final db = await _database.database;
     await db.update(
-      'firebase_sync_records',
-      <String, Object?>{'vault_id': vaultId},
-      where: "vault_id = ''",
-    );
+        'firebase_sync_records',
+        <String, Object?>{
+          'vault_id': vaultId,
+        },
+        where: "vault_id = ''");
     await db.update(
-      'firebase_sync_history',
-      <String, Object?>{'vault_id': vaultId},
-      where: "vault_id = ''",
-    );
+        'firebase_sync_history',
+        <String, Object?>{
+          'vault_id': vaultId,
+        },
+        where: "vault_id = ''");
     await db.update(
       'conflict_records',
       <String, Object?>{'vault_id': vaultId},
@@ -373,9 +372,8 @@ class FirebaseSyncLocalStore {
     );
   }
 
-  Future<void> deleteSyncCheckpoint(String vaultId) => deleteMeta(
-        '$syncCheckpointMetaPrefix$vaultId',
-      );
+  Future<void> deleteSyncCheckpoint(String vaultId) =>
+      deleteMeta('$syncCheckpointMetaPrefix$vaultId');
 
   Future<void> clearSyncCheckpoints() async {
     final db = await _database.database;
@@ -424,10 +422,7 @@ class FirebaseSyncLocalStore {
       fields: fields,
       savedAt: savedAt,
     );
-    final values = <String, Object?>{
-      ...entry.toDbMap(),
-      'vault_id': vaultId,
-    };
+    final values = <String, Object?>{...entry.toDbMap(), 'vault_id': vaultId};
     await db.insert(
       'firebase_sync_history',
       values,

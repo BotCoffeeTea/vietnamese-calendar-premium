@@ -109,10 +109,12 @@ void main() {
             .toList(growable: false);
         expect(matched, hasLength(1), reason: 'loại ${kind.name}');
       }
-      expect(
-        CalendarEventTypeFilter.values.map((type) => type.label),
-        <String>['Giỗ', 'Sinh nhật', 'Kỷ niệm', 'Việc cần làm'],
-      );
+      expect(CalendarEventTypeFilter.values.map((type) => type.label), <String>[
+        'Giỗ',
+        'Sinh nhật',
+        'Kỷ niệm',
+        'Việc cần làm',
+      ]);
       expect(
         CalendarEventTypeFilter.task.matches(
           buildEvent(
@@ -172,10 +174,7 @@ void main() {
         ),
         isTrue,
       );
-      expect(
-        CalendarEventSourceFilter.personal.matches(lunarMemorial),
-        isTrue,
-      );
+      expect(CalendarEventSourceFilter.personal.matches(lunarMemorial), isTrue);
     });
 
     test('lọc kết hợp theo loại, nguồn và nhóm', () {
@@ -220,9 +219,7 @@ void main() {
 
       const noMatch = CalendarEventFilter(
         types: <CalendarEventTypeFilter>{CalendarEventTypeFilter.task},
-        sources: <CalendarEventSourceFilter>{
-          CalendarEventSourceFilter.lunar,
-        },
+        sources: <CalendarEventSourceFilter>{CalendarEventSourceFilter.lunar},
         categories: <EventCategory>{EventCategory.work},
       );
       expect(noMatch.apply(events), isEmpty);
@@ -445,18 +442,12 @@ void main() {
       SharedPreferences.setMockInitialValues(<String, Object>{
         CalendarEventFilterStore.prefsKey: '{không phải JSON',
       });
-      expect(
-        await CalendarEventFilterStore().load(),
-        CalendarEventFilter.none,
-      );
+      expect(await CalendarEventFilterStore().load(), CalendarEventFilter.none);
 
       SharedPreferences.setMockInitialValues(<String, Object>{
         CalendarEventFilterStore.prefsKey: '["sai kiểu"]',
       });
-      expect(
-        await CalendarEventFilterStore().load(),
-        CalendarEventFilter.none,
-      );
+      expect(await CalendarEventFilterStore().load(), CalendarEventFilter.none);
     });
 
     test('lựa chọn lọc không nằm trong cài đặt đồng bộ E2EE', () async {

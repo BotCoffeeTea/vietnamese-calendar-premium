@@ -533,9 +533,8 @@ class WidgetPayload {
       'hyThanDirection': hyThanDirection,
       'events': events.map((event) => event.toJson()).toList(growable: false),
       'eventTotalCount': eventTotalCount,
-      'holidays': holidays.map((holiday) => holiday.toJson()).toList(
-            growable: false,
-          ),
+      'holidays':
+          holidays.map((holiday) => holiday.toJson()).toList(growable: false),
       'months': months.map((month) => month.toJson()).toList(growable: false),
       'isSample': isSample,
     };

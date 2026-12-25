@@ -298,24 +298,25 @@ class PrayerArticle {
           'thể thay bằng thông tin thực tế. Mỗi vùng miền và gia đình có thể '
           'có cách khấn khác; bài này chỉ là bản tham khảo, chưa đối chiếu '
           'với ấn phẩm in cụ thể.',
-      sourceReferences:
-          List<PrayerSourceReference>.unmodifiable(<PrayerSourceReference>[
-        PrayerSourceReference(
-          title: 'Ghi chú nguồn của bộ dữ liệu cũ',
-          note: legacySource.isEmpty
-              ? 'Không có ghi chú nguồn trong dữ liệu cũ.'
-              : legacySource,
-        ),
-        const PrayerSourceReference(
-          title: 'Nguồn tham khảo do người dùng cung cấp',
-          note: 'Trang lichngaytot.com do người dùng chỉ định để tham khảo; '
-              'đã mở xác nhận trang tổng hợp tồn tại nhưng trang chỉ liệt kê '
-              'nhóm bài và liên kết, không dẫn sách/tác giả/năm/trang cho '
-              'từng bài; chưa tải hoặc đối chiếu nội dung từng bài, không '
-              'khẳng định đây là nguồn gốc của bài.',
-          url: 'https://lichngaytot.com/van-khan-co-truyen.html',
-        ),
-      ]),
+      sourceReferences: List<PrayerSourceReference>.unmodifiable(
+        <PrayerSourceReference>[
+          PrayerSourceReference(
+            title: 'Ghi chú nguồn của bộ dữ liệu cũ',
+            note: legacySource.isEmpty
+                ? 'Không có ghi chú nguồn trong dữ liệu cũ.'
+                : legacySource,
+          ),
+          const PrayerSourceReference(
+            title: 'Nguồn tham khảo do người dùng cung cấp',
+            note: 'Trang lichngaytot.com do người dùng chỉ định để tham khảo; '
+                'đã mở xác nhận trang tổng hợp tồn tại nhưng trang chỉ liệt kê '
+                'nhóm bài và liên kết, không dẫn sách/tác giả/năm/trang cho '
+                'từng bài; chưa tải hoặc đối chiếu nội dung từng bài, không '
+                'khẳng định đây là nguồn gốc của bài.',
+            url: 'https://lichngaytot.com/van-khan-co-truyen.html',
+          ),
+        ],
+      ),
       editorialStatus: PrayerEditorialStatus.needsVerification,
       licenseStatus: PrayerLicenseStatus.unverified,
       version: (json['version'] ?? '1.0') as String,

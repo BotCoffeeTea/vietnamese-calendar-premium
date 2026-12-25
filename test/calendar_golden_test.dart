@@ -96,15 +96,17 @@ void main() {
       const LunarDate(day: 1, month: 1, year: 2034),
     );
     expect(
-      VietnamCalendarEngine.monthsInLunarYear(2034)
-          .where((month) => month.isLeap),
+      VietnamCalendarEngine.monthsInLunarYear(
+        2034,
+      ).where((month) => month.isLeap),
       isEmpty,
     );
 
     for (final canonicalYear in const <int>[2128]) {
       final boundaryYear = canonicalYear + 1;
-      final leap = VietnamCalendarEngine.monthsInLunarYear(canonicalYear)
-          .singleWhere((month) => month.isLeap);
+      final leap = VietnamCalendarEngine.monthsInLunarYear(
+        canonicalYear,
+      ).singleWhere((month) => month.isLeap);
       expect(leap.month, 11);
       final start = VietnamCalendarEngine.lunarToSolar(leap);
       final days = VietnamCalendarEngine.daysInLunarMonth(leap);
@@ -119,18 +121,14 @@ void main() {
       );
       expect(
         VietnamCalendarEngine.lunarToSolar(
-          LunarDate(
-            day: 1,
-            month: 11,
-            year: boundaryYear,
-            isLeap: true,
-          ),
+          LunarDate(day: 1, month: 11, year: boundaryYear, isLeap: true),
         ),
         start,
       );
       expect(
-        VietnamCalendarEngine.monthsInLunarYear(boundaryYear)
-            .where((month) => month.isLeap),
+        VietnamCalendarEngine.monthsInLunarYear(
+          boundaryYear,
+        ).where((month) => month.isLeap),
         isEmpty,
       );
     }

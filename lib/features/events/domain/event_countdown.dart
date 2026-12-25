@@ -34,11 +34,7 @@ List<EventCountdown> upcomingEventCountdowns(
     final daysRemaining = next.differenceInDays(today);
     if (daysRemaining < 0) continue;
     result.add(
-      EventCountdown(
-        event: event,
-        date: next,
-        daysRemaining: daysRemaining,
-      ),
+      EventCountdown(event: event, date: next, daysRemaining: daysRemaining),
     );
   }
   result.sort((a, b) {

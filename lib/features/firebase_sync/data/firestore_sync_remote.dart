@@ -304,9 +304,11 @@ class FirestoreSyncRemote implements FirebaseSyncRemote {
     final refs = <DocumentReference<Map<String, dynamic>>>[];
     for (final candidate in candidates) {
       refs.add(
-        _vaultRef(db, uid, candidate.vaultId)
-            .collection('links')
-            .doc(candidate.linkId),
+        _vaultRef(
+          db,
+          uid,
+          candidate.vaultId,
+        ).collection('links').doc(candidate.linkId),
       );
     }
     return db.runTransaction<SyncLinkClaimOutcome>((transaction) async {
@@ -377,8 +379,11 @@ class FirestoreSyncRemote implements FirebaseSyncRemote {
     required int expectedRevision,
   }) async {
     final db = await _db();
-    final ref =
-        _vaultRef(db, uid, vaultId).collection('links').doc(link.linkId);
+    final ref = _vaultRef(
+      db,
+      uid,
+      vaultId,
+    ).collection('links').doc(link.linkId);
     return db.runTransaction<SyncLinkUpdateOutcome>((transaction) async {
       final snapshot = await transaction.get(ref);
       final data = snapshot.data();

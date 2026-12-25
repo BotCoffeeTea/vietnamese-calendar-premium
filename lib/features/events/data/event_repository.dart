@@ -96,8 +96,11 @@ class EventRepository {
         final other = event.source == EventSource.personal
             ? 'calendar_events'
             : 'personal_events';
-        await txn
-            .delete(other, where: 'id = ?', whereArgs: <Object?>[event.id]);
+        await txn.delete(
+          other,
+          where: 'id = ?',
+          whereArgs: <Object?>[event.id],
+        );
         await txn.insert(
           target,
           event.toMap(),
@@ -178,7 +181,15 @@ class EventRepository {
   }
 
   Future<int> countActive() async {
-    final events = await getAll();
-    return events.length;
+    final db = await _db;
+    var total = 0;
+    for (final table in _eventTables) {
+      final rows = await db.rawQuery(
+        'SELECT COUNT(*) AS total FROM $table WHERE deleted_at IS NULL',
+      );
+      final value = rows.isEmpty ? null : rows.first['total'];
+      if (value is num) total += value.toInt();
+    }
+    return total;
   }
 }

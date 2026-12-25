@@ -47,8 +47,9 @@ class _TodayOverviewScreenState extends ConsumerState<TodayOverviewScreen> {
   }
 
   void _goToCalendar() {
-    ref.read(selectedDateProvider.notifier).state =
-        SolarDate.fromDateTime(DateTime.now());
+    ref.read(selectedDateProvider.notifier).state = SolarDate.fromDateTime(
+      DateTime.now(),
+    );
     ref.read(calendarViewModeProvider.notifier).state = CalendarViewMode.month;
     Navigator.of(context).maybePop();
   }
@@ -122,9 +123,7 @@ class _TodayOverviewScreenState extends ConsumerState<TodayOverviewScreen> {
                   ),
                 ),
                 const SizedBox(width: 10),
-                Expanded(
-                  child: _DirectionsCard(almanac: snapshot.almanac),
-                ),
+                Expanded(child: _DirectionsCard(almanac: snapshot.almanac)),
               ],
             ),
             if (settings.weatherEnabled) ...[
@@ -638,10 +637,7 @@ class _DirectionsCard extends StatelessWidget {
 }
 
 class _WeatherOverviewCard extends StatelessWidget {
-  const _WeatherOverviewCard({
-    required this.weather,
-    required this.onRetry,
-  });
+  const _WeatherOverviewCard({required this.weather, required this.onRetry});
 
   final AsyncValue<WeatherData?> weather;
   final VoidCallback onRetry;
@@ -812,10 +808,7 @@ class _UpcomingEventRow extends StatelessWidget {
           color: scheme.secondaryContainer,
           borderRadius: BorderRadius.circular(12),
         ),
-        child: Icon(
-          _eventIcon(event.kind),
-          color: scheme.onSecondaryContainer,
-        ),
+        child: Icon(_eventIcon(event.kind), color: scheme.onSecondaryContainer),
       ),
       title: Text(event.title),
       subtitle: Text(
@@ -924,10 +917,7 @@ class _SuggestedPrayerCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      article.title,
-                      style: theme.textTheme.titleMedium,
-                    ),
+                    Text(article.title, style: theme.textTheme.titleMedium),
                     const SizedBox(height: 2),
                     Text(
                       '${article.category} • ${article.occasion}',

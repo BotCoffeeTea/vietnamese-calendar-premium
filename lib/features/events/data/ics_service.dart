@@ -386,8 +386,10 @@ class IcsService {
   }
 
   String _duplicateKey(AppEvent event) {
-    final title =
-        event.title.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+    final title = event.title.trim().toLowerCase().replaceAll(
+          RegExp(r'\s+'),
+          ' ',
+        );
     final date = _resolveDate(event)?.iso ?? _lunarKey(event);
     return '$title|$date';
   }
@@ -454,7 +456,9 @@ class IcsService {
     final hourRaw = match.group(4);
     if (hourRaw == null) {
       return _ParsedDateTime(
-          SolarDate(year: year, month: month, day: day), 480);
+        SolarDate(year: year, month: month, day: day),
+        480,
+      );
     }
     final hour = int.parse(hourRaw);
     final minute = int.parse(match.group(5)!);

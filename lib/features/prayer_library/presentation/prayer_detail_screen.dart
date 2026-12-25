@@ -69,10 +69,8 @@ class _PrayerDetailScreenState extends ConsumerState<PrayerDetailScreen> {
           break;
         }
       }
-      if (personalCopy == null) {
-        // Bài riêng vừa bị xóa hoặc chưa tải xong: vẫn hiển thị bài hiện có.
-        personalCopy = widget.article;
-      }
+      // Bài riêng vừa bị xóa hoặc chưa tải xong: vẫn hiển thị bài hiện có.
+      personalCopy ??= widget.article;
     } else {
       for (final item in personal) {
         if (item.isPersonal && item.basedOnId == widget.article.id) {
@@ -137,7 +135,7 @@ class _PrayerDetailScreenState extends ConsumerState<PrayerDetailScreen> {
                     _MetaChip(label: article.tradition),
                   _MetaChip(label: 'Phiên bản ${article.version}'),
                   if (isPersonal)
-                    _MetaChip(label: 'Bài riêng', emphasized: true),
+                    const _MetaChip(label: 'Bài riêng', emphasized: true),
                 ],
               ),
               const SizedBox(height: 12),

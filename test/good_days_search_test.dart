@@ -141,8 +141,9 @@ void main() {
       expect(results, isEmpty);
     });
 
-    testWidgets('hiển thị mục đích, khoảng ngày, kết quả và mở chi tiết ngày',
-        (tester) async {
+    testWidgets('hiển thị mục đích, khoảng ngày, kết quả và mở chi tiết ngày', (
+      tester,
+    ) async {
       SharedPreferences.setMockInitialValues(<String, Object>{
         'theme_mode': 'light',
         'font_scale': 1.0,
@@ -247,8 +248,9 @@ void main() {
       expect(find.text('Ngày ${first.day.solar.display}'), findsOneWidget);
     });
 
-    testWidgets('trạng thái rỗng khi không có ngày nào có yếu tố đã xác minh',
-        (tester) async {
+    testWidgets('trạng thái rỗng khi không có ngày nào có yếu tố đã xác minh', (
+      tester,
+    ) async {
       await pumpGoodDays(tester, catalog: emptyCatalog());
       expect(find.text('Không có ngày phù hợp'), findsOneWidget);
       expect(find.textContaining('Không có ngày nào trong'), findsOneWidget);

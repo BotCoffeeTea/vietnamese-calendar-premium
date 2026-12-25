@@ -209,4 +209,26 @@ void main() {
       await target.db.close();
     },
   );
+
+  test('ghi nhận lịch sử đọc tăng số lần đọc và giữ thứ tự gần nhất', () async {
+    final env = await setup();
+    await env.repository.recordRead('article-a');
+    await Future<void>.delayed(const Duration(milliseconds: 2));
+    await env.repository.recordRead('article-b');
+    await Future<void>.delayed(const Duration(milliseconds: 2));
+    await env.repository.recordRead('article-a');
+
+    expect(await env.repository.recentArticleIds(limit: 5), <String>[
+      'article-a',
+      'article-b',
+    ]);
+    final db = await env.db.database;
+    final rows = await db.query(
+      'prayer_history',
+      where: 'article_id = ?',
+      whereArgs: <Object?>['article-a'],
+    );
+    expect(rows.single['read_count'], 2);
+    await env.db.close();
+  });
 }

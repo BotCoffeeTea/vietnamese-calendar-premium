@@ -77,12 +77,7 @@ class _RecordingGateway extends ReminderNotificationGateway {
     required String body,
     required DateTime scheduledAt,
   }) async {
-    scheduled.add((
-      id: id,
-      title: title,
-      body: body,
-      scheduledAt: scheduledAt,
-    ));
+    scheduled.add((id: id, title: title, body: body, scheduledAt: scheduledAt));
   }
 }
 
@@ -129,14 +124,8 @@ void main() {
         ),
         DateTime.utc(2024, 2, 5, 1, 0),
       );
-      expect(
-        ReminderTimezoneMode.vietnam.utcLabel(),
-        'UTC+7',
-      );
-      expect(
-        ReminderTimezoneMode.vietnam.fullLabel(),
-        'Giờ Việt Nam (UTC+7)',
-      );
+      expect(ReminderTimezoneMode.vietnam.utcLabel(), 'UTC+7');
+      expect(ReminderTimezoneMode.vietnam.fullLabel(), 'Giờ Việt Nam (UTC+7)');
       expect(ReminderTimezoneMode.vietnam.label, 'Giờ Việt Nam');
       expect(ReminderTimezoneMode.vietnam.description, contains('UTC+7'));
     });
@@ -166,7 +155,9 @@ void main() {
 
     test('nhãn độ lệch UTC, giờ nhắc và đọc tên chế độ', () {
       expect(
-          formatUtcOffset(const Duration(hours: 5, minutes: 30)), 'UTC+05:30');
+        formatUtcOffset(const Duration(hours: 5, minutes: 30)),
+        'UTC+05:30',
+      );
       expect(formatUtcOffset(const Duration(hours: -4)), 'UTC-04:00');
       expect(formatUtcOffset(Duration.zero), 'UTC+00:00');
       expect(formatReminderClock(480), '08:00');
@@ -175,9 +166,13 @@ void main() {
       expect(formatReminderClock(1920), '08:00');
       expect(formatReminderClock(-30), '23:30');
       expect(
-          ReminderTimezoneMode.fromName('device'), ReminderTimezoneMode.device);
-      expect(ReminderTimezoneMode.fromName('vietnam'),
-          ReminderTimezoneMode.vietnam);
+        ReminderTimezoneMode.fromName('device'),
+        ReminderTimezoneMode.device,
+      );
+      expect(
+        ReminderTimezoneMode.fromName('vietnam'),
+        ReminderTimezoneMode.vietnam,
+      );
       expect(ReminderTimezoneMode.fromName(null), ReminderTimezoneMode.vietnam);
       expect(
         ReminderTimezoneMode.fromName('không tồn tại'),
@@ -250,7 +245,9 @@ void main() {
       expect(gioPlan.event.lunarMonth, 1);
       expect(gioPlan.event.lunarYear, 2024);
       expect(
-          plans.first.reminderAtUtc.isBefore(plans.last.reminderAtUtc), isTrue);
+        plans.first.reminderAtUtc.isBefore(plans.last.reminderAtUtc),
+        isTrue,
+      );
     });
 
     test('giữ nguyên lịch âm đã tính khi đổi chế độ múi giờ', () {
@@ -377,7 +374,9 @@ void main() {
 
     test('mặc định giữ giờ Việt Nam', () async {
       expect(
-          await ReminderTimezoneStore().load(), ReminderTimezoneMode.vietnam);
+        await ReminderTimezoneStore().load(),
+        ReminderTimezoneMode.vietnam,
+      );
     });
 
     test('lưu và đọc lại chế độ múi giờ', () async {
@@ -385,10 +384,7 @@ void main() {
       await store.save(ReminderTimezoneMode.device);
       expect(await store.load(), ReminderTimezoneMode.device);
       final prefs = await SharedPreferences.getInstance();
-      expect(
-        prefs.getString(ReminderTimezoneStore.prefsKey),
-        'device',
-      );
+      expect(prefs.getString(ReminderTimezoneStore.prefsKey), 'device');
       await store.save(ReminderTimezoneMode.vietnam);
       expect(await store.load(), ReminderTimezoneMode.vietnam);
     });
@@ -398,7 +394,9 @@ void main() {
         ReminderTimezoneStore.prefsKey: 'không tồn tại',
       });
       expect(
-          await ReminderTimezoneStore().load(), ReminderTimezoneMode.vietnam);
+        await ReminderTimezoneStore().load(),
+        ReminderTimezoneMode.vietnam,
+      );
     });
 
     test('không nằm trong cài đặt đồng bộ E2EE', () async {
@@ -406,18 +404,20 @@ void main() {
       final settings = await SettingsStore().load();
       expect(settings.themeMode, ThemeMode.light);
       final json = settings.toJson();
-      expect(json.keys.where((key) => key.toLowerCase().contains('reminder')),
-          isEmpty);
+      expect(
+        json.keys.where((key) => key.toLowerCase().contains('reminder')),
+        isEmpty,
+      );
       expect(json.values, isNot(contains('device')));
       final synced = await SharedPreferencesSettingsStore().readSettings();
-      expect(synced.keys.where((key) => key.toLowerCase().contains('reminder')),
-          isEmpty);
+      expect(
+        synced.keys.where((key) => key.toLowerCase().contains('reminder')),
+        isEmpty,
+      );
       expect(synced.values, isNot(contains('device')));
       expect(await ReminderTimezoneStore().load(), ReminderTimezoneMode.device);
 
-      await SettingsStore().save(
-        AppSettings.defaults.copyWith(fontScale: 1.2),
-      );
+      await SettingsStore().save(AppSettings.defaults.copyWith(fontScale: 1.2));
       expect(await ReminderTimezoneStore().load(), ReminderTimezoneMode.device);
     });
   });
@@ -443,75 +443,74 @@ void main() {
       await appDb.close();
     });
 
-    test('giữ giờ Việt Nam khi đặt nhắc giỗ/sinh nhật trước nhiều ngày',
-        () async {
-      await repository.save(
-        buildEvent(
-          id: 'gio',
-          title: 'Giỗ cụ nội',
-          kind: EventKind.deathAnniversary,
-          calendarType: CalendarType.lunar,
-          category: EventCategory.memorial,
-          source: EventSource.personal,
-          lunarDay: 15,
-          lunarMonth: 1,
-          lunarYear: 2024,
-          repeatYearly: true,
-          reminderMinutesBefore: 7200,
-        ),
-      );
-      await repository.save(
-        buildEvent(
-          id: 'birthday',
-          title: 'Sinh nhật Minh',
-          kind: EventKind.birthday,
-          calendarType: CalendarType.solar,
-          category: EventCategory.birthday,
-          source: EventSource.personal,
-          solarDate: SolarDate(year: 2024, month: 2, day: 10),
-          repeatYearly: true,
-          reminderMinutesBefore: 4320,
-        ),
-      );
-      final db = await appDb.database;
-      final eventsBefore = await db.query('personal_events');
+    test(
+      'giữ giờ Việt Nam khi đặt nhắc giỗ/sinh nhật trước nhiều ngày',
+      () async {
+        await repository.save(
+          buildEvent(
+            id: 'gio',
+            title: 'Giỗ cụ nội',
+            kind: EventKind.deathAnniversary,
+            calendarType: CalendarType.lunar,
+            category: EventCategory.memorial,
+            source: EventSource.personal,
+            lunarDay: 15,
+            lunarMonth: 1,
+            lunarYear: 2024,
+            repeatYearly: true,
+            reminderMinutesBefore: 7200,
+          ),
+        );
+        await repository.save(
+          buildEvent(
+            id: 'birthday',
+            title: 'Sinh nhật Minh',
+            kind: EventKind.birthday,
+            calendarType: CalendarType.solar,
+            category: EventCategory.birthday,
+            source: EventSource.personal,
+            solarDate: SolarDate(year: 2024, month: 2, day: 10),
+            repeatYearly: true,
+            reminderMinutesBefore: 4320,
+          ),
+        );
+        final db = await appDb.database;
+        final eventsBefore = await db.query('personal_events');
 
-      final gateway = _RecordingGateway();
-      final scheduler = ReminderScheduler(
-        appDb,
-        repository,
-        notifications: gateway,
-        clock: () => DateTime.utc(2024, 2, 1, 0, 0),
-      );
-      await scheduler.syncAll(enabled: true);
+        final gateway = _RecordingGateway();
+        final scheduler = ReminderScheduler(
+          appDb,
+          repository,
+          notifications: gateway,
+          clock: () => DateTime.utc(2024, 2, 1, 0, 0),
+        );
+        await scheduler.syncAll(enabled: true);
 
-      expect(gateway.cancelCount, 1);
-      expect(gateway.scheduled, hasLength(2));
-      expect(gateway.scheduled.first.title, 'Sinh nhật Minh');
-      expect(
-        gateway.scheduled.first.scheduledAt,
-        DateTime.utc(2024, 2, 7, 1, 0),
-      );
-      expect(
-        gateway.scheduled.first.body,
-        contains('08:00 Giờ Việt Nam (UTC+7)'),
-      );
-      expect(gateway.scheduled.first.body, contains('10/02/2024'));
-      expect(gateway.scheduled.last.title, 'Giỗ cụ nội');
-      expect(
-        gateway.scheduled.last.scheduledAt,
-        DateTime.utc(2024, 2, 19, 1, 0),
-      );
-      expect(
-        gateway.scheduled.last.body,
-        contains('08:00 Giờ Việt Nam (UTC+7)'),
-      );
+        expect(gateway.cancelCount, 1);
+        expect(gateway.scheduled, hasLength(2));
+        expect(gateway.scheduled.first.title, 'Sinh nhật Minh');
+        expect(
+          gateway.scheduled.first.scheduledAt,
+          DateTime.utc(2024, 2, 7, 1, 0),
+        );
+        expect(
+          gateway.scheduled.first.body,
+          contains('08:00 Giờ Việt Nam (UTC+7)'),
+        );
+        expect(gateway.scheduled.first.body, contains('10/02/2024'));
+        expect(gateway.scheduled.last.title, 'Giỗ cụ nội');
+        expect(
+          gateway.scheduled.last.scheduledAt,
+          DateTime.utc(2024, 2, 19, 1, 0),
+        );
+        expect(
+          gateway.scheduled.last.body,
+          contains('08:00 Giờ Việt Nam (UTC+7)'),
+        );
 
-      final rows = await db.query('reminders');
-      expect(rows, hasLength(2));
-      expect(
-        rows.first.keys.toSet(),
-        <String>{
+        final rows = await db.query('reminders');
+        expect(rows, hasLength(2));
+        expect(rows.first.keys.toSet(), <String>{
           'id',
           'event_id',
           'event_source',
@@ -520,32 +519,32 @@ void main() {
           'notification_id',
           'is_enabled',
           'created_at',
-        },
-      );
-      final birthdayRow = rows.firstWhere(
-        (row) => row['event_id'] == 'birthday',
-      );
-      expect(
-        birthdayRow['scheduled_at'],
-        DateTime.utc(2024, 2, 7, 1, 0).millisecondsSinceEpoch,
-      );
-      expect(birthdayRow['minutes_before'], 4320);
-      expect(birthdayRow['event_source'], 'personal');
-      expect(birthdayRow['is_enabled'], 1);
-      final gioRow = rows.firstWhere((row) => row['event_id'] == 'gio');
-      expect(gioRow['minutes_before'], 7200);
-      expect(
-        gioRow['scheduled_at'],
-        DateTime.utc(2024, 2, 19, 1, 0).millisecondsSinceEpoch,
-      );
+        });
+        final birthdayRow = rows.firstWhere(
+          (row) => row['event_id'] == 'birthday',
+        );
+        expect(
+          birthdayRow['scheduled_at'],
+          DateTime.utc(2024, 2, 7, 1, 0).millisecondsSinceEpoch,
+        );
+        expect(birthdayRow['minutes_before'], 4320);
+        expect(birthdayRow['event_source'], 'personal');
+        expect(birthdayRow['is_enabled'], 1);
+        final gioRow = rows.firstWhere((row) => row['event_id'] == 'gio');
+        expect(gioRow['minutes_before'], 7200);
+        expect(
+          gioRow['scheduled_at'],
+          DateTime.utc(2024, 2, 19, 1, 0).millisecondsSinceEpoch,
+        );
 
-      final eventsAfter = await db.query('personal_events');
-      expect(eventsAfter, eventsBefore);
-      expect(
-        eventsAfter.firstWhere((row) => row['id'] == 'gio')['lunar_day'],
-        15,
-      );
-    });
+        final eventsAfter = await db.query('personal_events');
+        expect(eventsAfter, eventsBefore);
+        expect(
+          eventsAfter.firstWhere((row) => row['id'] == 'gio')['lunar_day'],
+          15,
+        );
+      },
+    );
 
     test('theo giờ thiết bị khi du lịch', () async {
       SharedPreferences.setMockInitialValues(<String, Object>{
@@ -577,9 +576,12 @@ void main() {
       );
       await scheduler.syncAll(enabled: true);
 
-      final expected = DateTime(2024, 2, 10, 8)
-          .subtract(const Duration(minutes: 4320))
-          .toUtc();
+      final expected = DateTime(
+        2024,
+        2,
+        10,
+        8,
+      ).subtract(const Duration(minutes: 4320)).toUtc();
       expect(gateway.scheduled, hasLength(1));
       expect(gateway.scheduled.single.scheduledAt, expected);
       expect(
@@ -652,8 +654,9 @@ void main() {
   });
 
   group('Giao diện múi giờ nhắc', () {
-    testWidgets('Cài đặt hiển thị, đổi múi giờ và lập lại nhắc',
-        (tester) async {
+    testWidgets('Cài đặt hiển thị, đổi múi giờ và lập lại nhắc', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(const Size(900, 3000));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       SharedPreferences.setMockInitialValues(<String, Object>{
@@ -677,7 +680,9 @@ void main() {
 
       expect(find.text('Múi giờ nhắc lịch'), findsOneWidget);
       expect(
-          find.text('Múi giờ đang dùng: Giờ Việt Nam (UTC+7)'), findsOneWidget);
+        find.text('Múi giờ đang dùng: Giờ Việt Nam (UTC+7)'),
+        findsOneWidget,
+      );
       expect(
         find.textContaining('Giữ giờ nhắc theo múi giờ Việt Nam (UTC+7)'),
         findsOneWidget,
@@ -700,10 +705,7 @@ void main() {
       expect(scheduler.syncCount, 1);
       expect(scheduler.lastEnabled, isFalse);
       final prefs = await SharedPreferences.getInstance();
-      expect(
-        prefs.getString(ReminderTimezoneStore.prefsKey),
-        'device',
-      );
+      expect(prefs.getString(ReminderTimezoneStore.prefsKey), 'device');
       final deviceLabel = ReminderTimezoneMode.device.fullLabel();
       expect(find.text('Múi giờ đang dùng: $deviceLabel'), findsOneWidget);
       expect(
@@ -719,67 +721,68 @@ void main() {
       });
     });
 
-    testWidgets('Chi tiết nhắc hiển thị múi giờ và có tùy chọn trước 3–5 ngày',
-        (tester) async {
-      await tester.binding.setSurfaceSize(const Size(900, 2600));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      SharedPreferences.setMockInitialValues(<String, Object>{
-        'theme_mode': 'light',
-        'font_scale': 1.0,
-        'weather_enabled': false,
-        'notifications_enabled': false,
-        ReminderTimezoneStore.prefsKey: 'device',
-      });
-      final event = buildEvent(
-        id: 'gio',
-        title: 'Giỗ cụ nội',
-        kind: EventKind.deathAnniversary,
-        calendarType: CalendarType.lunar,
-        category: EventCategory.memorial,
-        source: EventSource.personal,
-        lunarDay: 15,
-        lunarMonth: 1,
-        lunarYear: 2024,
-        repeatYearly: true,
-        reminderMinutesBefore: 4320,
-      );
-      await tester.pumpWidget(
-        ProviderScope(
-          child: MaterialApp(home: EventEditorScreen(event: event)),
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+    testWidgets(
+      'Chi tiết nhắc hiển thị múi giờ và có tùy chọn trước 3–5 ngày',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(900, 2600));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        SharedPreferences.setMockInitialValues(<String, Object>{
+          'theme_mode': 'light',
+          'font_scale': 1.0,
+          'weather_enabled': false,
+          'notifications_enabled': false,
+          ReminderTimezoneStore.prefsKey: 'device',
+        });
+        final event = buildEvent(
+          id: 'gio',
+          title: 'Giỗ cụ nội',
+          kind: EventKind.deathAnniversary,
+          calendarType: CalendarType.lunar,
+          category: EventCategory.memorial,
+          source: EventSource.personal,
+          lunarDay: 15,
+          lunarMonth: 1,
+          lunarYear: 2024,
+          repeatYearly: true,
+          reminderMinutesBefore: 4320,
+        );
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(home: EventEditorScreen(event: event)),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
 
-      final label = ReminderTimezoneMode.device.fullLabel();
-      expect(find.text('Trước 3 ngày • 08:00 $label'), findsOneWidget);
-      expect(find.text('08:00 • $label'), findsOneWidget);
-      expect(
-        find.textContaining('Múi giờ nhắc: $label.'),
-        findsOneWidget,
-      );
-      expect(
-        find.textContaining(
-            'Ngày âm lịch đã tính và dữ liệu đồng bộ giữ nguyên'),
-        findsOneWidget,
-      );
-      expect(
-        find.textContaining('Cài đặt → Thông báo & nhắc lịch'),
-        findsOneWidget,
-      );
+        final label = ReminderTimezoneMode.device.fullLabel();
+        expect(find.text('Trước 3 ngày • 08:00 $label'), findsOneWidget);
+        expect(find.text('08:00 • $label'), findsOneWidget);
+        expect(find.textContaining('Múi giờ nhắc: $label.'), findsOneWidget);
+        expect(
+          find.textContaining(
+            'Ngày âm lịch đã tính và dữ liệu đồng bộ giữ nguyên',
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining('Cài đặt → Thông báo & nhắc lịch'),
+          findsOneWidget,
+        );
 
-      await tester.tap(find.text('Nhắc trước'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+        await tester.tap(find.text('Nhắc trước'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
 
-      expect(find.text('Trước 3 ngày'), findsOneWidget);
-      expect(find.text('Trước 5 ngày'), findsOneWidget);
-      expect(
-        find.textContaining(
-            'Với ngày giỗ, sinh nhật có thể chọn trước 3–5 ngày'),
-        findsOneWidget,
-      );
-    });
+        expect(find.text('Trước 3 ngày'), findsOneWidget);
+        expect(find.text('Trước 5 ngày'), findsOneWidget);
+        expect(
+          find.textContaining(
+            'Với ngày giỗ, sinh nhật có thể chọn trước 3–5 ngày',
+          ),
+          findsOneWidget,
+        );
+      },
+    );
 
     testWidgets('Chi tiết nhắc mặc định theo giờ Việt Nam', (tester) async {
       await tester.binding.setSurfaceSize(const Size(900, 2600));
@@ -820,7 +823,8 @@ void main() {
       );
       expect(
         find.textContaining(
-            'Ngày âm lịch đã tính và dữ liệu đồng bộ giữ nguyên'),
+          'Ngày âm lịch đã tính và dữ liệu đồng bộ giữ nguyên',
+        ),
         findsOneWidget,
       );
     });

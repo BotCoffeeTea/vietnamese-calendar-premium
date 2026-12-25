@@ -53,7 +53,7 @@ class DayDetailContent extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SectionTitle(
+              const SectionTitle(
                 title: 'Lịch vạn niên',
                 subtitle: 'Thông tin tham khảo theo lệ truyền thống',
               ),
@@ -827,19 +827,17 @@ class _InfoTile extends StatelessWidget {
     required this.label,
     required this.value,
     required this.icon,
-    this.color,
   });
 
   final String label;
   final String value;
   final IconData icon;
-  final Color? color;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final background = color ?? scheme.surfaceContainerHighest;
+    final background = scheme.surfaceContainerHighest;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),

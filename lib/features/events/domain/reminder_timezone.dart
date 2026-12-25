@@ -131,13 +131,8 @@ DateTime reminderInstantUtc({
       ).subtract(const Duration(hours: vietnamReminderUtcOffsetHours));
       break;
     case ReminderTimezoneMode.device:
-      eventInstantUtc = DateTime(
-        date.year,
-        date.month,
-        date.day,
-        hour,
-        minute,
-      ).toUtc();
+      eventInstantUtc =
+          DateTime(date.year, date.month, date.day, hour, minute).toUtc();
       break;
   }
   return eventInstantUtc.subtract(Duration(minutes: minutesBefore));

@@ -281,12 +281,7 @@ class LichPhapCatalog {
   }) {
     return raw
         .map(_asMap)
-        .map(
-          (map) => _entry(
-            map,
-            calculationMethods: calculationMethods,
-          ),
-        )
+        .map((map) => _entry(map, calculationMethods: calculationMethods))
         .toList(growable: false);
   }
 

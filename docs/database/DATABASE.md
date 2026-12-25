@@ -3,13 +3,14 @@
 ## SQLite trên thiết bị
 
 - Tệp: `lich_viet_premium.db`.
-- Phiên bản schema: 4 (v2 thêm bảng đồng bộ Firestore; v3 thêm bảng bài văn
+- Phiên bản schema: 5 (v2 thêm bảng đồng bộ Firestore; v3 thêm bảng bài văn
   khấn riêng của người dùng; v4 thêm `vault_id` vào bảng đồng bộ Firestore để
   mỗi vault có bản ghi sync/lịch sử/xung đột riêng, dữ liệu cũ giữ với
-  `vault_id = ''` và được gán vào vault hiện tại).
+  `vault_id = ''` và được gán vào vault hiện tại; v5 thêm `pinned`/`label` cho
+  ghi chú).
 - Bảng `schema_migrations` ghi phiên bản đã áp dụng.
-- Migration tương lai đi qua `AppDatabase.migrateTo`; không xóa dữ liệu người
-  dùng khi nâng cấp.
+- Schema và migration nằm trong `AppDatabaseSchema`; migration tương lai đi qua
+  `AppDatabase.migrateTo` và không xóa dữ liệu người dùng khi nâng cấp.
 
 ## Bảng
 

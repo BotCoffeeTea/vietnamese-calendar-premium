@@ -12,10 +12,7 @@ abstract class WidgetBridge {
 
   Future<void> requestUpdate();
 
-  Future<void> saveInstanceConfig(
-    String instanceId,
-    WidgetConfig config,
-  );
+  Future<void> saveInstanceConfig(String instanceId, WidgetConfig config);
 
   Future<List<WidgetInstanceInfo>> getInstances();
 
@@ -73,9 +70,7 @@ class MethodChannelWidgetBridge implements WidgetBridge {
           .whereType<Map<Object?, Object?>>()
           .map(
             (item) => WidgetInstanceInfo.fromJson(
-              item.map(
-                (key, value) => MapEntry(key.toString(), value),
-              ),
+              item.map((key, value) => MapEntry(key.toString(), value)),
             ),
           )
           .where((item) => item.id.isNotEmpty)
@@ -98,9 +93,7 @@ class MethodChannelWidgetBridge implements WidgetBridge {
           final decoded = jsonDecode(value);
           if (decoded is Map<Object?, Object?>) {
             result[entry.key.toString()] = WidgetConfig.fromJson(
-              decoded.map(
-                (key, item) => MapEntry(key.toString(), item),
-              ),
+              decoded.map((key, item) => MapEntry(key.toString(), item)),
             );
           }
         } catch (_) {
@@ -113,10 +106,7 @@ class MethodChannelWidgetBridge implements WidgetBridge {
     }
   }
 
-  Future<void> _invoke(
-    String method, [
-    Map<String, Object?>? arguments,
-  ]) async {
+  Future<void> _invoke(String method, [Map<String, Object?>? arguments]) async {
     try {
       await _channel.invokeMethod<void>(method, arguments);
     } on MissingPluginException {

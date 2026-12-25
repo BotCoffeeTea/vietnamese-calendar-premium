@@ -21,9 +21,7 @@ class _WidgetPreviewStudioScreenState
     extends ConsumerState<WidgetPreviewStudioScreen> {
   Map<String, WidgetConfig> _profiles = <String, WidgetConfig>{};
   List<WidgetInstanceInfo> _instances = const <WidgetInstanceInfo>[];
-  String _selectedProfileId = WidgetConfig.profileIdForSize(
-    WidgetSize.small,
-  );
+  String _selectedProfileId = WidgetConfig.profileIdForSize(WidgetSize.small);
   bool _sample = false;
   bool _loading = true;
   bool _saving = false;
@@ -49,9 +47,9 @@ class _WidgetPreviewStudioScreenState
           profileId,
           () =>
               storedConfig?.copyWith(profileId: profileId) ??
-              WidgetConfig.defaultsFor(instance.size).copyWith(
-                profileId: profileId,
-              ),
+              WidgetConfig.defaultsFor(
+                instance.size,
+              ).copyWith(profileId: profileId),
         );
       }
       if (!mounted) return;
@@ -72,16 +70,13 @@ class _WidgetPreviewStudioScreenState
 
   WidgetConfig get _config =>
       _profiles[_selectedProfileId] ??
-      WidgetConfig.defaultsFor(WidgetSize.small).copyWith(
-        profileId: _selectedProfileId,
-      );
+      WidgetConfig.defaultsFor(
+        WidgetSize.small,
+      ).copyWith(profileId: _selectedProfileId);
 
   void _updateConfig(WidgetConfig next) {
     setState(() {
-      _profiles = <String, WidgetConfig>{
-        ..._profiles,
-        next.profileId: next,
-      };
+      _profiles = <String, WidgetConfig>{..._profiles, next.profileId: next};
     });
   }
 
@@ -102,9 +97,9 @@ class _WidgetPreviewStudioScreenState
       _profiles = <String, WidgetConfig>{
         ..._profiles,
         profileId: _profiles[profileId] ??
-            WidgetConfig.defaultsFor(instance.size).copyWith(
-              profileId: profileId,
-            ),
+            WidgetConfig.defaultsFor(
+              instance.size,
+            ).copyWith(profileId: profileId),
       };
       _selectedProfileId = profileId;
     });
@@ -137,9 +132,9 @@ class _WidgetPreviewStudioScreenState
         requestUpdate: true,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Đã lưu cấu hình widget.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Đã lưu cấu hình widget.')));
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -188,8 +183,10 @@ class _WidgetPreviewStudioScreenState
                     SurfaceCard(
                       child: Row(
                         children: [
-                          Icon(Icons.warning_amber_rounded,
-                              color: scheme.error),
+                          Icon(
+                            Icons.warning_amber_rounded,
+                            color: scheme.error,
+                          ),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
@@ -206,10 +203,7 @@ class _WidgetPreviewStudioScreenState
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Kích thước',
-                          style: theme.textTheme.titleSmall,
-                        ),
+                        Text('Kích thước', style: theme.textTheme.titleSmall),
                         const SizedBox(height: 8),
                         SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
@@ -318,10 +312,7 @@ class _WidgetPreviewStudioScreenState
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Chủ đề màu',
-                          style: theme.textTheme.titleSmall,
-                        ),
+                        Text('Chủ đề màu', style: theme.textTheme.titleSmall),
                         const SizedBox(height: 8),
                         SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
@@ -371,10 +362,7 @@ class _WidgetPreviewStudioScreenState
                           ),
                         ),
                         const SizedBox(height: 12),
-                        Text(
-                          'Cỡ chữ',
-                          style: theme.textTheme.titleSmall,
-                        ),
+                        Text('Cỡ chữ', style: theme.textTheme.titleSmall),
                         const SizedBox(height: 8),
                         SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
@@ -539,9 +527,7 @@ class _WidgetPreviewStudioScreenState
                   FilledButton.icon(
                     onPressed: _saving ? null : _save,
                     icon: const Icon(Icons.save_outlined),
-                    label: Text(
-                      _saving ? 'Đang lưu…' : 'Lưu cấu hình',
-                    ),
+                    label: Text(_saving ? 'Đang lưu…' : 'Lưu cấu hình'),
                   ),
                   const SizedBox(height: 12),
                   Text(

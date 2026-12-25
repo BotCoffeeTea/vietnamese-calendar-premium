@@ -130,7 +130,6 @@ class CalendarScreen extends ConsumerWidget {
     );
   }
 
-
   Future<void> _openEditor(
     BuildContext context,
     WidgetRef ref,
@@ -368,7 +367,8 @@ class _WeatherStrip extends ConsumerWidget {
                             style: theme.textTheme.titleMedium,
                           ),
                         ),
-                        if (data.isStale) _TinyStatus(label: 'Dữ liệu lưu'),
+                        if (data.isStale)
+                          const _TinyStatus(label: 'Dữ liệu lưu'),
                       ],
                     ),
                     const SizedBox(height: 2),
@@ -443,7 +443,9 @@ class _SelectedDaySummary extends ConsumerWidget {
     final filter = ref.watch(calendarEventFilterProvider).valueOrNull ??
         CalendarEventFilter.none;
     final eventCount = filter
-        .filterOccurrences(occurrences.valueOrNull ?? const <EventOccurrence>[])
+        .filterOccurrences(
+          occurrences.valueOrNull ?? const <EventOccurrence>[],
+        )
         .length;
 
     return SurfaceCard(

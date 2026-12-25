@@ -93,10 +93,12 @@ void main() {
         ),
       ];
       final sorted = const NoteQuery().apply(notes);
-      expect(
-        sorted.map((item) => item.id).toList(),
-        <String>['new-pinned', 'old-pinned', 'new-unpinned', 'old-unpinned'],
-      );
+      expect(sorted.map((item) => item.id).toList(), <String>[
+        'new-pinned',
+        'old-pinned',
+        'new-unpinned',
+        'old-unpinned',
+      ]);
     });
 
     test('lọc theo nhãn, từ khóa và kết hợp trả về rỗng khi không khớp', () {
@@ -150,41 +152,45 @@ void main() {
       );
       expect(const NoteQuery(search: ' ', label: null).isActive, isFalse);
       expect(
-          const NoteQuery(search: 'a', label: NoteLabel.work).isActive, isTrue);
+        const NoteQuery(search: 'a', label: NoteLabel.work).isActive,
+        isTrue,
+      );
     });
   });
 
-  test('lưu và đọc lại ghim/nhãn cùng ghi chú, tương thích dữ liệu cũ',
-      () async {
-    final appDb = AppDatabase(
-      databasePath: ':memory:',
-      databaseFactoryOverride: databaseFactoryFfi,
-    );
-    addTearDown(appDb.close);
-    final repository = NotesRepository(appDb);
-    final updatedAt = DateTime(2024, 3, 2, 9, 30);
-    final pinned = note(
-      id: 'pin-label',
-      title: 'Ghi chú quan trọng',
-      content: 'Không đổi nội dung văn bản',
-      pinned: true,
-      label: NoteLabel.important,
-      updatedAt: updatedAt,
-    );
-    await repository.save(pinned);
-    final loaded = (await repository.getAll()).single;
-    expect(loaded.pinned, isTrue);
-    expect(loaded.label, NoteLabel.important);
-    expect(loaded.content, 'Không đổi nội dung văn bản');
+  test(
+    'lưu và đọc lại ghim/nhãn cùng ghi chú, tương thích dữ liệu cũ',
+    () async {
+      final appDb = AppDatabase(
+        databasePath: ':memory:',
+        databaseFactoryOverride: databaseFactoryFfi,
+      );
+      addTearDown(appDb.close);
+      final repository = NotesRepository(appDb);
+      final updatedAt = DateTime(2024, 3, 2, 9, 30);
+      final pinned = note(
+        id: 'pin-label',
+        title: 'Ghi chú quan trọng',
+        content: 'Không đổi nội dung văn bản',
+        pinned: true,
+        label: NoteLabel.important,
+        updatedAt: updatedAt,
+      );
+      await repository.save(pinned);
+      final loaded = (await repository.getAll()).single;
+      expect(loaded.pinned, isTrue);
+      expect(loaded.label, NoteLabel.important);
+      expect(loaded.content, 'Không đổi nội dung văn bản');
 
-    final cleared = loaded.copyWith(
-      pinned: false,
-      clearLabel: true,
-      updatedAt: updatedAt,
-    );
-    expect(cleared.label, isNull);
-    expect(cleared.pinned, isFalse);
-  });
+      final cleared = loaded.copyWith(
+        pinned: false,
+        clearLabel: true,
+        updatedAt: updatedAt,
+      );
+      expect(cleared.label, isNull);
+      expect(cleared.pinned, isFalse);
+    },
+  );
 
   test('migration thêm cột ghim/nhãn mà không làm mất ghi chú cũ', () async {
     final db = await databaseFactoryFfi.openDatabase(':memory:');
@@ -253,13 +259,8 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       ProviderScope(
-        overrides: <Override>[
-          appDatabaseProvider.overrideWithValue(appDb),
-        ],
-        child: MaterialApp(
-          theme: AppTheme.light(),
-          home: const NotesScreen(),
-        ),
+        overrides: <Override>[appDatabaseProvider.overrideWithValue(appDb)],
+        child: MaterialApp(theme: AppTheme.light(), home: const NotesScreen()),
       ),
     );
     await pumpUntilFound(tester, find.text('Việc gia đình'));
@@ -321,13 +322,8 @@ void main() {
     });
     await tester.pumpWidget(
       ProviderScope(
-        overrides: <Override>[
-          appDatabaseProvider.overrideWithValue(appDb),
-        ],
-        child: MaterialApp(
-          theme: AppTheme.dark(),
-          home: const NotesScreen(),
-        ),
+        overrides: <Override>[appDatabaseProvider.overrideWithValue(appDb)],
+        child: MaterialApp(theme: AppTheme.dark(), home: const NotesScreen()),
       ),
     );
     await pumpUntilFound(tester, find.text('Ghi chú tối'));

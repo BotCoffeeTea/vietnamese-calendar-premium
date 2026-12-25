@@ -15,8 +15,9 @@ class WidgetConfigStore {
     final prefs = await SharedPreferences.getInstance();
     final profiles = <String, WidgetConfig>{};
     for (final size in WidgetSize.values) {
-      profiles[WidgetConfig.profileIdForSize(size)] =
-          WidgetConfig.defaultsFor(size);
+      profiles[WidgetConfig.profileIdForSize(size)] = WidgetConfig.defaultsFor(
+        size,
+      );
     }
     final raw = prefs.getString(prefsKey);
     if (raw == null || raw.trim().isEmpty) return profiles;
@@ -42,9 +43,9 @@ class WidgetConfigStore {
   Future<WidgetConfig> loadProfile(WidgetConfig config) async {
     final profiles = await loadAll();
     return profiles[config.profileId] ??
-        WidgetConfig.defaultsFor(config.size).copyWith(
-          profileId: config.profileId,
-        );
+        WidgetConfig.defaultsFor(
+          config.size,
+        ).copyWith(profileId: config.profileId);
   }
 
   Future<void> saveProfile(WidgetConfig config) async {

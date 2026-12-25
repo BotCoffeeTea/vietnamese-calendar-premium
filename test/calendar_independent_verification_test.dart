@@ -879,12 +879,7 @@ void main() {
         );
         expect(
           VietnamCalendarEngine.solarToLunar(start),
-          LunarDate(
-            day: 1,
-            month: 11,
-            year: canonicalYear,
-            isLeap: true,
-          ),
+          LunarDate(day: 1, month: 11, year: canonicalYear, isLeap: true),
         );
         expect(
           VietnamCalendarEngine.solarToLunar(refEnd),
@@ -921,21 +916,11 @@ void main() {
         );
         for (var day = 1; day <= refLeap.days; day++) {
           final solar = VietnamCalendarEngine.lunarToSolar(
-            LunarDate(
-              day: day,
-              month: 11,
-              year: canonicalYear,
-              isLeap: true,
-            ),
+            LunarDate(day: day, month: 11, year: canonicalYear, isLeap: true),
           );
           expect(
             VietnamCalendarEngine.solarToLunar(solar),
-            LunarDate(
-              day: day,
-              month: 11,
-              year: canonicalYear,
-              isLeap: true,
-            ),
+            LunarDate(day: day, month: 11, year: canonicalYear, isLeap: true),
           );
         }
         final boundaryMonths = VietnamCalendarEngine.monthsInLunarYear(
@@ -986,7 +971,8 @@ void main() {
             actual.chiIndex != chiIndex ||
             actual.name != '${cans[canIndex]} ${chis[chiIndex]}') {
           problems.add(
-              'ngày JD $jd: engine $actual, công thức $canIndex/$chiIndex');
+            'ngày JD $jd: engine $actual, công thức $canIndex/$chiIndex',
+          );
         }
       }
       for (var year = 1800; year <= 2199; year++) {
@@ -995,7 +981,8 @@ void main() {
         final yearChi = (year + 8) % 12;
         if (actualYear.canIndex != yearCan || actualYear.chiIndex != yearChi) {
           problems.add(
-              'năm $year: engine $actualYear, công thức $yearCan/$yearChi');
+            'năm $year: engine $actualYear, công thức $yearCan/$yearChi',
+          );
         }
         for (final month in _decodeYear(year)) {
           final actualMonth = CanChi.forLunarMonth(
@@ -1147,8 +1134,9 @@ void main() {
         ),
         const LunarDate(day: 14, month: 11, year: 2199),
       );
-      final ref2199 = _decodeYear(2199)
-          .singleWhere((month) => !month.isLeap && month.month == 11);
+      final ref2199 = _decodeYear(
+        2199,
+      ).singleWhere((month) => !month.isLeap && month.month == 11);
       expect(
         ref2199.jd + 14 - 1,
         _jdn(31, 12, 2199),

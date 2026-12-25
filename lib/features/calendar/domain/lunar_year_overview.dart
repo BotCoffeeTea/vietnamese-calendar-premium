@@ -56,7 +56,8 @@ class LunarYearOverview {
   static List<LunarYearMonth> monthsFor(int lunarYear) {
     if (lunarYear < minYear || lunarYear > maxYear) {
       throw RangeError(
-          'Năm âm nằm ngoài phạm vi $minYear–$maxYear: $lunarYear');
+        'Năm âm nằm ngoài phạm vi $minYear–$maxYear: $lunarYear',
+      );
     }
     final lunarMonths = VietnamCalendarEngine.monthsInLunarYear(lunarYear);
     final holidays = VietnamHolidays.lunarHolidaysForLunarYear(lunarYear);

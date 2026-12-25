@@ -191,10 +191,7 @@ class _GoodDaysScreenState extends ConsumerState<GoodDaysScreen> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(
-                        Icons.info_outline_rounded,
-                        color: scheme.primary,
-                      ),
+                      Icon(Icons.info_outline_rounded, color: scheme.primary),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
@@ -275,9 +272,7 @@ class _GoodDayCard extends StatelessWidget {
       semanticLabel: 'Ngày ${solar.display}, $tagLabel, xem chi tiết ngày',
       onTap: () {
         Navigator.of(context).push<void>(
-          MaterialPageRoute<void>(
-            builder: (_) => DayDetailScreen(date: solar),
-          ),
+          MaterialPageRoute<void>(builder: (_) => DayDetailScreen(date: solar)),
         );
       },
       child: Column(

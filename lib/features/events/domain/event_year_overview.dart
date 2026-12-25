@@ -25,10 +25,7 @@ class EventYearOverview {
   static const int maxYear = 2199;
 
   /// Mọi lần xuất hiện trong năm dương [year], sắp theo ngày rồi tiêu đề.
-  static List<EventOccurrence> occurrencesFor(
-    List<AppEvent> events,
-    int year,
-  ) {
+  static List<EventOccurrence> occurrencesFor(List<AppEvent> events, int year) {
     _checkYear(year);
     final start = SolarDate(year: year, month: 1, day: 1);
     final end = SolarDate(year: year, month: 12, day: 31);
@@ -49,10 +46,7 @@ class EventYearOverview {
   }
 
   /// Các tháng có sự kiện trong năm dương [year], tăng dần theo tháng.
-  static List<EventYearMonthGroup> monthsFor(
-    List<AppEvent> events,
-    int year,
-  ) {
+  static List<EventYearMonthGroup> monthsFor(List<AppEvent> events, int year) {
     final occurrences = occurrencesFor(events, year);
     final byMonth = <int, List<EventOccurrence>>{};
     for (final occurrence in occurrences) {
@@ -75,9 +69,7 @@ class EventYearOverview {
 
   static void _checkYear(int year) {
     if (year < minYear || year > maxYear) {
-      throw RangeError(
-        'Năm dương nằm ngoài phạm vi $minYear–$maxYear: $year',
-      );
+      throw RangeError('Năm dương nằm ngoài phạm vi $minYear–$maxYear: $year');
     }
   }
 }

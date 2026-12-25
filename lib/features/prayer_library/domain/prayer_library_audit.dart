@@ -43,9 +43,7 @@ String normalizePrayerText(String value) {
 /// Tiêu đề bài dị bản được nhận diện qua chữ “dị bản” (không dấu hoặc có dấu)
 /// và được đối chiếu với các bài cùng danh mục + dịp để người biên tập so
 /// sánh, không tự động gộp.
-List<PrayerLibraryIssue> findPrayerLibraryIssues(
-  List<PrayerArticle> articles,
-) {
+List<PrayerLibraryIssue> findPrayerLibraryIssues(List<PrayerArticle> articles) {
   final issues = <PrayerLibraryIssue>[];
 
   final byId = <String, List<PrayerArticle>>{};

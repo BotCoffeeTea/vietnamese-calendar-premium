@@ -40,10 +40,7 @@ class EventListQuery {
   EventListQuery clearFilter() => withFilter(CalendarEventFilter.none);
 
   Map<String, Object?> toJson() {
-    return <String, Object?>{
-      'filter': filter.toJson(),
-      'sort': sort.name,
-    };
+    return <String, Object?>{'filter': filter.toJson(), 'sort': sort.name};
   }
 
   factory EventListQuery.fromJson(Map<String, Object?> json) {

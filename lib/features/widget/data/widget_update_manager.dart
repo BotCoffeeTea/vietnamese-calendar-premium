@@ -26,10 +26,9 @@ class WidgetUpdateManager {
     bool requestUpdate = true,
   }) async {
     final profiles = await configStore.loadAll();
-    final payload = WidgetDataProvider(catalog: catalog).build(
-      events: events,
-      now: _clock(),
-    );
+    final payload = WidgetDataProvider(
+      catalog: catalog,
+    ).build(events: events, now: _clock());
     await bridge.writeProfiles(profiles);
     await bridge.writePayload(payload);
     if (requestUpdate) {

@@ -244,9 +244,9 @@ class _FirebaseSyncVaultsScreenState
       await engine.renameVault(vault.vaultId, name);
       await _load();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Đã đổi tên vault.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Đã đổi tên vault.')));
     });
   }
 

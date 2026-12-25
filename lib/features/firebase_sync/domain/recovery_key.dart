@@ -4,7 +4,6 @@ import 'dart:math';
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:cryptography/cryptography.dart';
 
-import 'firebase_sync_models.dart';
 import 'record_crypto.dart';
 
 const String firebaseRecoveryKeyAlgorithm =
@@ -100,9 +99,7 @@ String hashFirebaseLinkCode(String linkId, String normalizedCode) {
 Object? _canonicalJsonValue(Object? value) {
   if (value is Map) {
     final entries = value.entries.toList()
-      ..sort(
-        (a, b) => a.key.toString().compareTo(b.key.toString()),
-      );
+      ..sort((a, b) => a.key.toString().compareTo(b.key.toString()));
     return <String, Object?>{
       for (final entry in entries)
         entry.key.toString(): _canonicalJsonValue(entry.value),

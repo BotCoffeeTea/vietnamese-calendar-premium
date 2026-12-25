@@ -37,8 +37,9 @@ class _LichVietAppState extends ConsumerState<LichVietApp>
     super.initState();
     _timezoneOffsetMinutes = DateTime.now().timeZoneOffset.inMinutes;
     WidgetsBinding.instance.addObserver(this);
-    _widgetDataSubscription =
-        LocalDataChangeNotifier.instance.stream.listen((_) {
+    _widgetDataSubscription = LocalDataChangeNotifier.instance.stream.listen((
+      _,
+    ) {
       _scheduleWidgetSync();
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -97,11 +98,9 @@ class _LichVietAppState extends ConsumerState<LichVietApp>
       } catch (_) {
         catalog = null;
       }
-      await ref.read(widgetUpdateManagerProvider).refresh(
-            events: events,
-            catalog: catalog,
-            requestUpdate: true,
-          );
+      await ref
+          .read(widgetUpdateManagerProvider)
+          .refresh(events: events, catalog: catalog, requestUpdate: true);
     } catch (_) {
       // Lỗi đồng bộ widget không được làm hỏng ứng dụng lịch.
     }
@@ -166,8 +165,11 @@ class _LichVietAppState extends ConsumerState<LichVietApp>
         break;
       case WidgetDeepLinkKind.month:
         final date = link.date ?? SolarDate.fromDateTime(DateTime.now());
-        ref.read(selectedDateProvider.notifier).state =
-            SolarDate(year: date.year, month: date.month, day: 1);
+        ref.read(selectedDateProvider.notifier).state = SolarDate(
+          year: date.year,
+          month: date.month,
+          day: 1,
+        );
         ref.read(calendarViewModeProvider.notifier).state =
             CalendarViewMode.month;
         ref.read(appTabIndexProvider.notifier).state = 0;

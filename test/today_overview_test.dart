@@ -26,14 +26,8 @@ void main() {
     () async {
       final prayers = await PrayerLibrary.load();
       final now = DateTime(2024, 2, 10, 10, 30);
-      final snapshot = TodayOverviewSnapshot.build(
-        now: now,
-        prayers: prayers,
-      );
-      expect(
-        snapshot.date,
-        const SolarDate(year: 2024, month: 2, day: 10),
-      );
+      final snapshot = TodayOverviewSnapshot.build(now: now, prayers: prayers);
+      expect(snapshot.date, const SolarDate(year: 2024, month: 2, day: 10));
       expect(snapshot.lunar.day, 1);
       expect(snapshot.lunar.month, 1);
       expect(snapshot.almanac.dayCanChi.name, isNotEmpty);
@@ -157,9 +151,7 @@ void main() {
             upcomingEventsProvider.overrideWith(
               (ref) async => const <EventOccurrence>[],
             ),
-            notesProvider.overrideWith(
-              (ref) async => const <NoteItem>[],
-            ),
+            notesProvider.overrideWith((ref) async => const <NoteItem>[]),
             prayerLibraryProvider.overrideWith(
               (ref) async => const <PrayerArticle>[],
             ),

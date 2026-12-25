@@ -19,6 +19,7 @@ import 'package:vietnamese_calendar_premium/features/events/presentation/events_
 import 'package:vietnamese_calendar_premium/features/events/presentation/events_year_screen.dart';
 import 'package:vietnamese_calendar_premium/features/notes/domain/note_item.dart';
 import 'package:vietnamese_calendar_premium/features/prayer_library/data/prayer_library.dart';
+import 'package:vietnamese_calendar_premium/features/prayer_library/data/prayer_repository.dart';
 import 'package:vietnamese_calendar_premium/features/prayer_library/domain/prayer_article.dart';
 import 'package:vietnamese_calendar_premium/features/prayer_library/presentation/prayer_detail_screen.dart';
 import 'package:vietnamese_calendar_premium/features/prayer_library/presentation/prayer_list_screen.dart';
@@ -46,9 +47,9 @@ Future<void> _pumpScaled(
         darkTheme: AppTheme.dark(),
         themeMode: themeMode,
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(
-            textScaler: const TextScaler.linear(2.0),
-          ),
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: const TextScaler.linear(2.0)),
           child: child!,
         ),
         home: home,
@@ -105,6 +106,17 @@ double _contrast(Color first, Color second) {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
+class _RecordingPrayerRepository extends PrayerRepository {
+  _RecordingPrayerRepository() : super(AppDatabase.instance);
+
+  final List<String> recordedReads = <String>[];
+
+  @override
+  Future<void> recordRead(String articleId) async {
+    recordedReads.add(articleId);
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() {
@@ -126,8 +138,9 @@ void main() {
     });
   });
 
-  testWidgets('Lịch không tràn với chữ 2.0 trên màn hình 320dp',
-      (tester) async {
+  testWidgets('Lịch không tràn với chữ 2.0 trên màn hình 320dp', (
+    tester,
+  ) async {
     final events = <AppEvent>[
       _event('a', 'Sinh nhật Minh'),
       _event('b', 'Kỷ niệm ngày cưới'),
@@ -335,28 +348,32 @@ void main() {
     'Màn hình chi tiết văn khấn có nhãn sao chép/yêu thích và không tràn',
     (tester) async {
       final article = (await PrayerLibrary.load()).first;
-      final appDb = AppDatabase(
-        databasePath: ':memory:',
-        databaseFactoryOverride: databaseFactoryFfi,
-      );
-      addTearDown(appDb.close);
+      final repository = _RecordingPrayerRepository();
       await _pumpScaled(
         tester,
         PrayerDetailScreen(article: article),
         overrides: <Override>[
-          appDatabaseProvider.overrideWithValue(appDb),
+          prayerRepositoryProvider.overrideWithValue(repository),
+          prayerFavoritesProvider.overrideWith((ref) async => <String>{}),
+          personalPrayerArticlesProvider.overrideWith(
+            (ref) async => <PrayerArticle>[],
+          ),
         ],
         size: const Size(320, 2600),
       );
+
+      final copyButton = find.text('Sao chép');
       await tester.scrollUntilVisible(
-        find.text('Sao chép'),
-        300,
+        copyButton,
+        400,
         scrollable: find.byType(Scrollable).first,
+        maxScrolls: 30,
       );
       await tester.pump();
-      expect(find.text('Sao chép'), findsOneWidget);
+      expect(copyButton, findsOneWidget);
       expect(find.byTooltip('Yêu thích'), findsOneWidget);
       _expectIconButtonsLabelled(tester);
+      expect(repository.recordedReads, <String>[article.id]);
     },
   );
 

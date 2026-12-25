@@ -133,9 +133,7 @@ List<EventOccurrence> sortEventOccurrences(
       });
       break;
     case EventListSort.title:
-      sorted.sort(
-        (a, b) => compareEventTitles(a.event.title, b.event.title),
-      );
+      sorted.sort((a, b) => compareEventTitles(a.event.title, b.event.title));
       break;
   }
   return sorted;
